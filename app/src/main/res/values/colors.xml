@@ -25,6 +25,10 @@
     <!-- Status pills on the invoice screen -->
     <color name="status_ok_bg">#D7F5DD</color>
     <color name="status_ok_fg">#0D5320</color>
+    <color name="status_bad_bg">#FFDAD6</color>
+    <color name="status_bad_fg">#93000A</color>
+    <color name="status_warn_bg">#FFE6B3</color>
+    <color name="status_warn_fg">#5C4300</color>
     <color name="status_muted_bg">#ECEEF4</color>
     <color name="status_muted_fg">#5A5F69</color>
 </resources>

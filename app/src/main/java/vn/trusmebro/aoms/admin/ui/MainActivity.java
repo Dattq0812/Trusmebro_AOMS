@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -12,7 +11,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
 import vn.trusmebro.aoms.admin.R;
-import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Session;
 import vn.trusmebro.aoms.admin.databinding.ActivityMainBinding;
 
@@ -32,34 +30,47 @@ public class MainActivity extends AppCompatActivity {
         binding.toolbar.setSubtitle(getString(R.string.xin_chao, session.hoTen()));
         // Bottom bar on phones, navigation rail on tablets (layout-w600dp); both are NavigationBarView.
         binding.nav.setOnItemSelectedListener(item -> {
-            int id = item.getItemId();
-            if (id == R.id.nav_hoa_don) {
-                hienThi(new InvoiceFragment(), R.string.tab_hoa_don);
-            } else if (id == R.id.nav_bao_cao) {
-                hienThi(new ReportFragment(), R.string.tab_bao_cao);
-            } else {
-                hienThi(new ApartmentsFragment(), R.string.tab_can_ho);
-            }
+            tab = item.getItemId();
+            setTitle(tieuDe(tab));
+            getSupportFragmentManager().beginTransaction().replace(R.id.content, manHinh(tab)).commit();
             return true;
         });
         if (savedInstanceState == null) {
-            hienThi(new ApartmentsFragment(), R.string.tab_can_ho);
+            binding.nav.setSelectedItemId(R.id.nav_can_ho);
+        } else {
+            // Fragment is restored by the FragmentManager; only the title needs re-applying.
+            tab = savedInstanceState.getInt("tab", R.id.nav_can_ho);
+            setTitle(tieuDe(tab));
         }
     }
 
-    private void hienThi(Fragment fragment, int title) {
-        setTitle(title);
-        getSupportFragmentManager().beginTransaction().replace(R.id.content, fragment).commit();
+    private int tab = R.id.nav_can_ho;
+
+    private static Fragment manHinh(int id) {
+        if (id == R.id.nav_khoan_phi) return new FeesFragment();
+        if (id == R.id.nav_hoa_don) return new InvoiceFragment();
+        if (id == R.id.nav_thu_phi) return new PaymentsFragment();
+        if (id == R.id.nav_bao_cao) return new ReportFragment();
+        return new ApartmentsFragment();
+    }
+
+    private static int tieuDe(int id) {
+        if (id == R.id.nav_khoan_phi) return R.string.tab_khoan_phi;
+        if (id == R.id.nav_hoa_don) return R.string.tab_hoa_don;
+        if (id == R.id.nav_thu_phi) return R.string.tab_thu_phi;
+        if (id == R.id.nav_bao_cao) return R.string.tab_bao_cao;
+        return R.string.tab_can_ho;
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("tab", tab);
     }
 
     /** Returns true (and sends the user back to login) when the error is an expired/invalid session. */
     boolean hetPhien(Exception error) {
-        if (error instanceof ApiException && ((ApiException) error).status == 401) {
-            Toast.makeText(this, "Phiên đăng nhập đã hết hạn", Toast.LENGTH_LONG).show();
-            dangXuat();
-            return true;
-        }
-        return false;
+        return Ui.hetPhien(this, error);
     }
 
     private void dangXuat() {

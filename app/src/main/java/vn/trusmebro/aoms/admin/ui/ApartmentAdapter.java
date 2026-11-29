@@ -26,8 +26,15 @@ final class ApartmentAdapter extends ListAdapter<CanHo, ApartmentAdapter.Holder>
         }
     };
 
-    ApartmentAdapter() {
+    interface OnClick {
+        void onClick(CanHo canHo);
+    }
+
+    private final OnClick onClick;
+
+    ApartmentAdapter(OnClick onClick) {
         super(DIFF);
+        this.onClick = onClick;
     }
 
     @NonNull
@@ -42,6 +49,7 @@ final class ApartmentAdapter extends ListAdapter<CanHo, ApartmentAdapter.Holder>
         holder.binding.txtMaCanHo.setText(canHo.maCanHo);
         holder.binding.txtToaNha.setText(canHo.tenToaNha);
         holder.binding.txtDienTich.setText(Ui.so(canHo.dienTich) + " m²");
+        holder.binding.getRoot().setOnClickListener(v -> onClick.onClick(canHo));
     }
 
     static final class Holder extends RecyclerView.ViewHolder {

@@ -15,6 +15,40 @@
     <!-- Navigation label: must fit the 80dp navigation rail without truncation. -->
     <string name="tab_hoa_don_ngan">Hóa đơn</string>
     <string name="tab_bao_cao">Báo cáo</string>
+    <string name="tab_khoan_phi">Khoản phí</string>
+    <string name="tab_thu_phi">Thu phí</string>
+
+    <string name="luu">Lưu</string>
+    <string name="toa_nha">Tòa nhà</string>
+    <string name="ten_khoan_phi">Tên khoản phí</string>
+    <string name="cach_tinh">Cách tính</string>
+    <string name="don_gia">Đơn giá (đồng)</string>
+    <string name="them_khoan_phi">Thêm khoản phí</string>
+    <string name="sua_khoan_phi">Sửa khoản phí</string>
+    <string name="chua_co_khoan_phi">Chưa có khoản phí nào.\nBấm "Thêm khoản phí" để tạo.</string>
+
+    <string name="cho_duyet">Chờ duyệt</string>
+    <string name="cong_no_tab">Công nợ</string>
+    <string name="duyet">Duyệt</string>
+    <string name="tu_choi">Từ chối</string>
+    <string name="khong_co_thanh_toan">Không có thanh toán nào chờ duyệt</string>
+    <string name="khong_co_cong_no">Không căn hộ nào đang nợ</string>
+
+    <string name="chi_tiet_can_ho">Chi tiết căn hộ</string>
+    <string name="cu_dan_dang_o">Cư dân đang ở</string>
+    <string name="chua_co_cu_dan">Căn hộ chưa có cư dân</string>
+    <string name="them_cu_dan">Thêm cư dân</string>
+    <string name="huy_gan">Hủy gắn cư dân</string>
+    <string name="tai_khoan_moi">Tài khoản mới</string>
+    <string name="tai_khoan_co_san">Tài khoản có sẵn</string>
+    <string name="ho_ten">Họ tên</string>
+    <string name="sdt">Số điện thoại (không bắt buộc)</string>
+    <string name="mat_khau_tam">Mật khẩu tạm (ít nhất 8 ký tự)</string>
+    <string name="id_nguoi_dung">ID tài khoản cư dân</string>
+    <string name="vai_tro_cu_dan">Vai trò trong căn hộ</string>
+    <string name="ngay_bat_dau">Ngày bắt đầu</string>
+    <string name="ngay_ket_thuc">Ngày kết thúc (không bắt buộc)</string>
+    <string name="quay_lai">Quay lại</string>
 
     <string name="chua_co_can_ho">Chưa có căn hộ nào</string>
     <string name="thang">Tháng</string>

@@ -24,7 +24,8 @@ import vn.trusmebro.aoms.admin.model.CanHo;
 public class ApartmentsFragment extends Fragment {
     private FragmentApartmentsBinding binding;
     private ApartmentRepository repository;
-    private final ApartmentAdapter adapter = new ApartmentAdapter();
+    private final ApartmentAdapter adapter = new ApartmentAdapter(canHo ->
+            startActivity(ApartmentDetailActivity.intent(requireContext(), canHo.id)));
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {

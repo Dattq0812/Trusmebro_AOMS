@@ -22,5 +22,14 @@
         </activity>
 
         <activity android:name=".ui.MainActivity" android:exported="false" />
+        <activity
+            android:name=".ui.FeeFormActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.ApartmentDetailActivity" android:exported="false" />
+        <activity
+            android:name=".ui.ResidentFormActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

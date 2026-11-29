@@ -1,13 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Five destinations is the bottom-navigation maximum; labels stay short for the 80dp rail. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/nav_can_ho"
         android:icon="@drawable/ic_apartment"
         android:title="@string/tab_can_ho" />
     <item
+        android:id="@+id/nav_khoan_phi"
+        android:icon="@drawable/ic_fee"
+        android:title="@string/tab_khoan_phi" />
+    <item
         android:id="@+id/nav_hoa_don"
         android:icon="@drawable/ic_receipt"
         android:title="@string/tab_hoa_don_ngan" />
+    <item
+        android:id="@+id/nav_thu_phi"
+        android:icon="@drawable/ic_payments"
+        android:title="@string/tab_thu_phi" />
     <item
         android:id="@+id/nav_bao_cao"
         android:icon="@drawable/ic_chart"
