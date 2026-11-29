@@ -22,6 +22,17 @@ test('health endpoint returns a normalized success response', async () => {
     assert.equal(body.duLieu.trangThai, 'OK');
 });
 
+test('public demo endpoint returns clearly marked sample data without authentication', async () => {
+    const response = await request('/api/demo');
+    const body = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(body.thanhCong, true);
+    assert.equal(body.duLieu.chiLaDuLieuMau, true);
+    assert.equal(body.duLieu.canHo[0].maCanHo, 'DEMO-101');
+    assert.equal(body.duLieu.hoaDon[0].id, body.duLieu.thanhToan[0].hoaDonId);
+});
+
 test('unknown endpoint returns a normalized error response', async () => {
     const response = await request('/not-found');
     const body = await response.json();

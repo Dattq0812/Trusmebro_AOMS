@@ -156,6 +156,8 @@ flowchart LR
 
 Ứng dụng Android cấu hình base URL qua `BuildConfig.API_BASE_URL` (mặc định emulator dùng `http://10.0.2.2:3000`, có thể ghi đè bằng `-PapiBaseUrl=...`). `ApiClient` gửi JSON, tự gắn Bearer token và chuyển lỗi HTTP thành `ApiException`. Để tích hợp các thao tác cập nhật, gán/kết thúc cư trú và duyệt thanh toán, cần bổ sung hỗ trợ `PATCH` và `DELETE` trong `ApiClient`; phần UI hiện chạy request nền qua `Async`.
 
+Để kiểm tra JSON trực tiếp trên trình duyệt, backend cung cấp `GET /api/demo` không yêu cầu JWT. Endpoint chỉ trả dữ liệu giả lập cố định (`chiLaDuLieuMau: true`), không đọc database và không thay đổi yêu cầu xác thực của các API nghiệp vụ.
+
 ---
 
 ## 5. Sơ đồ Thực thể - Quan hệ (ERD các bảng nghiệp vụ)

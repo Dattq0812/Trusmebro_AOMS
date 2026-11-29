@@ -134,6 +134,12 @@ Response thành công có dạng:
 }
 ```
 
+### Thử dữ liệu mẫu trực tiếp trên trình duyệt
+
+Mở `GET /api/demo` để xem JSON minh họa mà không cần JWT. Endpoint chỉ trả dữ liệu giả lập cố định, được đánh dấu bằng `chiLaDuLieuMau: true`; endpoint không truy vấn database và không chứa dữ liệu cư dân thật. Các API nghiệp vụ khác vẫn yêu cầu JWT.
+
+Production URL: [https://trusmebro-aoms-backend.onrender.com/api/demo](https://trusmebro-aoms-backend.onrender.com/api/demo)
+
 ## Quy ước gọi API
 
 ### Base URL
