@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'vn.aoms.admin'
+    namespace 'vn.trusmebro.aoms.admin'
     compileSdk 36
 
     defaultConfig {
-        applicationId 'vn.aoms.admin'
+        applicationId 'vn.trusmebro.aoms.admin'
         minSdk 24
         targetSdk 36
         versionCode 1
@@ -39,6 +39,10 @@ dependencies {
     implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
     implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
+    // Course-mandated API stack (Phụ lục 2): Retrofit 2 + Gson, OkHttp logging for debug.
+    implementation 'com.squareup.retrofit2:retrofit:2.11.0'
+    implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
+    implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
 
     testImplementation 'junit:junit:4.13.2'
 }

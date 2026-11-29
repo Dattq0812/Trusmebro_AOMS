@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AOMS Admin</string>
+    <!-- App name carries the group code (course anti-copy rule). -->
+    <string name="app_name">Trusmebro AOMS Admin</string>
 
     <string name="dang_nhap_mo_ta">Đăng nhập bằng tài khoản ban quản lý</string>
     <string name="email">Email</string>
