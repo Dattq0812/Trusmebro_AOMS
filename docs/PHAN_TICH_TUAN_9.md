@@ -103,73 +103,74 @@ Các API dưới đây được khai báo tại backend; Flutter cần triển k
 
 ### Đặc tả use case Flutter theo mẫu tài liệu tham khảo
 
+Các bước dưới đây mô tả chức năng theo góc nhìn của người sử dụng. Tên API được để riêng ở cuối mỗi mục để tiện tra cứu kỹ thuật.
+
 #### F01 - Đăng nhập cư dân
 
-- **Tác nhân:** Cư dân.
-- **Tiền điều kiện:** Người dùng đã có tài khoản; thiết bị kết nối được backend.
-- **Luồng chính:**
+- **Người thực hiện:** Cư dân.
+- **Điều kiện bắt đầu:** Cư dân đã có tài khoản và có thể kết nối Internet.
+- **Các bước thực hiện:**
   1. Cư dân nhập email và mật khẩu.
-  2. Ứng dụng gửi `POST /api/auth/dang-nhap` với `email`, `matKhau`.
-  3. Backend xác thực thông tin và trả JWT cùng thông tin người dùng.
-  4. Ứng dụng kiểm tra `vaiTro = CU_DAN`, lưu JWT an toàn và mở màn hình chính.
-- **Luồng thay thế/ngoại lệ:** Thiếu hoặc sai dữ liệu đầu vào thì API báo lỗi hợp lệ; thông tin đăng nhập không đúng trả `401`. Nếu vai trò không phải `CU_DAN`, ứng dụng từ chối vào khu vực cư dân và không lưu phiên cư dân.
-- **Hậu điều kiện:** Cư dân hợp lệ có phiên đăng nhập; JWT được gửi trong header `Authorization: Bearer <token>` ở các request cần xác thực.
-- **API liên quan:** `POST /api/auth/dang-nhap`.
+  2. Ứng dụng kiểm tra thông tin đăng nhập với hệ thống.
+  3. Nếu thông tin đúng và đây là tài khoản cư dân, ứng dụng mở màn hình chính.
+- **Trường hợp có thể xảy ra:** Nếu nhập thiếu thông tin hoặc email/mật khẩu không đúng, ứng dụng báo để cư dân kiểm tra lại. Nếu tài khoản không phải tài khoản cư dân, ứng dụng không cho vào khu vực dành cho cư dân.
+- **Kết quả:** Cư dân đăng nhập thành công và có thể sử dụng các chức năng phù hợp với tài khoản của mình.
+- **API tham khảo:** `POST /api/auth/dang-nhap`.
 
 #### F02 - Xem hồ sơ và căn hộ đang cư trú
 
-- **Tác nhân:** Cư dân.
-- **Tiền điều kiện:** Cư dân đã đăng nhập và có JWT hợp lệ.
-- **Luồng chính:**
-  1. Ứng dụng gọi `GET /api/me` để hiển thị hồ sơ.
-  2. Ứng dụng gọi `GET /api/can-ho` để lấy các căn hộ cư dân đang có quan hệ cư trú hiệu lực.
-  3. Khi cư dân chọn một căn hộ, ứng dụng gọi `GET /api/can-ho/{id}` để xem chi tiết và danh sách cư dân hiện tại.
-- **Luồng thay thế/ngoại lệ:** Danh sách rỗng nếu tài khoản không có quan hệ cư trú đang hiệu lực. Căn hộ không tồn tại trả `404`; cư dân truy cập căn hộ không thuộc quyền của mình trả `403`; JWT hết hạn hoặc không hợp lệ trả `401`.
-- **Hậu điều kiện:** Hồ sơ và thông tin căn hộ được hiển thị theo dữ liệu backend; ứng dụng không tự suy diễn quyền cư trú.
-- **API liên quan:** `GET /api/me`, `GET /api/can-ho`, `GET /api/can-ho/{id}`.
+- **Người thực hiện:** Cư dân.
+- **Điều kiện bắt đầu:** Cư dân đã đăng nhập.
+- **Các bước thực hiện:**
+  1. Cư dân mở trang hồ sơ để xem thông tin tài khoản.
+  2. Ứng dụng hiển thị các căn hộ mà cư dân đang sinh sống.
+  3. Cư dân chọn một căn hộ để xem thông tin căn hộ và những người đang cùng cư trú.
+- **Trường hợp có thể xảy ra:** Nếu cư dân chưa được ghi nhận đang ở căn hộ nào, danh sách sẽ để trống. Nếu căn hộ không tồn tại hoặc cư dân không có quyền xem căn hộ đó, ứng dụng báo không thể mở thông tin.
+- **Kết quả:** Cư dân xem được hồ sơ và thông tin những căn hộ mình đang cư trú.
+- **API tham khảo:** `GET /api/me`, `GET /api/can-ho`, `GET /api/can-ho/{id}`.
 
 #### F03/F04 - Tra cứu hóa đơn, chi tiết và biên lai
 
-- **Tác nhân:** Cư dân.
-- **Tiền điều kiện:** Cư dân đã đăng nhập; hóa đơn cần xem thuộc căn hộ cư dân đang cư trú.
-- **Luồng chính:**
-  1. Cư dân mở danh sách hóa đơn; ứng dụng gọi `GET /api/hoa-don`, có thể lọc bằng `?thang=YYYY-MM`.
-  2. Cư dân chọn hóa đơn; ứng dụng gọi `GET /api/hoa-don/{id}` để xem tổng tiền, hạn nộp, trạng thái và các dòng khoản phí.
-  3. Nếu có biên lai, ứng dụng gọi `GET /api/hoa-don/{id}/bien-lai` và hiển thị số biên lai, số tiền, thời điểm phát hành.
-- **Luồng thay thế/ngoại lệ:** Tháng lọc không hợp lệ trả `400`; hóa đơn không tồn tại trả `404`; hóa đơn không thuộc quyền cư dân trả `403`; biên lai chưa được phát hành trả `404`. JWT không hợp lệ trả `401`.
-- **Hậu điều kiện:** Cư dân xem được dữ liệu hóa đơn/biên lai mà mình có quyền truy cập; thao tác tra cứu không làm thay đổi trạng thái nghiệp vụ.
-- **API liên quan:** `GET /api/hoa-don`, `GET /api/hoa-don/{id}`, `GET /api/hoa-don/{id}/bien-lai`.
+- **Người thực hiện:** Cư dân.
+- **Điều kiện bắt đầu:** Cư dân đã đăng nhập và hóa đơn thuộc căn hộ mình đang cư trú.
+- **Các bước thực hiện:**
+  1. Cư dân mở danh sách hóa đơn, có thể chọn xem theo tháng.
+  2. Cư dân chọn một hóa đơn để xem tổng tiền, hạn nộp và các khoản phí cấu thành.
+  3. Nếu hóa đơn đã được thanh toán và có biên lai, cư dân mở biên lai để xem số tiền và ngày phát hành.
+- **Trường hợp có thể xảy ra:** Nếu không tìm thấy hóa đơn hoặc cư dân không có quyền xem hóa đơn đó, ứng dụng báo không thể mở. Nếu hóa đơn chưa được duyệt thanh toán thì biên lai chưa có.
+- **Kết quả:** Cư dân xem được thông tin hóa đơn và biên lai đã phát hành; việc xem không làm thay đổi dữ liệu.
+- **API tham khảo:** `GET /api/hoa-don`, `GET /api/hoa-don/{id}`, `GET /api/hoa-don/{id}/bien-lai`.
 
 #### F05 - Gửi thông tin thanh toán
 
-- **Tác nhân:** Cư dân.
-- **Tiền điều kiện:** Cư dân đã đăng nhập; hóa đơn thuộc căn hộ cư dân đang cư trú và chưa được thanh toán.
-- **Luồng chính:**
-  1. Cư dân chọn hóa đơn và nhập mã giao dịch, số tiền, phương thức thanh toán; ghi chú là tùy chọn.
-  2. Ứng dụng gửi `POST /api/thanh-toan` với `hoaDonId`, `maGiaoDich`, `soTien`, `phuongThuc` và tùy chọn `ghiChu`.
-  3. Backend kiểm tra quyền sở hữu hóa đơn, số tiền, trạng thái hóa đơn và giao dịch đang chờ duyệt.
-  4. Nếu hợp lệ, backend tạo giao dịch `CHO_DUYET`, chuyển hóa đơn sang `CHO_DUYET`; ứng dụng tải trạng thái mới bằng `GET /api/thanh-toan`.
-- **Luồng thay thế/ngoại lệ:** Hóa đơn không tìm thấy hoặc không thuộc cư dân trả `404`; số tiền không khớp trả `400`; hóa đơn đã thanh toán, đã có giao dịch chờ duyệt hoặc mã giao dịch trùng trả `409`. Ứng dụng hiển thị lỗi backend và không tự đánh dấu đã thanh toán.
-- **Hậu điều kiện:** Giao dịch được ghi nhận ở trạng thái chờ duyệt; biên lai chỉ được phát hành sau khi quản lý duyệt.
-- **API liên quan:** `POST /api/thanh-toan`, `GET /api/thanh-toan`.
+- **Người thực hiện:** Cư dân.
+- **Điều kiện bắt đầu:** Cư dân đã đăng nhập, có hóa đơn của căn hộ mình và hóa đơn chưa được thanh toán.
+- **Các bước thực hiện:**
+  1. Cư dân chọn hóa đơn, nhập mã giao dịch, số tiền và phương thức thanh toán; có thể ghi thêm chú thích.
+  2. Ứng dụng gửi thông tin để hệ thống kiểm tra hóa đơn và khoản tiền.
+  3. Nếu thông tin hợp lệ, hệ thống ghi nhận yêu cầu thanh toán ở trạng thái chờ quản lý xác nhận.
+  4. Cư dân có thể xem lại yêu cầu và theo dõi kết quả sau đó.
+- **Trường hợp có thể xảy ra:** Hệ thống từ chối nếu hóa đơn không thuộc cư dân, số tiền không khớp, hóa đơn đã thanh toán, đang có yêu cầu khác chờ xác nhận hoặc mã giao dịch đã được dùng. Ứng dụng báo lý do và không tự hiển thị hóa đơn là đã thanh toán.
+- **Kết quả:** Yêu cầu thanh toán được ghi nhận để quản lý xem xét. Biên lai chỉ có sau khi quản lý xác nhận thanh toán.
+- **API tham khảo:** `POST /api/thanh-toan`, `GET /api/thanh-toan`.
 
 #### F06 - Nhận thông báo (dự kiến)
 
-- **Tác nhân:** Cư dân.
-- **Tiền điều kiện:** Cư dân đã đăng nhập; backend đã được bổ sung API và nơi lưu thông báo.
-- **Luồng chính dự kiến:** Ứng dụng yêu cầu danh sách thông báo của cư dân, hiển thị nội dung và thời điểm gửi; khi cư dân mở một thông báo, ứng dụng gửi yêu cầu đánh dấu đã đọc.
-- **Luồng thay thế/ngoại lệ:** Nếu chưa có API/lưu trữ thông báo, ứng dụng không thể tải hoặc đồng bộ trạng thái đã đọc và cần thông báo rõ chức năng chưa khả dụng.
-- **Hậu điều kiện dự kiến:** Danh sách và trạng thái đã đọc được lưu, truy xuất theo đúng tài khoản cư dân.
-- **API liên quan:** Chưa có; cần thiết kế endpoint và bảng dữ liệu trước khi triển khai.
+- **Người thực hiện:** Cư dân.
+- **Điều kiện bắt đầu:** Cư dân đã đăng nhập; chức năng thông báo cần được xây dựng ở phía hệ thống trước.
+- **Các bước dự kiến:** Cư dân mở mục thông báo để xem tin mới. Khi mở một tin, ứng dụng ghi nhận tin đó đã được xem.
+- **Trường hợp có thể xảy ra:** Hiện hệ thống chưa lưu thông báo nên chức năng này chưa hoạt động.
+- **Kết quả dự kiến:** Cư dân xem được các thông báo dành cho mình và biết tin nào đã đọc.
+- **API tham khảo:** Chưa có; cần bổ sung chức năng lưu và gửi thông báo.
 
 #### F07 - Gửi báo sự cố (dự kiến)
 
-- **Tác nhân:** Cư dân.
-- **Tiền điều kiện:** Cư dân đã đăng nhập và có căn hộ đang cư trú; backend đã có API tiếp nhận sự cố.
-- **Luồng chính dự kiến:** Cư dân chọn căn hộ, nhập nội dung và thông tin cần thiết; ứng dụng xác thực biểu mẫu rồi gửi báo cáo. Backend lưu người gửi, căn hộ, nội dung, thời điểm và trạng thái ban đầu để quản lý tiếp nhận.
-- **Luồng thay thế/ngoại lệ:** Biểu mẫu thiếu hoặc không hợp lệ thì ứng dụng yêu cầu nhập lại; căn hộ không thuộc cư dân hoặc request không được xác thực thì backend từ chối. Khi chưa có endpoint, không hiển thị thông báo gửi thành công.
-- **Hậu điều kiện dự kiến:** Báo cáo được lưu với mã và trạng thái để cư dân theo dõi; hiện chưa thể đạt hậu điều kiện này do backend chưa có API/schema tương ứng.
-- **API liên quan:** Chưa có; cần bổ sung endpoint và bảng lưu báo sự cố.
+- **Người thực hiện:** Cư dân.
+- **Điều kiện bắt đầu:** Cư dân đã đăng nhập và đang cư trú tại căn hộ cần báo sự cố.
+- **Các bước dự kiến:** Cư dân chọn căn hộ, mô tả sự cố và gửi thông tin. Sau khi hệ thống được bổ sung chức năng tiếp nhận, quản lý có thể xem và xử lý báo cáo.
+- **Trường hợp có thể xảy ra:** Nếu cư dân bỏ trống nội dung hoặc chọn căn hộ không thuộc mình, ứng dụng yêu cầu sửa lại. Hiện chức năng chưa thể gửi báo cáo vì hệ thống chưa hỗ trợ lưu thông tin sự cố.
+- **Kết quả dự kiến:** Báo cáo được lưu để cư dân và quản lý theo dõi; hiện chưa có kết quả lưu trên hệ thống.
+- **API tham khảo:** Chưa có; cần bổ sung chức năng tiếp nhận và theo dõi báo cáo.
 
 ### Quy tắc xử lý phía client
 
@@ -226,93 +227,94 @@ flowchart LR
 
 ### Đặc tả use case Admin Android theo mẫu tài liệu tham khảo
 
+Các bước dưới đây mô tả chức năng theo góc nhìn của người sử dụng. Tên API được để riêng ở cuối mỗi mục để tiện tra cứu kỹ thuật.
+
 #### A01 - Đăng nhập quản lý
 
-- **Tác nhân:** Quản lý.
-- **Tiền điều kiện:** Quản lý có tài khoản hợp lệ; ứng dụng kết nối được backend.
-- **Luồng chính:**
+- **Người thực hiện:** Quản lý.
+- **Điều kiện bắt đầu:** Quản lý đã có tài khoản và ứng dụng kết nối được với hệ thống.
+- **Các bước thực hiện:**
   1. Quản lý nhập email và mật khẩu.
-  2. Ứng dụng gửi `POST /api/auth/dang-nhap`.
-  3. Backend xác thực và trả JWT cùng thông tin người dùng.
-  4. Ứng dụng kiểm tra `vaiTro = QUAN_LY`, lưu phiên và mở màn hình quản trị.
-- **Luồng thay thế/ngoại lệ:** Thông tin không hợp lệ trả `401`; nếu tài khoản không có vai trò `QUAN_LY`, ứng dụng từ chối truy cập màn hình quản trị. Các request tiếp theo vẫn được backend kiểm tra quyền.
-- **Hậu điều kiện:** Phiên quản trị được tạo và JWT sẵn sàng cho `ApiClient` gửi trong header Bearer.
-- **API liên quan:** `POST /api/auth/dang-nhap`.
+  2. Ứng dụng kiểm tra thông tin với hệ thống.
+  3. Nếu thông tin đúng và tài khoản có quyền quản lý, ứng dụng mở màn hình quản trị.
+- **Trường hợp có thể xảy ra:** Nếu email hoặc mật khẩu không đúng, ứng dụng báo để quản lý thử lại. Tài khoản cư dân không được vào màn hình quản trị.
+- **Kết quả:** Quản lý đăng nhập và sử dụng được các chức năng dành cho quản lý.
+- **API tham khảo:** `POST /api/auth/dang-nhap`.
 
 #### A02 - Xem danh sách căn hộ
 
-- **Tác nhân:** Quản lý.
-- **Tiền điều kiện:** Quản lý đã đăng nhập và có JWT hợp lệ.
-- **Luồng chính:** Ứng dụng gọi `GET /api/can-ho`, phân tích dữ liệu trong `duLieu` và hiển thị danh sách căn hộ trên RecyclerView.
-- **Luồng thay thế/ngoại lệ:** JWT hết hạn hoặc không hợp lệ trả `401`; tài khoản không đủ quyền trả `403`; lỗi kết nối/API được hiển thị thay vì thay bằng dữ liệu giả.
-- **Hậu điều kiện:** Danh sách trên màn hình phản ánh dữ liệu backend tại thời điểm truy vấn.
-- **API liên quan:** `GET /api/can-ho`.
+- **Người thực hiện:** Quản lý.
+- **Điều kiện bắt đầu:** Quản lý đã đăng nhập.
+- **Các bước thực hiện:** Quản lý mở mục căn hộ. Ứng dụng tải danh sách mới nhất và hiển thị để quản lý tra cứu.
+- **Trường hợp có thể xảy ra:** Nếu phiên đăng nhập hết hạn hoặc không có quyền, ứng dụng yêu cầu đăng nhập lại hoặc báo không đủ quyền. Nếu mất kết nối, ứng dụng báo chưa tải được danh sách thay vì hiển thị dữ liệu không có thật.
+- **Kết quả:** Quản lý xem được danh sách căn hộ hiện có trong hệ thống.
+- **API tham khảo:** `GET /api/can-ho`.
 
 #### A03/A04 - Cập nhật căn hộ và quản lý cư trú
 
-- **Tác nhân:** Quản lý.
-- **Tiền điều kiện:** Quản lý đã đăng nhập; căn hộ mục tiêu tồn tại.
-- **Luồng chính:**
-  1. Ứng dụng tải chi tiết bằng `GET /api/can-ho/{id}`.
-  2. Khi cập nhật thông tin căn hộ, ứng dụng gửi `PATCH /api/can-ho/{id}` với các trường cần đổi như `toaNhaId`, `maCanHo`, `dienTich`.
-  3. Khi gán cư dân, ứng dụng gửi `POST /api/can-ho/{id}/cu-dan` với `nguoiDungId`, `vaiTroCuDan`, `batDau` và tùy chọn `ketThuc`.
-  4. Khi kết thúc quan hệ cư trú, ứng dụng gọi `DELETE /api/can-ho/{id}/cu-dan/{nguoiDungId}`; backend ghi ngày kết thúc thay vì xóa lịch sử.
-- **Luồng thay thế/ngoại lệ:** Căn hộ không tồn tại trả `404`; mã căn hộ trùng trả `409`; tòa nhà không tồn tại hoặc người dùng không phải cư dân hợp lệ trả `400`; quan hệ cư trú đã tồn tại trả `409`; không có quan hệ đang hoạt động để kết thúc trả `404`.
-- **Hậu điều kiện:** Thông tin căn hộ hoặc quan hệ cư trú được cập nhật; lịch sử cư trú được giữ lại khi kết thúc.
-- **API liên quan:** `GET /api/can-ho/{id}`, `PATCH /api/can-ho/{id}`, `POST /api/can-ho/{id}/cu-dan`, `DELETE /api/can-ho/{id}/cu-dan/{nguoiDungId}`.
+- **Người thực hiện:** Quản lý.
+- **Điều kiện bắt đầu:** Quản lý đã đăng nhập; căn hộ cần chỉnh sửa đã có trong hệ thống.
+- **Các bước thực hiện:**
+  1. Quản lý mở căn hộ để xem thông tin hiện tại.
+  2. Quản lý có thể sửa mã căn hộ, diện tích hoặc tòa nhà.
+  3. Quản lý có thể thêm cư dân vào căn hộ, ghi nhận vai trò và ngày bắt đầu cư trú.
+  4. Khi cư dân chuyển đi, quản lý kết thúc thời gian cư trú của người đó; lịch sử cũ vẫn được giữ lại.
+- **Trường hợp có thể xảy ra:** Hệ thống báo nếu không tìm thấy căn hộ, mã căn hộ đã được dùng, tòa nhà không tồn tại, người được chọn không phải cư dân hoặc quan hệ cư trú đã có sẵn.
+- **Kết quả:** Thông tin căn hộ được cập nhật; việc thêm hoặc kết thúc cư trú được ghi nhận mà không làm mất lịch sử.
+- **API tham khảo:** `GET /api/can-ho/{id}`, `PATCH /api/can-ho/{id}`, `POST /api/can-ho/{id}/cu-dan`, `DELETE /api/can-ho/{id}/cu-dan/{nguoiDungId}`.
 
 #### A05 - Quản lý danh mục khoản phí
 
-- **Tác nhân:** Quản lý.
-- **Tiền điều kiện:** Quản lý đã đăng nhập và có quyền quản trị.
-- **Luồng chính:** Quản lý xem danh sách bằng `GET /api/khoan-phi`; khi thêm khoản phí, gửi `POST /api/khoan-phi` với `toaNhaId`, `ten`, `cachTinh`, `donGia`; khi chỉnh sửa, gửi `PATCH /api/khoan-phi/{id}` với các trường cần cập nhật.
-- **Luồng thay thế/ngoại lệ:** Dữ liệu không hợp lệ bị từ chối; tòa nhà không tồn tại trả `400`; khoản phí cần sửa không tồn tại trả `404`. Hiện UI vẫn dùng dữ liệu mock và chưa gọi các API này.
-- **Hậu điều kiện:** Danh mục phí được lưu ở backend khi thao tác qua API; thay đổi chỉ áp dụng cho các lần lập hóa đơn sau, không sửa các dòng hóa đơn đã chốt.
-- **API liên quan:** `GET /api/khoan-phi`, `POST /api/khoan-phi`, `PATCH /api/khoan-phi/{id}`.
+- **Người thực hiện:** Quản lý.
+- **Điều kiện bắt đầu:** Quản lý đã đăng nhập và tòa nhà cần cấu hình đã có trong hệ thống.
+- **Các bước thực hiện:** Quản lý xem các khoản phí, thêm khoản phí mới hoặc chỉnh sửa tên, cách tính và đơn giá để áp dụng cho tòa nhà.
+- **Trường hợp có thể xảy ra:** Hệ thống báo nếu thông tin phí chưa hợp lệ, tòa nhà không tồn tại hoặc khoản phí cần sửa không tìm thấy. Hiện ứng dụng vẫn hiển thị dữ liệu mẫu và chưa lưu thay đổi lên hệ thống.
+- **Kết quả:** Khi chức năng được kết nối đầy đủ, danh mục phí được cập nhật để dùng cho các hóa đơn tạo sau đó; hóa đơn đã chốt không bị thay đổi.
+- **API tham khảo:** `GET /api/khoan-phi`, `POST /api/khoan-phi`, `PATCH /api/khoan-phi/{id}`.
 
 #### A06 - Xem trước và chốt hóa đơn
 
-- **Tác nhân:** Quản lý.
-- **Tiền điều kiện:** Quản lý đã đăng nhập; căn hộ và khoản phí của tòa nhà đã được cấu hình.
-- **Luồng chính:**
-  1. Quản lý chọn tháng và hạn nộp, xem dữ liệu căn hộ và khoản phí.
-  2. Ứng dụng gửi `POST /api/hoa-don/phat-hanh` với `thang`, `hanNop`; có thể gửi thêm `canHoId` để chỉ phát hành cho một căn hộ.
-  3. Backend tính số lượng theo cách tính khoản phí, tạo các dòng chi tiết, tính tổng tiền và lưu hóa đơn trong transaction.
-  4. Backend trả số lượng và danh sách hóa đơn được tạo; ứng dụng hiển thị kết quả.
-- **Luồng thay thế/ngoại lệ:** Căn hộ chỉ định không tồn tại trả `404`; chưa có khoản phí cho tòa nhà của căn hộ chỉ định trả `400`; hóa đơn tháng đó đã tồn tại thì không tạo trùng; lỗi khi xử lý làm transaction rollback. Hiện `BillingRepository.chotHoaDon()` chỉ giả lập trong bộ nhớ và chưa gọi endpoint.
-- **Hậu điều kiện:** Hóa đơn mới cùng chi tiết và tổng tiền được lưu nhất quán; các hóa đơn đã tồn tại không bị tạo lặp.
-- **API liên quan:** `POST /api/hoa-don/phat-hanh`; API đọc đối chiếu kết quả: `GET /api/hoa-don`, `GET /api/hoa-don/{id}`.
+- **Người thực hiện:** Quản lý.
+- **Điều kiện bắt đầu:** Quản lý đã đăng nhập; căn hộ và các khoản phí cần thu đã được khai báo.
+- **Các bước thực hiện:**
+  1. Quản lý chọn tháng cần thu và hạn cuối để thanh toán.
+  2. Hệ thống tính tiền cho từng căn hộ theo diện tích hoặc mức phí cố định đã cài đặt.
+  3. Quản lý xem lại kết quả rồi xác nhận chốt hóa đơn.
+  4. Hệ thống lưu hóa đơn cùng từng khoản phí và tổng tiền để cư dân tra cứu.
+- **Trường hợp có thể xảy ra:** Nếu căn hộ không tồn tại hoặc chưa có khoản phí, hệ thống báo để quản lý bổ sung thông tin. Hóa đơn đã tạo cho căn hộ trong tháng đó sẽ không bị tạo thêm lần nữa. Hiện ứng dụng đang minh họa thao tác bằng dữ liệu mẫu, chưa lưu hóa đơn thật.
+- **Kết quả:** Các hóa đơn hợp lệ được tạo để cư dân xem và thanh toán; hóa đơn cũ không bị ghi trùng.
+- **API tham khảo:** `POST /api/hoa-don/phat-hanh`; xem kết quả bằng `GET /api/hoa-don`, `GET /api/hoa-don/{id}`.
 
 #### A07 - Duyệt hoặc từ chối thanh toán
 
-- **Tác nhân:** Quản lý.
-- **Tiền điều kiện:** Quản lý đã đăng nhập; có giao dịch ở trạng thái `CHO_DUYET`.
-- **Luồng chính:**
-  1. Ứng dụng lấy danh sách giao dịch chờ duyệt bằng `GET /api/thanh-toan?trangThai=CHO_DUYET`.
-  2. Quản lý chọn giao dịch và xác nhận duyệt hoặc từ chối.
-  3. Ứng dụng gọi `PATCH /api/thanh-toan/{id}/duyet` hoặc `PATCH /api/thanh-toan/{id}/tu-choi`.
-  4. Khi duyệt, backend đổi giao dịch thành `DA_DUYET`, hóa đơn thành `DA_THANH_TOAN` và tạo biên lai trong cùng transaction. Khi từ chối, backend đổi giao dịch thành `TU_CHOI` và đưa hóa đơn đang chờ về `CHUA_THANH_TOAN`.
-- **Luồng thay thế/ngoại lệ:** Giao dịch không tồn tại trả `404`; giao dịch không còn ở trạng thái chờ duyệt trả `409`; request không xác thực hoặc không đủ quyền trả lỗi tương ứng. Nếu xử lý thất bại, transaction rollback để tránh lệch trạng thái.
-- **Hậu điều kiện:** Giao dịch và hóa đơn có trạng thái nhất quán; biên lai chỉ được tạo khi duyệt thành công. Hiện UI/repository chưa tích hợp các API này.
-- **API liên quan:** `GET /api/thanh-toan`, `PATCH /api/thanh-toan/{id}/duyet`, `PATCH /api/thanh-toan/{id}/tu-choi`; tra cứu biên lai bằng `GET /api/hoa-don/{id}/bien-lai`.
+- **Người thực hiện:** Quản lý.
+- **Điều kiện bắt đầu:** Quản lý đã đăng nhập và có yêu cầu thanh toán đang chờ xem xét.
+- **Các bước thực hiện:**
+  1. Quản lý mở danh sách các yêu cầu thanh toán đang chờ.
+  2. Quản lý kiểm tra thông tin và chọn xác nhận hoặc từ chối.
+  3. Nếu xác nhận, hóa đơn được ghi nhận đã thanh toán và hệ thống tạo biên lai.
+  4. Nếu từ chối, cư dân được phép gửi lại yêu cầu thanh toán sau khi kiểm tra thông tin.
+- **Trường hợp có thể xảy ra:** Nếu yêu cầu không còn tồn tại hoặc đã được xử lý trước đó, hệ thống báo để quản lý tải lại danh sách. Nếu có lỗi khi cập nhật, hệ thống giữ nguyên dữ liệu cũ để tránh hóa đơn và khoản thanh toán hiển thị khác nhau. Hiện giao diện chưa kết nối chức năng này.
+- **Kết quả:** Yêu cầu được xác nhận hoặc từ chối; biên lai chỉ được tạo khi quản lý xác nhận thanh toán.
+- **API tham khảo:** `GET /api/thanh-toan`, `PATCH /api/thanh-toan/{id}/duyet`, `PATCH /api/thanh-toan/{id}/tu-choi`; tra cứu biên lai bằng `GET /api/hoa-don/{id}/bien-lai`.
 
 #### A08 - Xem công nợ
 
-- **Tác nhân:** Quản lý.
-- **Tiền điều kiện:** Quản lý đã đăng nhập và có JWT hợp lệ.
-- **Luồng chính:** Ứng dụng gọi `GET /api/cong-no`; backend trả các hóa đơn chưa thanh toán và tính trạng thái công nợ theo hạn nộp; ứng dụng hiển thị danh sách để quản lý theo dõi.
-- **Luồng thay thế/ngoại lệ:** Request không xác thực hoặc không đủ quyền bị từ chối. API chỉ trả dữ liệu; không tự thay đổi trạng thái hóa đơn khi hạn nộp đã qua.
-- **Hậu điều kiện:** Danh sách công nợ được hiển thị từ dữ liệu backend. Hiện `ReportRepository` vẫn dùng số liệu mock.
-- **API liên quan:** `GET /api/cong-no`.
+- **Người thực hiện:** Quản lý.
+- **Điều kiện bắt đầu:** Quản lý đã đăng nhập.
+- **Các bước thực hiện:** Quản lý mở mục công nợ để xem những hóa đơn chưa thanh toán và nhận biết hóa đơn nào đã quá hạn.
+- **Trường hợp có thể xảy ra:** Nếu không tải được dữ liệu, ứng dụng báo lỗi thay vì hiển thị số liệu mẫu như số liệu thực. Hiện màn hình vẫn đang dùng dữ liệu mẫu.
+- **Kết quả:** Quản lý theo dõi được các khoản cần thu; việc xem danh sách không tự thay đổi hóa đơn.
+- **API tham khảo:** `GET /api/cong-no`.
 
 #### A09 - Xem biểu đồ doanh thu (dự kiến)
 
-- **Tác nhân:** Quản lý.
-- **Tiền điều kiện:** Quản lý đã đăng nhập; backend đã cung cấp API tổng hợp doanh thu theo khoảng thời gian.
-- **Luồng chính dự kiến:** Ứng dụng yêu cầu dữ liệu doanh thu theo tháng, nhận tập dữ liệu đã tổng hợp và vẽ biểu đồ; các giá trị trên biểu đồ phải lấy từ response backend.
-- **Luồng thay thế/ngoại lệ:** Khi API chưa có hoặc request thất bại, ứng dụng phải báo chưa tải được dữ liệu, không trình bày mảng số liệu mẫu như doanh thu thực.
-- **Hậu điều kiện dự kiến:** Biểu đồ phản ánh dữ liệu giao dịch thực theo quy tắc báo cáo đã thống nhất.
-- **API liên quan:** Chưa có endpoint; cần xác định cách tính doanh thu và bổ sung API trước khi thay dữ liệu mock.
+- **Người thực hiện:** Quản lý.
+- **Điều kiện bắt đầu:** Quản lý đã đăng nhập; hệ thống cần được bổ sung chức năng tổng hợp doanh thu.
+- **Các bước dự kiến:** Quản lý mở mục báo cáo để xem doanh thu theo tháng trên biểu đồ.
+- **Trường hợp có thể xảy ra:** Hiện chưa có dữ liệu doanh thu thật để hiển thị. Ứng dụng đang dùng số liệu minh họa, không nên xem đó là doanh thu thực tế.
+- **Kết quả dự kiến:** Khi hoàn thiện, biểu đồ giúp quản lý theo dõi doanh thu theo thời gian dựa trên các khoản thanh toán đã xác nhận.
+- **API tham khảo:** Chưa có; cần bổ sung chức năng tổng hợp doanh thu.
 
 Ứng dụng Android cấu hình base URL qua `BuildConfig.API_BASE_URL` (mặc định emulator dùng `http://10.0.2.2:3000`, có thể ghi đè bằng `-PapiBaseUrl=...`). `ApiClient` gửi JSON, tự gắn Bearer token và chuyển lỗi HTTP thành `ApiException`. Để tích hợp các thao tác cập nhật, gán/kết thúc cư trú và duyệt thanh toán, cần bổ sung hỗ trợ `PATCH` và `DELETE` trong `ApiClient`; phần UI hiện chạy request nền qua `Async`.
 
