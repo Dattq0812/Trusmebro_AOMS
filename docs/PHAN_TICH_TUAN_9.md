@@ -2,7 +2,7 @@
 
 **Học phần:** INT4211 - Phát triển ứng dụng di động và phân tán<br>
 **Đề tài:** Hệ thống quản lý chung cư<br>
-**Nhóm thực hiện:** Nhóm AOMS
+**Nhóm thực hiện:** Nhóm TrustMeBro
 
 ---
 
