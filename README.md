@@ -15,6 +15,13 @@ hoặc thuộc tòa chưa có khoản phí sẽ được backend bỏ qua, và a
 
 Khi backend có Phase 6 (`/api/bao-cao/*`), thay thân hàm trong `ReportRepository` bằng lời gọi `ApiClient`.
 
+## Giao diện
+
+- Material 3, bảng màu riêng cho chế độ sáng và tối (`values/colors.xml`, `values-night/colors.xml`).
+- Điện thoại: thanh điều hướng dưới. Tablet / màn ngang (≥ 600dp): navigation rail bên trái (`layout-w600dp`).
+- Danh sách căn hộ và hóa đơn tự chia cột theo bề ngang (khoảng 360dp một cột).
+- Màn chốt hóa đơn: ô tổng quan (sẽ phát hành / đã phát hành / bỏ qua), biểu phí dạng chip, nhãn trạng thái màu cho từng căn.
+
 ## Chạy
 
 - Android Studio (JDK 17+), mở thư mục này.

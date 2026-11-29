@@ -10,20 +10,21 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:indeterminate="true"
-        android:visibility="gone" />
+        android:visibility="invisible" />
 
+    <!-- 1. What to close: month and due date -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
-        android:paddingTop="12dp">
+        android:paddingTop="4dp">
 
         <com.google.android.material.textfield.TextInputLayout
             style="?attr/textInputOutlinedExposedDropdownMenuStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="12dp"
             android:layout_weight="1"
             android:hint="@string/thang">
 
@@ -36,10 +37,13 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/layoutHanNop"
+            style="?attr/textInputOutlinedStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="@string/han_nop">
+            android:hint="@string/han_nop"
+            app:endIconDrawable="@drawable/ic_calendar"
+            app:endIconMode="custom">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/edtHanNop"
@@ -50,13 +54,71 @@
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 
+    <!-- 2. Summary of what will happen -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        android:paddingTop="12dp">
+
+        <include
+            android:id="@+id/statSePhatHanh"
+            layout="@layout/view_stat"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="6dp"
+            android:layout_weight="1" />
+
+        <include
+            android:id="@+id/statDaPhatHanh"
+            layout="@layout/view_stat"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="6dp"
+            android:layout_weight="1" />
+
+        <include
+            android:id="@+id/statBoQua"
+            layout="@layout/view_stat"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="6dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <!-- 3. Fee schedule, one chip per fee -->
     <TextView
-        android:id="@+id/txtKhoanPhi"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:textAppearance="?attr/textAppearanceBodyMedium" />
+        android:paddingTop="14dp"
+        android:text="@string/bieu_phi"
+        android:textAppearance="@style/TextAppearance.AomsAdmin.Section" />
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipsPhi"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:singleLine="true" />
+    </HorizontalScrollView>
+
+    <!-- 4. Per-apartment preview -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="10dp"
+        android:text="@string/danh_sach_can_ho"
+        android:textAppearance="@style/TextAppearance.AomsAdmin.Section" />
 
     <TextView
         android:id="@+id/txtTrangThai"
@@ -65,6 +127,7 @@
         android:accessibilityLiveRegion="polite"
         android:gravity="center"
         android:padding="24dp"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
@@ -73,32 +136,45 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="8dp" />
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="4dp" />
 
-    <com.google.android.material.divider.MaterialDivider
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
-
+    <!-- 5. Action bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="?attr/colorSurfaceContainer"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="16dp">
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp">
 
-        <TextView
-            android:id="@+id/txtTongKet"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textAppearance="?attr/textAppearanceTitleSmall" />
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tong_phat_hanh"
+                android:textAppearance="?attr/textAppearanceLabelMedium"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <TextView
+                android:id="@+id/txtTongKet"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceTitleLarge" />
+        </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnChot"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="56dp"
             android:enabled="false"
-            android:text="@string/chot_hoa_don" />
+            android:text="@string/chot_hoa_don"
+            app:icon="@drawable/ic_receipt" />
     </LinearLayout>
 </LinearLayout>

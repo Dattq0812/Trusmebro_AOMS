@@ -71,6 +71,7 @@ public class ReportFragment extends Fragment {
                             return;
                         }
                         binding.progress.setVisibility(View.GONE);
+                        hienChiSo(result);
                         veDoanhThu(binding.chartDoanhThu, result.doanhThu);
                         veCongNo(binding.chartCongNo, result.congNo);
                     }
@@ -85,6 +86,29 @@ public class ReportFragment extends Fragment {
                         binding.txtLoi.setVisibility(View.VISIBLE);
                     }
                 });
+    }
+
+    private void hienChiSo(DuLieu duLieu) {
+        ReportRepository.DoanhThuThang thangNay = duLieu.doanhThu.get(duLieu.doanhThu.size() - 1);
+        ReportRepository.CongNo congNo = duLieu.congNo;
+        long tong = congNo.daThu + congNo.conNo;
+
+        binding.statDoanhThu.txtNhan.setText(R.string.doanh_thu_thang_nay);
+        binding.statDoanhThu.txtGiaTri.setText(Ui.tien(thangNay.soTien));
+        binding.statDoanhThu.txtPhu.setText("Tháng " + thangNay.thang);
+
+        binding.statTyLe.txtNhan.setText(R.string.ty_le_thu);
+        binding.statTyLe.txtGiaTri.setText(tong == 0 ? "—" : Math.round(congNo.daThu * 100.0 / tong) + "%");
+        binding.statTyLe.txtPhu.setText("trên tổng phải thu");
+
+        binding.statDaThu.txtNhan.setText(R.string.da_thu);
+        binding.statDaThu.txtGiaTri.setText(Ui.tien(congNo.daThu));
+        binding.statDaThu.txtPhu.setText("tháng này");
+
+        binding.statConNo.txtNhan.setText(R.string.con_no);
+        binding.statConNo.txtGiaTri.setText(Ui.tien(congNo.conNo));
+        binding.statConNo.txtGiaTri.setTextColor(ContextCompat.getColor(requireContext(), R.color.chart_debt));
+        binding.statConNo.txtPhu.setText("chưa thanh toán");
     }
 
     private void veDoanhThu(BarChart chart, List<ReportRepository.DoanhThuThang> doanhThu) {
@@ -110,6 +134,10 @@ public class ReportFragment extends Fragment {
         xAxis.setTextColor(textColor);
         chart.getAxisLeft().setAxisMinimum(0f);
         chart.getAxisLeft().setTextColor(textColor);
+        chart.getAxisLeft().setGridColor(MaterialColors.getColor(chart,
+                com.google.android.material.R.attr.colorOutlineVariant));
+        chart.getAxisLeft().setDrawAxisLine(false);
+        chart.setTouchEnabled(false); // read-only chart: avoid accidental zoom inside the scroll view
         chart.getAxisRight().setEnabled(false);
         chart.getDescription().setEnabled(false);
         chart.getLegend().setEnabled(false);
@@ -124,12 +152,12 @@ public class ReportFragment extends Fragment {
         int textColor = mauChu();
         long tong = congNo.daThu + congNo.conNo;
         float tyLeDaThu = tong == 0 ? 0 : congNo.daThu * 100f / tong;
-        binding.txtCongNo.setText("Đã thu " + Ui.tien(congNo.daThu) + " · Còn nợ " + Ui.tien(congNo.conNo));
 
         PieDataSet dataSet = new PieDataSet(Arrays.asList(
                 new PieEntry(congNo.daThu, "Đã thu"),
                 new PieEntry(congNo.conNo, "Còn nợ")), "");
-        dataSet.setColors(ContextCompat.getColor(requireContext(), R.color.brand), Color.parseColor("#D9534F"));
+        dataSet.setColors(ContextCompat.getColor(requireContext(), R.color.brand),
+                ContextCompat.getColor(requireContext(), R.color.chart_debt));
         dataSet.setSliceSpace(2f);
         dataSet.setValueTextColor(Color.WHITE);
         dataSet.setValueTextSize(12f);
@@ -144,7 +172,7 @@ public class ReportFragment extends Fragment {
         chart.setCenterTextSize(16f);
         chart.getDescription().setEnabled(false);
         chart.getLegend().setTextColor(textColor);
-        chart.setContentDescription(binding.txtCongNo.getText());
+        chart.setContentDescription("Đã thu " + Ui.tien(congNo.daThu) + ", còn nợ " + Ui.tien(congNo.conNo));
         chart.setData(data);
         chart.animateY(600);
         chart.invalidate();

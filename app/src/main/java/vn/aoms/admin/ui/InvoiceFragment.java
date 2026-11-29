@@ -8,8 +8,9 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.GridLayoutManager;
 
+import com.google.android.material.chip.Chip;
 import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
@@ -77,8 +78,11 @@ public class InvoiceFragment extends Fragment {
         Session session = new Session(requireContext());
         apartments = new ApartmentRepository(session);
         billing = new BillingRepository(session);
-        binding.recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
+        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), Ui.soCot(view)));
         binding.recycler.setAdapter(adapter);
+        binding.statSePhatHanh.txtNhan.setText(R.string.se_phat_hanh);
+        binding.statDaPhatHanh.txtNhan.setText(R.string.da_phat_hanh);
+        binding.statBoQua.txtNhan.setText(R.string.bo_qua);
 
         String[] months = thangGanDay(3);
         binding.edtThang.setSimpleItems(months);
@@ -90,6 +94,7 @@ public class InvoiceFragment extends Fragment {
         chonThang(months[0]);
 
         binding.edtHanNop.setOnClickListener(v -> chonHanNop());
+        binding.layoutHanNop.setEndIconOnClickListener(v -> chonHanNop());
         binding.btnChot.setOnClickListener(v -> xacNhan());
         binding.txtTrangThai.setOnClickListener(v -> taiDuLieu());
         taiDuLieu();
@@ -110,7 +115,7 @@ public class InvoiceFragment extends Fragment {
                         canHo = result.canHo;
                         khoanPhi = result.khoanPhi;
                         daPhatHanh = result.daPhatHanh;
-                        binding.txtKhoanPhi.setText(moTaKhoanPhi(khoanPhi));
+                        hienKhoanPhi();
                         adapter.setData(canHo, khoanPhi, daPhatHanh);
                         dangTai(false);
                         capNhatTongKet();
@@ -199,12 +204,39 @@ public class InvoiceFragment extends Fragment {
 
     private void capNhatTongKet() {
         int soMoi = soSePhatHanh();
-        String text = soMoi + " căn sẽ phát hành · " + Ui.tien(tongSePhatHanh());
-        if (!daPhatHanh.isEmpty()) {
-            text += "\n" + daPhatHanh.size() + " căn đã có hóa đơn tháng này";
+        int soDaCo = 0;
+        for (CanHo item : canHo) {
+            if (daPhatHanh.containsKey(item.id)) {
+                soDaCo++;
+            }
         }
-        binding.txtTongKet.setText(text);
+        BigDecimal tong = tongSePhatHanh();
+        binding.statSePhatHanh.txtGiaTri.setText(String.valueOf(soMoi));
+        binding.statSePhatHanh.txtPhu.setText(Ui.tien(tong));
+        binding.statDaPhatHanh.txtGiaTri.setText(String.valueOf(soDaCo));
+        binding.statDaPhatHanh.txtPhu.setText("trong tháng");
+        binding.statBoQua.txtGiaTri.setText(String.valueOf(canHo.size() - soMoi - soDaCo));
+        binding.statBoQua.txtPhu.setText("thiếu phí");
+        binding.txtTongKet.setText(Ui.tien(tong));
         binding.btnChot.setEnabled(binding.progress.getVisibility() != View.VISIBLE && soMoi > 0);
+    }
+
+    private void hienKhoanPhi() {
+        binding.chipsPhi.removeAllViews();
+        if (khoanPhi.isEmpty()) {
+            Chip chip = new Chip(requireContext());
+            chip.setText("Chưa có khoản phí nào. Cần tạo khoản phí cho tòa nhà trước khi chốt.");
+            chip.setClickable(false);
+            binding.chipsPhi.addView(chip);
+            return;
+        }
+        for (KhoanPhi phi : khoanPhi) {
+            Chip chip = new Chip(requireContext());
+            chip.setText(phi.tenToaNha + " · " + phi.ten + " " + Ui.tien(phi.donGia)
+                    + (KhoanPhi.THEO_M2.equals(phi.cachTinh) ? "/m²" : "/căn"));
+            chip.setClickable(false);
+            binding.chipsPhi.addView(chip);
+        }
     }
 
     /** Apartments the backend will actually invoice: no invoice yet this month and the building has fees. */
@@ -233,7 +265,8 @@ public class InvoiceFragment extends Fragment {
     }
 
     private void dangTai(boolean loading) {
-        binding.progress.setVisibility(loading ? View.VISIBLE : View.GONE);
+        // INVISIBLE, not GONE: the bar keeps its space so the form does not jump while loading.
+        binding.progress.setVisibility(loading ? View.VISIBLE : View.INVISIBLE);
         if (loading) {
             binding.btnChot.setEnabled(false);
         }
@@ -246,19 +279,6 @@ public class InvoiceFragment extends Fragment {
 
     private void thongBao(String message) {
         Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).setAnchorView(binding.btnChot).show();
-    }
-
-    private static String moTaKhoanPhi(List<KhoanPhi> khoanPhi) {
-        if (khoanPhi.isEmpty()) {
-            return "Chưa có khoản phí nào. Cần tạo khoản phí cho tòa nhà trước khi chốt.";
-        }
-        StringBuilder text = new StringBuilder("Khoản phí:");
-        for (KhoanPhi phi : khoanPhi) {
-            text.append("\n• ").append(phi.tenToaNha).append(": ").append(phi.ten).append(' ')
-                    .append(Ui.tien(phi.donGia))
-                    .append(KhoanPhi.THEO_M2.equals(phi.cachTinh) ? "/m²" : "/căn");
-        }
-        return text.toString();
     }
 
     /** Current month first, then the previous ones, as yyyy-MM. */

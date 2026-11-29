@@ -32,6 +32,12 @@ final class Ui {
         return format.format(soTien) + " đ";
     }
 
+    /** Columns for a card grid: one per ~360dp of width, so phones get a list and tablets a grid. */
+    static int soCot(View view) {
+        float widthDp = view.getResources().getConfiguration().screenWidthDp;
+        return Math.max(1, (int) (widthDp / 360));
+    }
+
     static String tien(long soTien) {
         return NumberFormat.getIntegerInstance(VI).format(soTien) + " đ";
     }

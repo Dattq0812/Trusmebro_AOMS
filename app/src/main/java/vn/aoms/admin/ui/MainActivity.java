@@ -29,8 +29,9 @@ public class MainActivity extends AppCompatActivity {
         Ui.padSystemBars(binding.getRoot());
 
         setSupportActionBar(binding.toolbar);
-        binding.toolbar.setSubtitle(session.hoTen());
-        binding.bottomNav.setOnItemSelectedListener(item -> {
+        binding.toolbar.setSubtitle(getString(R.string.xin_chao, session.hoTen()));
+        // Bottom bar on phones, navigation rail on tablets (layout-w600dp); both are NavigationBarView.
+        binding.nav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_hoa_don) {
                 hienThi(new InvoiceFragment(), R.string.tab_hoa_don);
@@ -69,7 +70,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add(Menu.NONE, R.id.action_dang_xuat, Menu.NONE, R.string.dang_xuat);
+        menu.add(Menu.NONE, R.id.action_dang_xuat, Menu.NONE, R.string.dang_xuat)
+                .setIcon(R.drawable.ic_logout)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         return true;
     }
 

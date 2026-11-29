@@ -2,14 +2,17 @@
 <resources>
     <string name="app_name">AOMS Admin</string>
 
+    <string name="dang_nhap_mo_ta">Đăng nhập bằng tài khoản ban quản lý</string>
     <string name="email">Email</string>
     <string name="mat_khau">Mật khẩu</string>
     <string name="dang_nhap">Đăng nhập</string>
     <string name="dang_xuat">Đăng xuất</string>
-    <string name="tai_lai">Tải lại</string>
+    <string name="xin_chao">Xin chào, %1$s</string>
 
     <string name="tab_can_ho">Căn hộ</string>
     <string name="tab_hoa_don">Chốt hóa đơn</string>
+    <!-- Navigation label: must fit the 80dp navigation rail without truncation. -->
+    <string name="tab_hoa_don_ngan">Hóa đơn</string>
     <string name="tab_bao_cao">Báo cáo</string>
 
     <string name="chua_co_can_ho">Chưa có căn hộ nào</string>
@@ -17,7 +20,18 @@
     <string name="han_nop">Hạn nộp</string>
     <string name="chot_hoa_don">Chốt hóa đơn</string>
     <string name="huy">Hủy</string>
+    <string name="bieu_phi">Biểu phí</string>
+    <string name="danh_sach_can_ho">Danh sách căn hộ</string>
+    <string name="se_phat_hanh">Sẽ phát hành</string>
+    <string name="da_phat_hanh">Đã phát hành</string>
+    <string name="bo_qua">Bỏ qua</string>
+    <string name="tong_phat_hanh">Tổng tiền sẽ phát hành</string>
+    <string name="mo_ta_dong_hoa_don">Căn %1$s, %2$s, %3$s, %4$s</string>
     <string name="du_lieu_mau_bao_cao">Dữ liệu mẫu: backend chưa có API báo cáo</string>
     <string name="doanh_thu_6_thang">Doanh thu 6 tháng (triệu đồng)</string>
     <string name="cong_no">Tình trạng thu phí tháng này</string>
+    <string name="doanh_thu_thang_nay">Doanh thu tháng này</string>
+    <string name="da_thu">Đã thu</string>
+    <string name="con_no">Còn nợ</string>
+    <string name="ty_le_thu">Tỉ lệ thu</string>
 </resources>

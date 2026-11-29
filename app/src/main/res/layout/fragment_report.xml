@@ -6,7 +6,8 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:paddingBottom="16dp">
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progress"
@@ -17,9 +18,12 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?attr/colorSecondaryContainer"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="8dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_pill"
+            android:backgroundTint="?attr/colorSecondaryContainer"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="6dp"
             android:text="@string/du_lieu_mau_bao_cao"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSecondaryContainer" />
@@ -31,41 +35,110 @@
             android:accessibilityLiveRegion="polite"
             android:gravity="center"
             android:padding="24dp"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
 
-        <TextView
+        <!-- Key numbers first, charts below -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="16dp"
-            android:text="@string/doanh_thu_6_thang"
-            android:textAppearance="?attr/textAppearanceTitleMedium" />
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp"
+            android:paddingTop="12dp">
 
-        <com.github.mikephil.charting.charts.BarChart
-            android:id="@+id/chartDoanhThu"
-            android:layout_width="match_parent"
-            android:layout_height="260dp"
-            android:layout_margin="8dp" />
+            <include
+                android:id="@+id/statDoanhThu"
+                layout="@layout/view_stat"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="6dp"
+                android:layout_weight="1" />
 
-        <TextView
+            <include
+                android:id="@+id/statTyLe"
+                layout="@layout/view_stat"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="6dp"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="16dp"
-            android:text="@string/cong_no"
-            android:textAppearance="?attr/textAppearanceTitleMedium" />
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp"
+            android:paddingTop="12dp">
 
-        <TextView
-            android:id="@+id/txtCongNo"
+            <include
+                android:id="@+id/statDaThu"
+                layout="@layout/view_stat"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="6dp"
+                android:layout_weight="1" />
+
+            <include
+                android:id="@+id/statConNo"
+                layout="@layout/view_stat"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="6dp"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="16dp"
-            android:textAppearance="?attr/textAppearanceBodyMedium" />
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="12dp">
 
-        <com.github.mikephil.charting.charts.PieChart
-            android:id="@+id/chartCongNo"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/doanh_thu_6_thang"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <com.github.mikephil.charting.charts.BarChart
+                    android:id="@+id/chartDoanhThu"
+                    android:layout_width="match_parent"
+                    android:layout_height="240dp"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
-            android:layout_height="260dp"
-            android:layout_margin="8dp" />
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cong_no"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <com.github.mikephil.charting.charts.PieChart
+                    android:id="@+id/chartCongNo"
+                    android:layout_width="match_parent"
+                    android:layout_height="240dp"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

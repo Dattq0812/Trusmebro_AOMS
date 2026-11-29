@@ -1,17 +1,23 @@
 package vn.aoms.admin.ui;
 
 import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.color.MaterialColors;
 
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+import vn.aoms.admin.R;
 import vn.aoms.admin.billing.TinhPhi;
 import vn.aoms.admin.databinding.ItemInvoiceLineBinding;
 import vn.aoms.admin.model.CanHo;
@@ -40,19 +46,36 @@ final class InvoiceLineAdapter extends RecyclerView.Adapter<InvoiceLineAdapter.H
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         CanHo item = canHo.get(position);
-        String dienTich = Ui.so(item.dienTich) + " m²";
-        holder.binding.txtCanHo.setText(item.maCanHo + " · " + item.tenToaNha);
+        ItemInvoiceLineBinding b = holder.binding;
+        Context context = b.getRoot().getContext();
+        b.txtCanHo.setText(item.maCanHo);
         BigDecimal daCo = daPhatHanh.get(item.id);
         if (daCo != null) {
-            holder.binding.txtChiTiet.setText(dienTich + " · Đã phát hành");
-            holder.binding.txtTongTien.setText(Ui.tien(daCo));
+            b.txtChiTiet.setText(item.tenToaNha + " · " + Ui.so(item.dienTich) + " m²");
+            b.txtTongTien.setText(Ui.tien(daCo));
+            trangThai(b, R.string.da_phat_hanh, R.color.status_ok_bg, R.color.status_ok_fg);
         } else if (!TinhPhi.coKhoanPhi(khoanPhi, item)) {
-            holder.binding.txtChiTiet.setText(dienTich + " · Tòa chưa có khoản phí, sẽ bỏ qua");
-            holder.binding.txtTongTien.setText("—");
+            b.txtChiTiet.setText(item.tenToaNha + " chưa có khoản phí");
+            b.txtTongTien.setText("—");
+            trangThai(b, R.string.bo_qua, R.color.status_muted_bg, R.color.status_muted_fg);
         } else {
-            holder.binding.txtChiTiet.setText(dienTich + " · Sẽ phát hành");
-            holder.binding.txtTongTien.setText(Ui.tien(TinhPhi.tongTien(khoanPhi, item)));
+            b.txtChiTiet.setText(item.tenToaNha + " · " + Ui.so(item.dienTich) + " m²");
+            b.txtTongTien.setText(Ui.tien(TinhPhi.tongTien(khoanPhi, item)));
+            b.txtTrangThaiDong.setText(R.string.se_phat_hanh);
+            b.txtTrangThaiDong.setBackgroundTintList(ColorStateList.valueOf(
+                    MaterialColors.getColor(b.getRoot(), com.google.android.material.R.attr.colorPrimaryContainer)));
+            b.txtTrangThaiDong.setTextColor(
+                    MaterialColors.getColor(b.getRoot(), com.google.android.material.R.attr.colorOnPrimaryContainer));
         }
+        b.getRoot().setContentDescription(context.getString(R.string.mo_ta_dong_hoa_don,
+                item.maCanHo, b.txtChiTiet.getText(), b.txtTongTien.getText(), b.txtTrangThaiDong.getText()));
+    }
+
+    private static void trangThai(ItemInvoiceLineBinding b, int text, int bg, int fg) {
+        Context context = b.getRoot().getContext();
+        b.txtTrangThaiDong.setText(text);
+        b.txtTrangThaiDong.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(context, bg)));
+        b.txtTrangThaiDong.setTextColor(ContextCompat.getColor(context, fg));
     }
 
     @Override

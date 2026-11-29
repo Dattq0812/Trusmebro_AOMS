@@ -8,9 +8,11 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.GridLayoutManager;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import vn.aoms.admin.R;
 import vn.aoms.admin.data.ApartmentRepository;
@@ -34,7 +36,7 @@ public class ApartmentsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         repository = new ApartmentRepository(new Session(requireContext()));
-        binding.recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
+        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), Ui.soCot(view)));
         binding.recycler.setAdapter(adapter);
         binding.swipe.setOnRefreshListener(this::taiDanhSach);
         taiDanhSach();
@@ -50,6 +52,11 @@ public class ApartmentsFragment extends Fragment {
                 }
                 binding.swipe.setRefreshing(false);
                 adapter.submitList(result);
+                Set<Integer> toaNha = new HashSet<>();
+                for (CanHo canHo : result) {
+                    toaNha.add(canHo.toaNhaId);
+                }
+                binding.txtTongQuan.setText(result.size() + " căn hộ · " + toaNha.size() + " tòa nhà");
                 hienTrangThai(result.isEmpty() ? getString(R.string.chua_co_can_ho) : null);
             }
 

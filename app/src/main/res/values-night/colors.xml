@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#7AA7F7</color>
+    <color name="chart_debt">#F28B82</color>
+
+    <color name="m3_primary">#A9C7FF</color>
+    <color name="m3_on_primary">#003063</color>
+    <color name="m3_primary_container">#14468A</color>
+    <color name="m3_on_primary_container">#D6E3FF</color>
+    <color name="m3_secondary">#BDC7DC</color>
+    <color name="m3_secondary_container">#3E4759</color>
+    <color name="m3_on_secondary_container">#D9E3F8</color>
+    <color name="m3_background">#111318</color>
+    <color name="m3_on_surface">#E2E2E9</color>
+    <color name="m3_on_surface_variant">#C4C6D0</color>
+    <color name="m3_outline">#8E9099</color>
+    <color name="m3_outline_variant">#43474E</color>
+    <color name="m3_surface_container_low">#191C20</color>
+    <color name="m3_surface_container">#1D2024</color>
+    <color name="m3_surface_container_high">#282A2F</color>
+    <color name="m3_error">#FFB4AB</color>
+
+    <color name="status_ok_bg">#1E4D2B</color>
+    <color name="status_ok_fg">#B5F1C1</color>
+    <color name="status_muted_bg">#2C3038</color>
+    <color name="status_muted_fg">#C4C6D0</color>
+</resources>
