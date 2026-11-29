@@ -60,7 +60,105 @@ flowchart LR
 
 ---
 
-## 3. Sơ đồ Thực thể - Quan hệ (ERD các bảng nghiệp vụ)
+## 3. Use Case ứng dụng cư dân (Flutter Client)
+
+Sơ đồ dưới đây mô tả các luồng nghiệp vụ dự kiến cho cư dân và API backend tương ứng. **Trạng thái hiện tại:** mã nguồn Flutter trong `Trusmebro_AOMS/lib/main.dart` vẫn là ứng dụng đếm mẫu, chưa có màn hình nghiệp vụ hoặc lời gọi HTTP. Các API ghi “đã có” là API backend có thể tích hợp, không có nghĩa Flutter đã gọi chúng.
+
+```mermaid
+flowchart LR
+    CU_DAN["Cư dân"]
+
+    subgraph Flutter["Ứng dụng cư dân - Flutter"]
+        F01["F01: Đăng nhập"]
+        F02["F02: Xem hồ sơ và căn hộ"]
+        F03["F03: Tra cứu hóa đơn theo tháng"]
+        F04["F04: Xem chi tiết hóa đơn và biên lai"]
+        F05["F05: Gửi thanh toán và theo dõi trạng thái"]
+        F06["F06: Nhận thông báo"]
+        F07["F07: Gửi báo sự cố"]
+    end
+
+    CU_DAN --> F01
+    CU_DAN --> F02
+    CU_DAN --> F03
+    CU_DAN --> F04
+    CU_DAN --> F05
+    CU_DAN --> F06
+    CU_DAN --> F07
+```
+
+### Mô tả luồng và API Flutter
+
+Các API dưới đây được khai báo tại backend; Flutter cần triển khai gọi API và lưu JWT sau khi đăng nhập. Ngoại trừ đăng nhập, các request phải gửi `Authorization: Bearer <token>`.
+
+| Use Case | API gọi | Dữ liệu / xử lý chính | Tình trạng |
+| :--- | :--- | :--- | :--- |
+| **F01 - Đăng nhập** | `POST /api/auth/dang-nhap` | Body: `{"email":"...","matKhau":"..."}`. Thành công trả về `token` và `nguoiDung` gồm `id`, `hoTen`, `vaiTro`; chỉ cho phép vào ứng dụng cư dân khi `vaiTro = CU_DAN`. | API có; Flutter chưa tích hợp. Backend chưa có API đăng ký. |
+| **F02 - Hồ sơ và căn hộ** | `GET /api/me`<br>`GET /api/can-ho`<br>`GET /api/can-ho/{id}` | Lấy thông tin tài khoản; danh sách căn hộ được backend lọc theo quan hệ cư trú đang hiệu lực của cư dân; chi tiết căn hộ có danh sách cư dân hiện tại. | API có; Flutter chưa tích hợp. |
+| **F03 - Danh sách hóa đơn** | `GET /api/hoa-don`<br>Tùy chọn: `?thang=YYYY-MM` | Backend chỉ trả hóa đơn thuộc căn hộ mà tài khoản cư dân đang cư trú. Response nằm trong `duLieu`, mỗi hóa đơn có tổng tiền, hạn nộp và trạng thái. | API có; Flutter chưa tích hợp. |
+| **F04 - Chi tiết và biên lai** | `GET /api/hoa-don/{id}`<br>`GET /api/hoa-don/{id}/bien-lai` | Chi tiết hóa đơn gồm các dòng khoản phí, số lượng, đơn giá và thành tiền. API biên lai trả `404` nếu chưa phát hành; backend kiểm tra quyền truy cập hóa đơn của cư dân. | API có; Flutter chưa tích hợp. |
+| **F05 - Gửi và theo dõi thanh toán** | `POST /api/thanh-toan`<br>`GET /api/thanh-toan` | Body gửi thanh toán: `hoaDonId`, `maGiaoDich`, `soTien`, `phuongThuc`, tùy chọn `ghiChu`. Backend kiểm tra cư dân sở hữu hóa đơn, số tiền khớp, chưa có giao dịch chờ duyệt; tạo giao dịch `CHO_DUYET` và chuyển hóa đơn sang `CHO_DUYET`. Danh sách giao dịch của cư dân chỉ gồm giao dịch do tài khoản đó gửi. | API có; Flutter chưa tích hợp. |
+| **F06 - Thông báo** | Chưa có endpoint | Cần thiết kế API và nơi lưu thông báo trước khi tích hợp chức năng xem/đánh dấu đã đọc. | Chưa có trong backend/schema. |
+| **F07 - Báo sự cố** | Chưa có endpoint | Cần bổ sung API và bảng lưu nội dung, căn hộ, trạng thái xử lý, thời điểm gửi và người tiếp nhận. | Chưa có trong backend/schema. |
+
+### Quy tắc xử lý phía client
+
+- Lưu JWT an toàn và đính kèm token cho request cần xác thực; khi nhận `401`, xóa phiên và yêu cầu đăng nhập lại. `403` thể hiện tài khoản không có quyền truy cập tài nguyên.
+- Hiển thị trạng thái thanh toán theo dữ liệu backend: `CHO_DUYET`, `DA_DUYET`, `TU_CHOI` hoặc `THAT_BAI`. Chỉ backend mới xác nhận thanh toán và cập nhật hóa đơn.
+- Khi thanh toán được quản lý duyệt, backend cập nhật hóa đơn thành `DA_THANH_TOAN` và tạo biên lai; ứng dụng cư dân tải biên lai bằng API tương ứng.
+
+---
+
+## 4. Use Case ứng dụng quản trị (Admin Android)
+
+Sơ đồ thể hiện các chức năng quản trị và phân biệt API đã được ứng dụng gọi với API backend đã có nhưng UI/repository chưa tích hợp. Hiện tại Android Admin gọi thật API đăng nhập và danh sách căn hộ; dữ liệu khoản phí, chốt hóa đơn và biểu đồ báo cáo vẫn đang dùng dữ liệu giả lập trong repository.
+
+```mermaid
+flowchart LR
+    QUAN_LY["Quản lý"]
+
+    subgraph Admin["Ứng dụng quản trị - Android"]
+        A01["A01: Đăng nhập quản lý\n[API đang gọi]"]
+        A02["A02: Xem danh sách căn hộ\n[API đang gọi]"]
+        A03["A03: Xem và chỉnh sửa căn hộ\n[API có, UI chưa tích hợp]"]
+        A04["A04: Quản lý cư dân của căn hộ\n[API có, UI chưa tích hợp]"]
+        A05["A05: Xem danh mục khoản phí\n[UI dùng mock]"]
+        A06["A06: Xem trước và chốt hóa đơn\n[UI dùng mock]"]
+        A07["A07: Duyệt hoặc từ chối thanh toán\n[API có, UI chưa tích hợp]"]
+        A08["A08: Xem công nợ\n[API có, UI dùng mock]"]
+        A09["A09: Xem biểu đồ doanh thu\n[API chưa có, UI dùng mock]"]
+    end
+
+    QUAN_LY --> A01
+    QUAN_LY --> A02
+    QUAN_LY --> A03
+    QUAN_LY --> A04
+    QUAN_LY --> A05
+    QUAN_LY --> A06
+    QUAN_LY --> A07
+    QUAN_LY --> A08
+    QUAN_LY --> A09
+```
+
+### Mô tả luồng và API Android Admin
+
+| Use Case | API cần gọi | Dữ liệu / xử lý chính | Tình trạng hiện tại |
+| :--- | :--- | :--- | :--- |
+| **A01 - Đăng nhập** | `POST /api/auth/dang-nhap` | Gửi email, mật khẩu; chỉ chấp nhận tài khoản `QUAN_LY`. Lưu JWT để `ApiClient` gửi trong header Bearer. | Đã gọi thật trong `AuthRepository`. |
+| **A02 - Danh sách căn hộ** | `GET /api/can-ho` | Lấy danh sách căn hộ để hiển thị RecyclerView và làm đầu vào màn hình chốt hóa đơn. | Đã gọi thật trong `ApartmentRepository`. |
+| **A03 - Cập nhật căn hộ** | `GET /api/can-ho/{id}`<br>`PATCH /api/can-ho/{id}` | API chi tiết trả thông tin căn hộ và cư dân hiện tại. Body cập nhật có thể gồm `toaNhaId`, `maCanHo`, `dienTich`. | Backend có; ứng dụng chưa có thao tác này. |
+| **A04 - Gán/kết thúc cư trú** | `POST /api/can-ho/{id}/cu-dan`<br>`DELETE /api/can-ho/{id}/cu-dan/{nguoiDungId}` | Gán body gồm `nguoiDungId`, `vaiTroCuDan`, `batDau`, tùy chọn `ketThuc`; xóa quan hệ hoạt động sẽ ghi ngày kết thúc cư trú. | Backend có; ứng dụng chưa có thao tác này. |
+| **A05 - Danh mục khoản phí** | `GET /api/khoan-phi`<br>`POST /api/khoan-phi`<br>`PATCH /api/khoan-phi/{id}` | Danh sách và cấu hình phí gồm `toaNhaId`, `ten`, `cachTinh`, `donGia`. | API backend có; `BillingRepository.khoanPhi()` hiện trả dữ liệu mock. |
+| **A06 - Chốt hóa đơn** | `POST /api/hoa-don/phat-hanh` | Gửi `{"thang":"YYYY-MM","hanNop":"YYYY-MM-DD"}` để phát hành cho toàn bộ căn hộ; có thể thêm `canHoId` để chỉ phát hành cho một căn hộ. Backend tạo hóa đơn và dòng chi tiết trong transaction; căn hộ đã có hóa đơn tháng đó sẽ không được tạo lại. | API backend có; `BillingRepository.chotHoaDon()` hiện chỉ giả lập trong bộ nhớ, chưa gọi API. |
+| **A07 - Duyệt thanh toán** | `GET /api/thanh-toan?trangThai=CHO_DUYET`<br>`PATCH /api/thanh-toan/{id}/duyet`<br>`PATCH /api/thanh-toan/{id}/tu-choi` | Quản lý xem giao dịch chờ duyệt rồi chấp thuận hoặc từ chối. Khi duyệt, backend cập nhật hóa đơn và phát hành biên lai trong cùng transaction; khi từ chối, hóa đơn đang chờ được đưa về `CHUA_THANH_TOAN`. | Backend có; UI/repository chưa tích hợp. |
+| **A08 - Công nợ** | `GET /api/cong-no` | Trả các hóa đơn chưa thanh toán, có trạng thái công nợ tính theo hạn nộp. | Backend có; `ReportRepository` hiện trả dữ liệu mock. |
+| **A09 - Doanh thu** | Chưa có endpoint báo cáo | UI hiện vẽ biểu đồ 6 tháng từ mảng số liệu mẫu; cần xây dựng API báo cáo doanh thu trước khi thay dữ liệu giả lập. | Chưa có API; UI dùng mock. |
+
+Ứng dụng Android cấu hình base URL qua `BuildConfig.API_BASE_URL` (mặc định emulator dùng `http://10.0.2.2:3000`, có thể ghi đè bằng `-PapiBaseUrl=...`). `ApiClient` gửi JSON, tự gắn Bearer token và chuyển lỗi HTTP thành `ApiException`. Để tích hợp các thao tác cập nhật, gán/kết thúc cư trú và duyệt thanh toán, cần bổ sung hỗ trợ `PATCH` và `DELETE` trong `ApiClient`; phần UI hiện chạy request nền qua `Async`.
+
+---
+
+## 5. Sơ đồ Thực thể - Quan hệ (ERD các bảng nghiệp vụ)
 
 ```mermaid
 erDiagram
@@ -87,7 +185,7 @@ Các bảng nghiệp vụ chính:
 
 ---
 
-## 4. Tóm tắt giải pháp kỹ thuật chính
+## 6. Tóm tắt giải pháp kỹ thuật chính
 
 ### Quản lý hóa đơn và chi tiết khoản phí
 
