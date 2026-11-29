@@ -17,7 +17,6 @@
     <string name="han_nop">Hạn nộp</string>
     <string name="chot_hoa_don">Chốt hóa đơn</string>
     <string name="huy">Hủy</string>
-    <string name="du_lieu_mau">Dữ liệu mẫu: backend chưa có API phí/hóa đơn</string>
     <string name="du_lieu_mau_bao_cao">Dữ liệu mẫu: backend chưa có API báo cáo</string>
     <string name="doanh_thu_6_thang">Doanh thu 6 tháng (triệu đồng)</string>
     <string name="cong_no">Tình trạng thu phí tháng này</string>

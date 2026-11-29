@@ -1,6 +1,8 @@
 package vn.aoms.admin.billing;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -8,35 +10,51 @@ import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 
+import vn.aoms.admin.model.CanHo;
 import vn.aoms.admin.model.KhoanPhi;
 
 public class TinhPhiTest {
-    private static final KhoanPhi QUAN_LY = new KhoanPhi(1, "Phí quản lý", KhoanPhi.THEO_M2, new BigDecimal("7000"));
-    private static final KhoanPhi VE_SINH = new KhoanPhi(2, "Phí vệ sinh", KhoanPhi.CO_DINH, new BigDecimal("50000"));
-    private static final KhoanPhi GUI_XE = new KhoanPhi(3, "Gửi xe", KhoanPhi.THEO_SO_LUONG, new BigDecimal("120000"));
+    private static final int TOA_A = 1;
+    private static final int TOA_B = 2;
+    private static final KhoanPhi QUAN_LY = new KhoanPhi(1, TOA_A, "Tòa", "Phí quản lý", KhoanPhi.THEO_M2, new BigDecimal("7000"));
+    private static final KhoanPhi VE_SINH = new KhoanPhi(2, TOA_A, "Tòa", "Phí vệ sinh", KhoanPhi.CO_DINH, new BigDecimal("50000"));
+    private static final KhoanPhi GUI_XE = new KhoanPhi(3, TOA_A, "Tòa", "Gửi xe", KhoanPhi.THEO_SO_LUONG, new BigDecimal("120000"));
+    private static final KhoanPhi TOA_B_QUAN_LY = new KhoanPhi(4, TOA_B, "Tòa", "Phí quản lý B", KhoanPhi.THEO_M2, new BigDecimal("9000"));
+
+    private static CanHo canHo(int toaNhaId, String dienTich) {
+        return new CanHo(1, toaNhaId, "X", "Tòa", new BigDecimal(dienTich));
+    }
 
     @Test
     public void theoM2NhanDienTich() {
-        assertEquals(new BigDecimal("528500"), TinhPhi.thanhTien(QUAN_LY, new BigDecimal("75.50")));
+        assertEquals(new BigDecimal("528500.00"), TinhPhi.thanhTien(QUAN_LY, new BigDecimal("75.50")));
     }
 
     @Test
-    public void coDinhKhongPhuThuocDienTich() {
-        assertEquals(new BigDecimal("50000"), TinhPhi.thanhTien(VE_SINH, new BigDecimal("120")));
+    public void khongTheoM2TinhSoLuongMot() {
+        // Backend: quantity = 1 for every method except THEO_M2.
+        assertEquals(new BigDecimal("50000.00"), TinhPhi.thanhTien(VE_SINH, new BigDecimal("120")));
+        assertEquals(new BigDecimal("120000.00"), TinhPhi.thanhTien(GUI_XE, new BigDecimal("120")));
     }
 
     @Test
-    public void lamTronTungDongDenDong() {
-        KhoanPhi le = new KhoanPhi(4, "Lẻ", KhoanPhi.THEO_M2, new BigDecimal("7333"));
-        // 62.35 * 7333 = 457212.55 -> 457213
-        assertEquals(new BigDecimal("457213"), TinhPhi.thanhTien(le, new BigDecimal("62.35")));
+    public void lamTronHaiChuSoNhuPostgres() {
+        KhoanPhi le = new KhoanPhi(5, TOA_A, "Tòa", "Lẻ", KhoanPhi.THEO_M2, new BigDecimal("7333.333"));
+        // 62.35 * 7333.333 = 457233.31255 -> ROUND(..., 2) = 457233.31
+        assertEquals(new BigDecimal("457233.31"), TinhPhi.thanhTien(le, new BigDecimal("62.35")));
     }
 
     @Test
-    public void tongBangTongCacDong() {
-        List<KhoanPhi> phi = Arrays.asList(QUAN_LY, VE_SINH, GUI_XE);
-        BigDecimal dienTich = new BigDecimal("75.50");
-        // THEO_SO_LUONG contributes 0 until the backend stores quantities.
-        assertEquals(new BigDecimal("578500"), TinhPhi.tongTien(phi, dienTich));
+    public void chiApKhoanPhiCuaToaNha() {
+        List<KhoanPhi> phi = Arrays.asList(QUAN_LY, VE_SINH, GUI_XE, TOA_B_QUAN_LY);
+        assertEquals(new BigDecimal("698500.00"), TinhPhi.tongTien(phi, canHo(TOA_A, "75.50")));
+        assertEquals(new BigDecimal("900000.00"), TinhPhi.tongTien(phi, canHo(TOA_B, "100")));
+    }
+
+    @Test
+    public void toaChuaCoKhoanPhiThiBoQua() {
+        List<KhoanPhi> phi = Arrays.asList(QUAN_LY, VE_SINH);
+        assertTrue(TinhPhi.coKhoanPhi(phi, canHo(TOA_A, "50")));
+        assertFalse(TinhPhi.coKhoanPhi(phi, canHo(TOA_B, "50")));
     }
 }

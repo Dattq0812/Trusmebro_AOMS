@@ -23,6 +23,7 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.TimeZone;
 
 import vn.aoms.admin.R;
@@ -36,27 +37,32 @@ import vn.aoms.admin.databinding.FragmentInvoiceBinding;
 import vn.aoms.admin.model.CanHo;
 import vn.aoms.admin.model.KhoanPhi;
 
-/** Close the month: pick month + due date, preview every apartment's total, then issue invoices. */
+/** Close the month: pick month + due date, preview every apartment's invoice, then issue them on the backend. */
 public class InvoiceFragment extends Fragment {
     private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
 
     private FragmentInvoiceBinding binding;
     private ApartmentRepository apartments;
-    private final BillingRepository billing = new BillingRepository();
+    private BillingRepository billing;
     private final InvoiceLineAdapter adapter = new InvoiceLineAdapter();
 
     private List<CanHo> canHo = Collections.emptyList();
     private List<KhoanPhi> khoanPhi = Collections.emptyList();
+    private Map<Integer, BigDecimal> daPhatHanh = Collections.emptyMap();
     private String thang;   // yyyy-MM
     private String hanNop;  // yyyy-MM-dd
 
     private static final class DuLieu {
+        final String thang;
         final List<CanHo> canHo;
         final List<KhoanPhi> khoanPhi;
+        final Map<Integer, BigDecimal> daPhatHanh;
 
-        DuLieu(List<CanHo> canHo, List<KhoanPhi> khoanPhi) {
+        DuLieu(String thang, List<CanHo> canHo, List<KhoanPhi> khoanPhi, Map<Integer, BigDecimal> daPhatHanh) {
+            this.thang = thang;
             this.canHo = canHo;
             this.khoanPhi = khoanPhi;
+            this.daPhatHanh = daPhatHanh;
         }
     }
 
@@ -68,14 +74,19 @@ public class InvoiceFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
-        apartments = new ApartmentRepository(new Session(requireContext()));
+        Session session = new Session(requireContext());
+        apartments = new ApartmentRepository(session);
+        billing = new BillingRepository(session);
         binding.recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.recycler.setAdapter(adapter);
 
         String[] months = thangGanDay(3);
         binding.edtThang.setSimpleItems(months);
         binding.edtThang.setText(months[0], false);
-        binding.edtThang.setOnItemClickListener((parent, v, position, id) -> chonThang(months[position]));
+        binding.edtThang.setOnItemClickListener((parent, v, position, id) -> {
+            chonThang(months[position]);
+            taiDuLieu();
+        });
         chonThang(months[0]);
 
         binding.edtHanNop.setOnClickListener(v -> chonHanNop());
@@ -85,39 +96,47 @@ public class InvoiceFragment extends Fragment {
     }
 
     private void taiDuLieu() {
+        String thangTai = thang;
         dangTai(true);
         hienTrangThai(null);
-        Async.run(() -> new DuLieu(apartments.danhSach(), billing.khoanPhi()), new Async.Callback<DuLieu>() {
-            @Override
-            public void onSuccess(DuLieu result) {
-                if (binding == null) {
-                    return;
-                }
-                canHo = result.canHo;
-                khoanPhi = result.khoanPhi;
-                binding.txtKhoanPhi.setText(moTaKhoanPhi(khoanPhi));
-                adapter.setData(canHo, khoanPhi);
-                capNhatTongKet();
-                dangTai(false);
-                hienTrangThai(canHo.isEmpty() ? getString(R.string.chua_co_can_ho) : null);
-            }
+        Async.run(() -> new DuLieu(thangTai, apartments.danhSach(), billing.khoanPhi(), billing.hoaDonDaPhatHanh(thangTai)),
+                new Async.Callback<DuLieu>() {
+                    @Override
+                    public void onSuccess(DuLieu result) {
+                        // Ignore a slow response for a month the user has already switched away from.
+                        if (binding == null || !result.thang.equals(thang)) {
+                            return;
+                        }
+                        canHo = result.canHo;
+                        khoanPhi = result.khoanPhi;
+                        daPhatHanh = result.daPhatHanh;
+                        binding.txtKhoanPhi.setText(moTaKhoanPhi(khoanPhi));
+                        adapter.setData(canHo, khoanPhi, daPhatHanh);
+                        dangTai(false);
+                        capNhatTongKet();
+                        hienTrangThai(canHo.isEmpty() ? getString(R.string.chua_co_can_ho) : null);
+                    }
 
-            @Override
-            public void onError(Exception error) {
-                if (binding == null || ((MainActivity) requireActivity()).hetPhien(error)) {
-                    return;
-                }
-                dangTai(false);
-                hienTrangThai(ApiException.thongBao(error) + "\nChạm để thử lại");
-            }
-        });
+                    @Override
+                    public void onError(Exception error) {
+                        if (binding == null || ((MainActivity) requireActivity()).hetPhien(error)) {
+                            return;
+                        }
+                        canHo = Collections.emptyList();
+                        adapter.setData(canHo, khoanPhi, daPhatHanh);
+                        dangTai(false);
+                        capNhatTongKet();
+                        hienTrangThai(ApiException.thongBao(error) + "\nChạm để thử lại");
+                    }
+                });
     }
 
     private void xacNhan() {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Chốt hóa đơn tháng " + thang + "?")
-                .setMessage("Phát hành " + canHo.size() + " hóa đơn, tổng " + Ui.tien(tongTatCa())
-                        + ", hạn nộp " + binding.edtHanNop.getText() + ".\nMỗi tháng chỉ chốt được một lần.")
+                .setMessage("Phát hành " + soSePhatHanh() + " hóa đơn, tổng " + Ui.tien(tongSePhatHanh())
+                        + ", hạn nộp " + binding.edtHanNop.getText() + ".\n"
+                        + "Căn đã có hóa đơn tháng này hoặc tòa chưa có khoản phí sẽ được bỏ qua.")
                 .setNegativeButton(R.string.huy, null)
                 .setPositiveButton(R.string.chot_hoa_don, (dialog, which) -> chotHoaDon())
                 .show();
@@ -125,16 +144,18 @@ public class InvoiceFragment extends Fragment {
 
     private void chotHoaDon() {
         String thangChot = thang;
-        List<CanHo> danhSach = canHo;
+        String hanNopChot = hanNop;
         dangTai(true);
-        Async.run(() -> billing.chotHoaDon(thangChot, hanNop, danhSach), new Async.Callback<Integer>() {
+        Async.run(() -> billing.phatHanh(thangChot, hanNopChot), new Async.Callback<Integer>() {
             @Override
             public void onSuccess(Integer soHoaDon) {
                 if (binding == null) {
                     return;
                 }
-                dangTai(false);
-                thongBao("Đã phát hành " + soHoaDon + " hóa đơn tháng " + thangChot);
+                thongBao(soHoaDon > 0
+                        ? "Đã phát hành " + soHoaDon + " hóa đơn tháng " + thangChot
+                        : "Không có hóa đơn mới cho tháng " + thangChot);
+                taiDuLieu();
             }
 
             @Override
@@ -143,6 +164,7 @@ public class InvoiceFragment extends Fragment {
                     return;
                 }
                 dangTai(false);
+                capNhatTongKet();
                 thongBao(ApiException.thongBao(error));
             }
         });
@@ -176,20 +198,45 @@ public class InvoiceFragment extends Fragment {
     }
 
     private void capNhatTongKet() {
-        binding.txtTongKet.setText(canHo.size() + " căn hộ · " + Ui.tien(tongTatCa()));
+        int soMoi = soSePhatHanh();
+        String text = soMoi + " căn sẽ phát hành · " + Ui.tien(tongSePhatHanh());
+        if (!daPhatHanh.isEmpty()) {
+            text += "\n" + daPhatHanh.size() + " căn đã có hóa đơn tháng này";
+        }
+        binding.txtTongKet.setText(text);
+        binding.btnChot.setEnabled(binding.progress.getVisibility() != View.VISIBLE && soMoi > 0);
     }
 
-    private BigDecimal tongTatCa() {
+    /** Apartments the backend will actually invoice: no invoice yet this month and the building has fees. */
+    private boolean sePhatHanh(CanHo item) {
+        return !daPhatHanh.containsKey(item.id) && TinhPhi.coKhoanPhi(khoanPhi, item);
+    }
+
+    private int soSePhatHanh() {
+        int count = 0;
+        for (CanHo item : canHo) {
+            if (sePhatHanh(item)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private BigDecimal tongSePhatHanh() {
         BigDecimal tong = BigDecimal.ZERO;
         for (CanHo item : canHo) {
-            tong = tong.add(TinhPhi.tongTien(khoanPhi, item.dienTich));
+            if (sePhatHanh(item)) {
+                tong = tong.add(TinhPhi.tongTien(khoanPhi, item));
+            }
         }
         return tong;
     }
 
     private void dangTai(boolean loading) {
         binding.progress.setVisibility(loading ? View.VISIBLE : View.GONE);
-        binding.btnChot.setEnabled(!loading && !canHo.isEmpty());
+        if (loading) {
+            binding.btnChot.setEnabled(false);
+        }
     }
 
     private void hienTrangThai(String message) {
@@ -202,14 +249,14 @@ public class InvoiceFragment extends Fragment {
     }
 
     private static String moTaKhoanPhi(List<KhoanPhi> khoanPhi) {
-        StringBuilder text = new StringBuilder("Khoản phí: ");
-        for (int i = 0; i < khoanPhi.size(); i++) {
-            KhoanPhi phi = khoanPhi.get(i);
-            if (i > 0) {
-                text.append(" · ");
-            }
-            text.append(phi.ten).append(' ').append(Ui.tien(phi.donGia));
-            text.append(KhoanPhi.THEO_M2.equals(phi.cachTinh) ? "/m²" : "/căn");
+        if (khoanPhi.isEmpty()) {
+            return "Chưa có khoản phí nào. Cần tạo khoản phí cho tòa nhà trước khi chốt.";
+        }
+        StringBuilder text = new StringBuilder("Khoản phí:");
+        for (KhoanPhi phi : khoanPhi) {
+            text.append("\n• ").append(phi.tenToaNha).append(": ").append(phi.ten).append(' ')
+                    .append(Ui.tien(phi.donGia))
+                    .append(KhoanPhi.THEO_M2.equals(phi.cachTinh) ? "/m²" : "/căn");
         }
         return text.toString();
     }

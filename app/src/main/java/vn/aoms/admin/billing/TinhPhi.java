@@ -4,29 +4,39 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
+import vn.aoms.admin.model.CanHo;
 import vn.aoms.admin.model.KhoanPhi;
 
-/** Invoice preview math. Each line is rounded to whole đồng, so the total always equals the sum of its lines. */
+/**
+ * Invoice preview math, kept identical to POST /api/hoa-don/phat-hanh (backend src/routes/billing.js):
+ * quantity = area for THEO_M2, otherwise 1; each line = ROUND(quantity * price, 2); total = sum of lines;
+ * only the fees of the apartment's own building apply.
+ */
 public final class TinhPhi {
     private TinhPhi() {
     }
 
     public static BigDecimal thanhTien(KhoanPhi phi, BigDecimal dienTich) {
-        switch (phi.cachTinh) {
-            case KhoanPhi.THEO_M2:
-                return phi.donGia.multiply(dienTich).setScale(0, RoundingMode.HALF_UP);
-            case KhoanPhi.CO_DINH:
-                return phi.donGia.setScale(0, RoundingMode.HALF_UP);
-            default:
-                // THEO_SO_LUONG needs a per-apartment quantity the backend does not store yet.
-                return BigDecimal.ZERO;
-        }
+        BigDecimal soLuong = KhoanPhi.THEO_M2.equals(phi.cachTinh) ? dienTich : BigDecimal.ONE;
+        return soLuong.multiply(phi.donGia).setScale(2, RoundingMode.HALF_UP);
     }
 
-    public static BigDecimal tongTien(List<KhoanPhi> khoanPhi, BigDecimal dienTich) {
+    /** Fees that the backend will apply to this apartment; empty means it will be skipped. */
+    public static boolean coKhoanPhi(List<KhoanPhi> khoanPhi, CanHo canHo) {
+        for (KhoanPhi phi : khoanPhi) {
+            if (phi.toaNhaId == canHo.toaNhaId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static BigDecimal tongTien(List<KhoanPhi> khoanPhi, CanHo canHo) {
         BigDecimal tong = BigDecimal.ZERO;
         for (KhoanPhi phi : khoanPhi) {
-            tong = tong.add(thanhTien(phi, dienTich));
+            if (phi.toaNhaId == canHo.toaNhaId) {
+                tong = tong.add(thanhTien(phi, canHo.dienTich));
+            }
         }
         return tong;
     }

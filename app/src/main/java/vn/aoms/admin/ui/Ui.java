@@ -25,8 +25,11 @@ final class Ui {
         });
     }
 
+    /** Backend amounts keep 2 decimals (ROUND(..., 2)); show them only when they are not whole đồng. */
     static String tien(BigDecimal soTien) {
-        return NumberFormat.getIntegerInstance(VI).format(soTien) + " đ";
+        NumberFormat format = NumberFormat.getNumberInstance(VI);
+        format.setMaximumFractionDigits(2);
+        return format.format(soTien) + " đ";
     }
 
     static String tien(long soTien) {

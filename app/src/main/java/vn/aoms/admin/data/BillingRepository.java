@@ -1,39 +1,51 @@
 package vn.aoms.admin.data;
 
-import java.math.BigDecimal;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
-import vn.aoms.admin.model.CanHo;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import vn.aoms.admin.model.KhoanPhi;
 
-/**
- * Fee config and invoice issuing.
- * ponytail: mock until backend Phase 3 ships GET /api/khoan-phi and POST /api/hoa-don/phat-hanh;
- * then replace both method bodies with ApiClient calls (keep the signatures, the UI needs no change).
- */
+/** Fees and invoice issuing (backend Phase 3: src/routes/billing.js). */
 public final class BillingRepository {
-    // Months already closed in this app process; the real backend enforces UNIQUE (can_ho_id, thang).
-    private static final Set<String> THANG_DA_CHOT = new HashSet<>();
+    private final ApiClient api;
 
-    public List<KhoanPhi> khoanPhi() throws Exception {
-        Thread.sleep(300);
-        return Arrays.asList(
-                new KhoanPhi(1, "Phí quản lý", KhoanPhi.THEO_M2, new BigDecimal("7000")),
-                new KhoanPhi(2, "Phí vệ sinh", KhoanPhi.CO_DINH, new BigDecimal("50000")),
-                new KhoanPhi(3, "Phí bảo trì", KhoanPhi.THEO_M2, new BigDecimal("1500")));
+    public BillingRepository(Session session) {
+        this.api = new ApiClient(session);
     }
 
-    /** Issues one invoice per apartment for {@code thang} (yyyy-MM); returns how many were created. */
-    public int chotHoaDon(String thang, String hanNop, List<CanHo> canHo) throws Exception {
-        Thread.sleep(500);
-        synchronized (THANG_DA_CHOT) {
-            if (!THANG_DA_CHOT.add(thang)) {
-                throw new ApiException(409, "Hóa đơn tháng " + thang + " đã được chốt trước đó");
-            }
+    /** GET /api/khoan-phi: every building's fees (admin sees all). */
+    public List<KhoanPhi> khoanPhi() throws Exception {
+        JSONArray items = api.get("/api/khoan-phi").getJSONArray("duLieu");
+        List<KhoanPhi> result = new ArrayList<>(items.length());
+        for (int i = 0; i < items.length(); i++) {
+            result.add(KhoanPhi.fromJson(items.getJSONObject(i)));
         }
-        return canHo.size();
+        return result;
+    }
+
+    /** GET /api/hoa-don?thang=: apartment id to invoice total for invoices already issued that month. */
+    public Map<Integer, BigDecimal> hoaDonDaPhatHanh(String thang) throws Exception {
+        JSONArray items = api.get("/api/hoa-don?thang=" + thang).getJSONArray("duLieu");
+        Map<Integer, BigDecimal> result = new HashMap<>();
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject invoice = items.getJSONObject(i);
+            result.put(invoice.getInt("canHoId"), new BigDecimal(invoice.get("tongTien").toString()));
+        }
+        return result;
+    }
+
+    /**
+     * POST /api/hoa-don/phat-hanh for all apartments. The backend skips apartments that already have
+     * an invoice for {@code thang} or whose building has no fee, so the returned count can be 0.
+     */
+    public int phatHanh(String thang, String hanNop) throws Exception {
+        JSONObject body = new JSONObject().put("thang", thang).put("hanNop", hanNop);
+        return api.post("/api/hoa-don/phat-hanh", body).getJSONObject("duLieu").getInt("soLuong");
     }
 }

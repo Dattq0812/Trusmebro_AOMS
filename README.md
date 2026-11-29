@@ -6,11 +6,14 @@ App cho ban quản lý (`vaiTro = QUAN_LY`), dùng chung backend ở nhánh `bac
 |---|---|
 | Đăng nhập | API thật `POST /api/auth/dang-nhap` (chỉ cho tài khoản `QUAN_LY`) |
 | Căn hộ (RecyclerView, kéo để tải lại) | API thật `GET /api/can-ho` |
-| Chốt hóa đơn (chọn tháng, hạn nộp, xem trước tiền từng căn, chốt) | Căn hộ: API thật. Khoản phí và phát hành: **mock** trong `BillingRepository` |
+| Chốt hóa đơn (chọn tháng, hạn nộp, xem trước tiền từng căn, chốt) | API thật: `GET /api/khoan-phi`, `GET /api/hoa-don?thang=`, `POST /api/hoa-don/phat-hanh` |
 | Báo cáo (biểu đồ cột doanh thu 6 tháng, biểu đồ tròn công nợ) | **Mock** trong `ReportRepository` |
 
-Khi backend có Phase 3/6 (`/api/khoan-phi`, `/api/hoa-don/phat-hanh`, `/api/bao-cao/*`), chỉ cần thay thân hàm trong
-`BillingRepository` và `ReportRepository` bằng lời gọi `ApiClient`; giao diện không cần sửa.
+Màn chốt hóa đơn tính tiền xem trước giống hệt backend (`TinhPhi`): chỉ áp khoản phí của tòa nhà chứa căn hộ,
+`THEO_M2` nhân diện tích, các cách tính khác số lượng = 1, mỗi dòng làm tròn 2 chữ số. Căn đã có hóa đơn tháng đó
+hoặc thuộc tòa chưa có khoản phí sẽ được backend bỏ qua, và app hiển thị đúng như vậy.
+
+Khi backend có Phase 6 (`/api/bao-cao/*`), thay thân hàm trong `ReportRepository` bằng lời gọi `ApiClient`.
 
 ## Chạy
 
@@ -30,7 +33,8 @@ Bản debug cho phép `http`; bản release chỉ cho `https`.
 ./gradlew testDebugUnitTest
 ```
 
-`TinhPhiTest` kiểm tra cách tính tiền: theo m², cố định, làm tròn từng dòng đến đồng, tổng bằng tổng các dòng.
+`TinhPhiTest` kiểm tra cách tính tiền khớp backend: theo m², số lượng 1 cho cách tính khác, làm tròn 2 chữ số,
+chỉ áp khoản phí cùng tòa nhà.
 
 ## Cấu trúc
 
