@@ -43,12 +43,13 @@ Backend đã hoàn thành:
 - Response lỗi/thành công được chuẩn hóa.
 - CORS allowlist, Helmet, rate limit đăng nhập và giới hạn JSON.
 - Timeout PostgreSQL và graceful shutdown.
-- Migration `001` cho schema nền, migration `002` cho auth/căn hộ và migration `003` cho billing.
+- Migration `001` cho schema nền, `002` cho auth/căn hộ, `003` cho billing và `004` cho sự cố.
 - Seed phát triển idempotent với admin, cư dân, tòa nhà, căn hộ và khoản phí mẫu.
 - Phase 3: khoản phí, hóa đơn, thanh toán, duyệt/từ chối, biên lai và công nợ.
-- 9 test tích hợp nền tảng và validation API.
+- Phase 4: tạo/theo dõi sự cố, tiếp nhận, phân công kỹ thuật, cập nhật trạng thái và đánh giá.
+- 15 test tích hợp nền tảng và validation API.
 
-Phase 4–6 vẫn chưa triển khai. Client không nên tự suy đoán response cho các
+Phase 5–6 vẫn chưa triển khai. Client không nên tự suy đoán response cho các
 endpoint chưa có route thực tế; danh sách trong phần API chỉ là hợp đồng sau khi
 route tương ứng đã được triển khai.
 
@@ -98,8 +99,8 @@ an toàn và chỉ dùng dữ liệu mẫu, không dùng cho production.
 Tài khoản mẫu sau khi seed:
 
 ```text
-admin@example.com
-resident@example.com
+admin@chungcu.com
+cudan1@gmail.com
 ```
 
 Mật khẩu mẫu chỉ dành cho môi trường phát triển và không được dùng khi deploy
@@ -312,7 +313,8 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
 
 ## API theo giai đoạn
 
-Các route dưới đây là hợp đồng mục tiêu trong kế hoạch; chỉ tích hợp sau khi backend đã triển khai và có test tương ứng.
+Các nhóm API Phase 1–4 đã triển khai. Các route Phase 5–6 bên dưới vẫn là hợp
+đồng mục tiêu; chỉ tích hợp sau khi backend đã triển khai và có test tương ứng.
 
 ### Xác thực và căn hộ
 
@@ -366,7 +368,8 @@ Body phát hành hóa đơn:
 
 ### Sự cố
 
-Các route dưới đây là mục tiêu, chưa triển khai:
+Phase 4 đã triển khai. Mọi route yêu cầu JWT. Cư dân chỉ thao tác sự cố do mình
+tạo; nhân viên kỹ thuật chỉ xem/cập nhật sự cố đang được phân công.
 
 ```text
 POST  /api/su-co
@@ -376,6 +379,25 @@ PATCH /api/su-co/:id/tiep-nhan
 PATCH /api/su-co/:id/phan-cong
 PATCH /api/su-co/:id/trang-thai
 POST  /api/su-co/:id/danh-gia
+```
+
+Admin tạo tài khoản kỹ thuật qua `POST /api/nguoi-dung` với `vaiTro: "KY_THUAT"`.
+Quy trình sự cố:
+
+1. Cư dân tạo sự cố với `canHoId`, `tieuDe`, `moTa` và `danhMuc` tùy chọn.
+2. Admin tiếp nhận sự cố mới (`MOI` → `DA_TIEP_NHAN`).
+3. Admin phân công tài khoản `KY_THUAT`.
+4. Nhân viên được phân công chuyển trạng thái `DA_TIEP_NHAN` → `DANG_XU_LY` → `DA_HOAN_TAT`.
+5. Cư dân tạo đánh giá từ 1 đến 5 điểm sau khi hoàn tất; sự cố chuyển sang `DA_DONG`.
+
+Mọi thao tác và chuyển trạng thái được ghi trong lịch sử sự cố. Body cập nhật
+trạng thái ví dụ:
+
+```json
+{
+  "trangThai": "DANG_XU_LY",
+  "ghiChu": "Đã kiểm tra hiện trạng"
+}
 ```
 
 ### Tiện ích, thông báo và báo cáo

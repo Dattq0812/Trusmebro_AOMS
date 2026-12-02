@@ -140,3 +140,67 @@ test('admin billing request validates month before database access', async () =>
     assert.equal(response.status, 400);
     assert.equal(body.loi, 'Dữ liệu không hợp lệ');
 });
+
+test('incident endpoint requires authentication', async () => {
+    const response = await request('/api/su-co');
+    const body = await response.json();
+
+    assert.equal(response.status, 401);
+    assert.equal(body.thanhCong, false);
+});
+
+test('resident incident creation validates input before database access', async () => {
+    const token = jwt.sign({ id: 2, vaiTro: 'CU_DAN' }, process.env.JWT_SECRET);
+    const response = await request('/api/su-co', {
+        method: 'POST',
+        headers: {
+            authorization: `Bearer ${token}`,
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({ canHoId: 0, tieuDe: '', moTa: '' }),
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 400);
+    assert.equal(body.loi, 'Dữ liệu không hợp lệ');
+    assert.equal(body.chiTiet.length, 3);
+});
+
+test('resident cannot accept an incident', async () => {
+    const token = jwt.sign({ id: 2, vaiTro: 'CU_DAN' }, process.env.JWT_SECRET);
+    const response = await request('/api/su-co/1/tiep-nhan', {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${token}` },
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 403);
+    assert.equal(body.thanhCong, false);
+});
+
+test('incident rating rejects scores outside one to five', async () => {
+    const token = jwt.sign({ id: 2, vaiTro: 'CU_DAN' }, process.env.JWT_SECRET);
+    const response = await request('/api/su-co/1/danh-gia', {
+        method: 'POST',
+        headers: {
+            authorization: `Bearer ${token}`,
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({ diem: 6 }),
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 400);
+    assert.equal(body.loi, 'Dữ liệu không hợp lệ');
+});
+
+test('technician role is accepted by user validation', async () => {
+    const { validateCreateUser } = require('../../src/validators/user');
+
+    assert.deepEqual(validateCreateUser({
+        email: 'tech@example.com',
+        matKhau: 'secure-password',
+        hoTen: 'Kỹ thuật viên',
+        vaiTro: 'KY_THUAT',
+    }), []);
+});

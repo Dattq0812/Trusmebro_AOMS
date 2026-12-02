@@ -12,7 +12,7 @@ function validateCreateUser(body) {
     if (body.sdt !== undefined && (typeof body.sdt !== 'string' || body.sdt.length > 20)) {
         errors.push({ truong: 'sdt', loi: 'Số điện thoại không hợp lệ' });
     }
-    if (!['QUAN_LY', 'CU_DAN'].includes(body.vaiTro)) {
+    if (!['QUAN_LY', 'CU_DAN', 'KY_THUAT'].includes(body.vaiTro)) {
         errors.push({ truong: 'vaiTro', loi: 'Vai trò không hợp lệ' });
     }
     return errors;

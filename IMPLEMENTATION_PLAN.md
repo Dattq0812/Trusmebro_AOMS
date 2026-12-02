@@ -2,6 +2,10 @@
 
 ## 1. Trạng thái hiện tại
 
+- **Đã hoàn thành:** Phase 1, Phase 2, migration/seed tối thiểu, Phase 3 và Phase 4.
+- **Đang chờ:** Phase 5 - Tiện ích và dịch vụ.
+- **Chưa triển khai:** Phase 6 - Thông báo và báo cáo.
+
 - [x] Khởi tạo Node.js backend.
 - [x] Cấu hình Express, CORS, dotenv và PostgreSQL.
 - [x] Kết nối database đã được sửa và sẵn sàng kiểm thử lại.
@@ -12,7 +16,7 @@
 - [x] Middleware phân quyền theo vai trò.
 - [x] API kiểm tra sức khỏe `/health`.
 - [ ] Hoàn thiện toàn bộ API nghiệp vụ theo use case.
-- [x] Bổ sung migration, seed data, validation và test nền tảng/Phase 3.
+- [x] Bổ sung migration, seed data, validation và test nền tảng/Phase 3–4.
 
 ## 2. Nguyên tắc triển khai
 
@@ -170,6 +174,8 @@ GET   /api/cong-no
 
 ## 7. Phase 4 - Quản lý sự cố
 
+**Trạng thái:** Đã triển khai migration, API theo vai trò, lịch sử và đánh giá.
+
 **Use case:** UC-14, UC-15, UC-16, UC-17, UC-18.
 
 ### Bổ sung database
@@ -205,12 +211,12 @@ POST  /api/su-co/:id/danh-gia
 
 ### Quy tắc
 
-- Cư dân tạo và theo dõi sự cố của mình.
-- Admin tiếp nhận và phân công nhân viên kỹ thuật.
-- Nhân viên kỹ thuật cập nhật tiến độ.
-- Mọi thay đổi trạng thái phải được lưu lịch sử.
-- Chỉ cho đánh giá khi sự cố đã hoàn tất.
-- Không cho sửa hoặc đánh giá sự cố của người khác.
+- [x] Cư dân tạo và theo dõi sự cố của căn hộ mình đang được gắn.
+- [x] Admin tiếp nhận và phân công nhân viên có vai trò `KY_THUAT`.
+- [x] Nhân viên kỹ thuật được phân công cập nhật tiến độ.
+- [x] Mọi hành động và thay đổi trạng thái được lưu lịch sử.
+- [x] Chỉ cho đánh giá khi sự cố đã hoàn tất; sau đánh giá chuyển sang `DA_DONG`.
+- [x] Không cho xem/cập nhật/đánh giá sự cố của người khác hoặc ngoài phạm vi phân công.
 
 ## 8. Phase 5 - Tiện ích và dịch vụ
 
@@ -310,11 +316,12 @@ GET   /api/bao-cao/dich-vu
 - [x] Truy cập API không có token.
 - [x] Truy cập sai vai trò.
 - [x] Validation API billing trước khi truy cập database.
+- [x] Validation API sự cố và kiểm tra các vai trò không được phép.
 - [ ] Đăng nhập thành công/thất bại đầy đủ.
 - [ ] Cư dân truy cập dữ liệu căn hộ khác.
 - [ ] Phát hành hóa đơn bị trùng.
 - [ ] Duyệt thanh toán cập nhật đúng nhiều bảng.
-- [ ] Đánh giá sự cố chưa hoàn tất.
+- [ ] Đánh giá sự cố chưa hoàn tất bằng integration test với database.
 - [ ] Đặt tiện ích vượt sức chứa.
 
 ### Kiểm tra vận hành
@@ -322,7 +329,7 @@ GET   /api/bao-cao/dich-vu
 - [ ] `GET /health` trả trạng thái server.
 - [ ] Health check báo lỗi database khi database không truy cập được.
 - [ ] Không có secret trong log.
-- [x] `npm test` chạy được từ thư mục `backend` (9 test pass).
+- [x] `npm test` chạy được từ thư mục `backend` (15 test pass).
 - [ ] Có collection Postman hoặc tài liệu Swagger cho toàn bộ API.
 
 ## 12. Thứ tự thực hiện đề xuất
@@ -331,10 +338,10 @@ GET   /api/bao-cao/dich-vu
 2. Hoàn thành Phase 2: xác thực, người dùng và căn hộ.
 3. Hoàn thành migration/seed tối thiểu. [x]
 4. Hoàn thành Phase 3: hóa đơn, thanh toán và công nợ. [x]
-5. Hoàn thành Phase 4: sự cố.
+5. Hoàn thành Phase 4: sự cố. [x]
 6. Hoàn thành Phase 5: tiện ích và dịch vụ.
 7. Hoàn thành Phase 6: thông báo và báo cáo.
-8. Bổ sung test, tài liệu API và kiểm tra end-to-end.
+8. Bổ sung test nghiệp vụ end-to-end và tài liệu API.
 
 Mỗi phase nên được commit riêng trên nhánh `backend`, với format commit đề xuất:
 

@@ -34,6 +34,7 @@ const authRoutes = require('./routes/auth');
 const apartmentRoutes = require('./routes/apartments');
 const userRoutes = require('./routes/users');
 const billingRoutes = require('./routes/billing');
+const incidentRoutes = require('./routes/incidents');
 const demoRoutes = require('./routes/demo');
 app.use('/api/auth/dang-nhap', loginLimiter);
 app.use('/api/demo', demoRoutes);
@@ -41,6 +42,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/can-ho', apartmentRoutes);
 app.use('/api/nguoi-dung', userRoutes);
 app.use('/api', billingRoutes);
+app.use('/api/su-co', incidentRoutes);
 
 app.get('/api/me', xacThuc, async (req, res, next) => {
     try {
