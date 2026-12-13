@@ -35,6 +35,8 @@ const apartmentRoutes = require('./routes/apartments');
 const userRoutes = require('./routes/users');
 const billingRoutes = require('./routes/billing');
 const incidentRoutes = require('./routes/incidents');
+const serviceRoutes = require('./routes/services');
+const notificationReportRoutes = require('./routes/notifications-reports');
 const demoRoutes = require('./routes/demo');
 app.use('/api/auth/dang-nhap', loginLimiter);
 app.use('/api/demo', demoRoutes);
@@ -43,6 +45,8 @@ app.use('/api/can-ho', apartmentRoutes);
 app.use('/api/nguoi-dung', userRoutes);
 app.use('/api', billingRoutes);
 app.use('/api/su-co', incidentRoutes);
+app.use('/api', serviceRoutes);
+app.use('/api', notificationReportRoutes);
 
 app.get('/api/me', xacThuc, async (req, res, next) => {
     try {
@@ -61,11 +65,21 @@ app.get('/api/me', xacThuc, async (req, res, next) => {
     }
 });
 
-app.get('/health', (req, res) => {
-    res.status(200).json({
-        thanhCong: true,
-        duLieu: { trangThai: 'OK', thoiGian: new Date().toISOString() },
-    });
+app.get('/health', async (req, res) => {
+    try {
+        await pool.query('SELECT 1');
+        res.status(200).json({
+            thanhCong: true,
+            duLieu: { trangThai: 'OK', database: 'OK', thoiGian: new Date().toISOString() },
+        });
+    } catch (error) {
+        console.error('Health check database failed:', error.code || error.name);
+        res.status(503).json({
+            thanhCong: false,
+            loi: 'Database không khả dụng',
+            duLieu: { trangThai: 'LOI', database: 'LOI', thoiGian: new Date().toISOString() },
+        });
+    }
 });
 
 app.use(notFoundHandler);

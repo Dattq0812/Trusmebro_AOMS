@@ -2,9 +2,9 @@
 
 ## 1. Trạng thái hiện tại
 
-- **Đã hoàn thành:** Phase 1, Phase 2, migration/seed tối thiểu, Phase 3 và Phase 4.
-- **Đang chờ:** Phase 5 - Tiện ích và dịch vụ.
-- **Chưa triển khai:** Phase 6 - Thông báo và báo cáo.
+- **Đã triển khai:** Phase 1–6, migration/seed, validation và các API nghiệp vụ theo kế hoạch.
+- **Đã xác minh:** Migrations `001–006`, seed và integration tests trên PostgreSQL local cô lập.
+- **Cần làm khi deploy:** Database URL đang cấu hình trả lỗi `tenant/user not found`; chạy migrations trên database đích sau khi URL được sửa/xác nhận.
 
 - [x] Khởi tạo Node.js backend.
 - [x] Cấu hình Express, CORS, dotenv và PostgreSQL.
@@ -15,8 +15,8 @@
 - [x] Middleware xác thực JWT.
 - [x] Middleware phân quyền theo vai trò.
 - [x] API kiểm tra sức khỏe `/health`.
-- [ ] Hoàn thiện toàn bộ API nghiệp vụ theo use case.
-- [x] Bổ sung migration, seed data, validation và test nền tảng/Phase 3–4.
+- [x] Hoàn thiện API nghiệp vụ theo các Phase 3–6 trong phạm vi plan.
+- [x] Bổ sung migration, seed data, validation và test nền tảng/Phase 3–6.
 
 ## 2. Nguyên tắc triển khai
 
@@ -220,6 +220,8 @@ POST  /api/su-co/:id/danh-gia
 
 ## 8. Phase 5 - Tiện ích và dịch vụ
 
+**Trạng thái:** Đã triển khai migration, APIs và xác minh đặt chỗ đồng thời trên PostgreSQL local.
+
 **Use case:** UC-21, UC-22, UC-23, UC-24.
 
 ### Bổ sung database
@@ -236,31 +238,39 @@ dang_ky_dich_vu
 ### API
 
 ```text
-GET   /api/tien-ich
-POST  /api/tien-ich
-POST  /api/tien-ich/:id/dat-cho
+GET    /api/tien-ich
+POST   /api/tien-ich
+POST   /api/tien-ich/:id/khung-gio
+POST   /api/tien-ich/:id/dat-cho
 DELETE /api/dat-tien-ich/:id
-
-POST  /api/thang-may/dang-ky
-GET   /api/thang-may/dang-ky
-
-POST  /api/khach-tham
-GET   /api/khach-tham
-
-GET   /api/dang-ky-dich-vu
-PATCH /api/dang-ky-dich-vu/:id/duyet
-PATCH /api/dang-ky-dich-vu/:id/tu-choi
+POST   /api/thang-may/dang-ky
+GET    /api/thang-may/dang-ky
+PATCH  /api/thang-may/dang-ky/:id/duyet
+PATCH  /api/thang-may/dang-ky/:id/tu-choi
+POST   /api/khach-tham
+GET    /api/khach-tham
+POST   /api/dang-ky-dich-vu
+GET    /api/dang-ky-dich-vu
+PATCH  /api/dang-ky-dich-vu/:id/duyet
+PATCH  /api/dang-ky-dich-vu/:id/tu-choi
 ```
+
+Đã bổ sung `POST /api/tien-ich/:id/khung-gio` để Admin tạo khung giờ đặt chỗ,
+cùng endpoint tạo/xem và duyệt/từ chối đăng ký dịch vụ/thang máy để khép kín
+luồng nghiệp vụ.
 
 ### Tiêu chí hoàn thành
 
-- Không thể đặt trùng khung giờ nếu vượt sức chứa.
-- Việc kiểm tra sức chứa và tạo lượt đặt dùng transaction.
-- Cư dân chỉ quản lý đăng ký của mình.
-- Admin duyệt hoặc từ chối đăng ký dịch vụ.
-- Khách thăm có thời gian hiệu lực rõ ràng.
+- [x] Không thể vượt sức chứa khung giờ.
+- [x] Kiểm tra sức chứa và tạo lượt đặt dùng transaction, khóa dòng khung giờ.
+- [x] Cư dân chỉ quản lý đăng ký của mình.
+- [x] Admin duyệt hoặc từ chối đăng ký thang máy/dịch vụ.
+- [x] Khách thăm có thời gian hiệu lực rõ ràng.
+- [x] API tạo tiện ích và khung giờ hỗ trợ cấu hình sức chứa.
 
 ## 9. Phase 6 - Thông báo và báo cáo
+
+**Trạng thái:** Đã triển khai migration, thông báo theo phạm vi và báo cáo quản lý.
 
 **Use case:** UC-25, UC-26, UC-27.
 
@@ -286,30 +296,30 @@ GET   /api/bao-cao/dich-vu
 
 ### Tiêu chí hoàn thành
 
-- Admin đăng thông báo chung.
-- Cư dân chỉ nhận thông báo phù hợp với quyền và căn hộ.
-- Có trạng thái đã đọc/chưa đọc.
-- Báo cáo hỗ trợ lọc theo tháng và tòa nhà.
-- Các truy vấn báo cáo có index và phân trang khi cần.
+- [x] Admin đăng thông báo toàn khu, tòa nhà hoặc căn hộ.
+- [x] Cư dân chỉ nhận thông báo phù hợp với quyền/căn hộ đang hiệu lực.
+- [x] Có trạng thái đã đọc/chưa đọc theo người nhận.
+- [x] Báo cáo doanh thu, công nợ, sự cố, dịch vụ hỗ trợ lọc tháng/tòa nhà.
+- [x] Truy vấn tổng hợp có index hỗ trợ và lọc trên server.
 
 ## 10. Migration và dữ liệu mẫu
 
 - [x] Bổ sung migration có version; `schema.sql` được giữ để tương thích.
-- [x] Tạo migration riêng cho schema nền, auth/căn hộ và billing.
+- [x] Tạo migration riêng cho schema nền, auth/căn hộ, billing, sự cố, dịch vụ và thông báo.
 - [x] Thêm seed Admin, cư dân, tòa nhà, căn hộ và khoản phí mẫu.
 - [x] Không lưu mật khẩu dạng plain text trong seed.
 - [x] Thêm script chạy migration/seed có thể lặp lại an toàn.
-- [ ] Ghi rõ cách reset database trong tài liệu phát triển.
+- [x] Ghi rõ cách tạo database local/test mới; không hướng dẫn xóa database production.
 
 ## 11. Kiểm thử bắt buộc
 
 ### Unit test
 
-- [ ] Tính tiền theo diện tích.
-- [ ] Kiểm tra vai trò.
-- [ ] Kiểm tra trạng thái hóa đơn.
-- [ ] Kiểm tra chuyển trạng thái sự cố.
-- [ ] Kiểm tra sức chứa tiện ích.
+- [x] Tính tiền theo diện tích và làm tròn chính xác đến hai chữ số thập phân.
+- [x] Kiểm tra vai trò qua route authorization tests.
+- [x] Kiểm tra trạng thái hóa đơn.
+- [x] Kiểm tra chuyển trạng thái sự cố.
+- [x] Kiểm tra sức chứa tiện ích (biên sức chứa và overflow).
 
 ### Integration test
 
@@ -317,20 +327,22 @@ GET   /api/bao-cao/dich-vu
 - [x] Truy cập sai vai trò.
 - [x] Validation API billing trước khi truy cập database.
 - [x] Validation API sự cố và kiểm tra các vai trò không được phép.
-- [ ] Đăng nhập thành công/thất bại đầy đủ.
-- [ ] Cư dân truy cập dữ liệu căn hộ khác.
-- [ ] Phát hành hóa đơn bị trùng.
-- [ ] Duyệt thanh toán cập nhật đúng nhiều bảng.
-- [ ] Đánh giá sự cố chưa hoàn tất bằng integration test với database.
-- [ ] Đặt tiện ích vượt sức chứa.
+- [x] Unit test validator Phase 5–6.
+- [x] Integration test xác thực/quyền/validation route Phase 5–6.
+- [x] Đăng nhập thành công/thất bại.
+- [x] Cư dân không truy cập hóa đơn/sự cố/thông báo của cư dân khác.
+- [x] Phát hành hóa đơn không tạo bản ghi trùng.
+- [x] Duyệt thanh toán cập nhật hóa đơn và biên lai.
+- [x] Không thể đánh giá sự cố chưa hoàn tất.
+- [x] Đặt tiện ích đồng thời không vượt sức chứa trên PostgreSQL.
 
 ### Kiểm tra vận hành
 
-- [ ] `GET /health` trả trạng thái server.
-- [ ] Health check báo lỗi database khi database không truy cập được.
+- [x] `GET /health` trả trạng thái server và database.
+- [x] Health check trả `503` khi database không truy cập được.
 - [ ] Không có secret trong log.
-- [x] `npm test` chạy được từ thư mục `backend` (15 test pass).
-- [ ] Có collection Postman hoặc tài liệu Swagger cho toàn bộ API.
+- [x] `npm test` chạy được từ thư mục `backend` (33 test pass trên PostgreSQL local).
+- [x] Tạo đặc tả OpenAPI cho toàn bộ API trong [`openapi.yaml`](./openapi.yaml).
 
 ## 12. Thứ tự thực hiện đề xuất
 
@@ -340,8 +352,8 @@ GET   /api/bao-cao/dich-vu
 4. Hoàn thành Phase 3: hóa đơn, thanh toán và công nợ. [x]
 5. Hoàn thành Phase 4: sự cố. [x]
 6. Hoàn thành Phase 5: tiện ích và dịch vụ.
-7. Hoàn thành Phase 6: thông báo và báo cáo.
-8. Bổ sung test nghiệp vụ end-to-end và tài liệu API.
+7. Hoàn thành Phase 6: thông báo và báo cáo. [x]
+8. Duy trì test nghiệp vụ end-to-end trên PostgreSQL CI.
 
 Mỗi phase nên được commit riêng trên nhánh `backend`, với format commit đề xuất:
 

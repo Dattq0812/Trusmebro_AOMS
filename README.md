@@ -43,15 +43,19 @@ Backend đã hoàn thành:
 - Response lỗi/thành công được chuẩn hóa.
 - CORS allowlist, Helmet, rate limit đăng nhập và giới hạn JSON.
 - Timeout PostgreSQL và graceful shutdown.
-- Migration `001` cho schema nền, `002` cho auth/căn hộ, `003` cho billing và `004` cho sự cố.
+- Migration `001` cho schema nền, `002` cho auth/căn hộ, `003` cho billing,
+  `004` cho sự cố, `005` cho tiện ích/dịch vụ và `006` cho thông báo.
 - Seed phát triển idempotent với admin, cư dân, tòa nhà, căn hộ và khoản phí mẫu.
 - Phase 3: khoản phí, hóa đơn, thanh toán, duyệt/từ chối, biên lai và công nợ.
 - Phase 4: tạo/theo dõi sự cố, tiếp nhận, phân công kỹ thuật, cập nhật trạng thái và đánh giá.
-- 15 test tích hợp nền tảng và validation API.
+- Phase 5: đặt tiện ích có khóa sức chứa, đăng ký thang máy, khách thăm và đăng ký dịch vụ.
+- Phase 6: thông báo theo phạm vi, trạng thái đã đọc và báo cáo quản lý.
+- 33 unit/integration tests; bộ DB integration bao phủ luồng billing đến report.
 
-Phase 5–6 vẫn chưa triển khai. Client không nên tự suy đoán response cho các
-endpoint chưa có route thực tế; danh sách trong phần API chỉ là hợp đồng sau khi
-route tương ứng đã được triển khai.
+Client không nên tự suy đoán response cho endpoint; dùng hợp đồng API bên dưới.
+Migrations `005`/`006` đã được xác minh trên PostgreSQL local riêng. Trước khi
+deploy, chạy `npm run migrate` với `DATABASE_URL` trỏ đến database đích; không
+chạy seed phát triển trên production.
 
 ## Yêu cầu môi trường
 
@@ -83,6 +87,8 @@ NODE_ENV=development
 ```
 
 Không commit `.env`, mật khẩu database, JWT secret hoặc dữ liệu thật.
+`DATABASE_SSL=false` chỉ dùng cho PostgreSQL local không bật SSL; bỏ biến này
+hoặc dùng `true` cho Supabase/production.
 
 ### 3. Khởi tạo database
 
@@ -313,8 +319,9 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
 
 ## API theo giai đoạn
 
-Các nhóm API Phase 1–4 đã triển khai. Các route Phase 5–6 bên dưới vẫn là hợp
-đồng mục tiêu; chỉ tích hợp sau khi backend đã triển khai và có test tương ứng.
+Các nhóm API Phase 1–6 dưới đây đã được triển khai. Mọi API nghiệp vụ yêu cầu
+JWT; quyền truy cập theo vai trò và phạm vi dữ liệu được backend kiểm tra.
+OpenAPI spec đầy đủ nằm tại [openapi.yaml](./openapi.yaml).
 
 ### Xác thực và căn hộ
 
@@ -366,9 +373,9 @@ Body phát hành hóa đơn:
 `canHoId` là tùy chọn. Nếu bỏ qua, hệ thống phát hành cho các căn hộ có
 ít nhất một khoản phí. Mỗi căn hộ và tháng chỉ có một hóa đơn.
 
-### Sự cố
+### Sự cố — Phase 4
 
-Phase 4 đã triển khai. Mọi route yêu cầu JWT. Cư dân chỉ thao tác sự cố do mình
+Mọi route yêu cầu JWT. Cư dân chỉ thao tác sự cố do mình
 tạo; nhân viên kỹ thuật chỉ xem/cập nhật sự cố đang được phân công.
 
 ```text
@@ -400,24 +407,90 @@ trạng thái ví dụ:
 }
 ```
 
-### Tiện ích, thông báo và báo cáo
+### Tiện ích và dịch vụ — Phase 5
 
-Các route dưới đây là mục tiêu, chưa triển khai:
+Mọi API yêu cầu JWT. Cư dân chỉ thao tác đăng ký của mình và tiện ích thuộc
+tòa nhà mình đang cư trú. Admin tạo tiện ích/khung giờ, xem và duyệt đăng ký.
 
 ```text
 GET    /api/tien-ich
+POST   /api/tien-ich
+POST   /api/tien-ich/:id/khung-gio
 POST   /api/tien-ich/:id/dat-cho
 DELETE /api/dat-tien-ich/:id
 POST   /api/thang-may/dang-ky
+GET    /api/thang-may/dang-ky
+PATCH  /api/thang-may/dang-ky/:id/duyet
+PATCH  /api/thang-may/dang-ky/:id/tu-choi
 POST   /api/khach-tham
 GET    /api/khach-tham
-GET    /api/thong-bao
-PATCH  /api/thong-bao/:id/da-doc
-GET    /api/bao-cao/doanh-thu
-GET    /api/bao-cao/cong-no
-GET    /api/bao-cao/su-co
-GET    /api/bao-cao/dich-vu
+POST   /api/dang-ky-dich-vu
+GET    /api/dang-ky-dich-vu
+PATCH  /api/dang-ky-dich-vu/:id/duyet
+PATCH  /api/dang-ky-dich-vu/:id/tu-choi
 ```
+
+Tạo tiện ích và khung giờ (Admin):
+
+```json
+{
+  "toaNhaId": 1,
+  "ten": "Phòng sinh hoạt",
+  "moTa": "Đặt theo khung giờ",
+  "sucChua": 20
+}
+```
+
+```json
+{
+  "batDau": "2026-12-20T09:00:00+07:00",
+  "ketThuc": "2026-12-20T10:00:00+07:00",
+  "sucChua": 10
+}
+```
+
+Đặt chỗ yêu cầu `khungGioId` và tùy chọn `soLuong` (mặc định 1). Backend khóa
+khung giờ trong transaction khi kiểm tra/tạo lượt đặt, để không vượt sức chứa
+khi nhiều yêu cầu đồng thời. Hủy lượt đặt bằng `DELETE`; chỉ chủ lượt đặt hoặc
+Admin được hủy và không thể hủy sau khi khung giờ bắt đầu.
+
+Đăng ký thang máy yêu cầu `canHoId`, `ngayChuyen` (`YYYY-MM-DD`),
+`gioBatDau`, `gioKetThuc`, `ghiChu` tùy chọn. Khai báo khách yêu cầu `canHoId`,
+`tenKhach`, `batDau`, `ketThuc` theo ISO 8601 kèm múi giờ; thời gian bắt đầu
+không được ở quá khứ. Đăng ký dịch vụ yêu cầu `canHoId`, `tenDichVu`, và
+`moTa` tùy chọn. Các yêu cầu bắt đầu ở `CHO_DUYET`; Admin duyệt hoặc từ chối.
+
+### Thông báo và báo cáo — Phase 6
+
+```text
+POST  /api/thong-bao
+GET   /api/thong-bao
+PATCH /api/thong-bao/:id/da-doc
+GET   /api/bao-cao/doanh-thu
+GET   /api/bao-cao/cong-no
+GET   /api/bao-cao/su-co
+GET   /api/bao-cao/dich-vu
+```
+
+Admin đăng thông báo theo phạm vi `TOAN_KHU`, `TOA_NHA` (kèm `toaNhaId`) hoặc
+`CAN_HO` (kèm `canHoId`):
+
+```json
+{
+  "tieuDe": "Bảo trì hệ thống nước",
+  "noiDung": "Tạm ngưng cấp nước từ 09:00 đến 11:00.",
+  "phamVi": "TOA_NHA",
+  "toaNhaId": 1
+}
+```
+
+Backend tạo danh sách người nhận từ các quan hệ cư dân đang hiệu lực. Cư dân
+chỉ đọc được thông báo trong hộp thư của mình và đánh dấu đã đọc bằng endpoint
+PATCH. Admin xem danh sách thông báo cùng số người nhận.
+
+Các API báo cáo chỉ dành cho Admin và hỗ trợ query `thang=YYYY-MM` và
+`toaNhaId=<id>` (mỗi bộ lọc đều tùy chọn). Báo cáo trả về dữ liệu tổng hợp theo
+tháng/tòa nhà và không cần phân trang.
 
 ## Kiểm thử backend
 
@@ -426,7 +499,21 @@ cd backend
 npm test
 ```
 
-Trước khi mở rộng client, cần đảm bảo backend có test cho:
+`npm test` chạy unit/API validation và tích hợp database nếu
+`AOMS_TEST_DATABASE_URL` được cấu hình. Tạo một database local riêng có tên kết
+thúc bằng `_test`, chạy migrations rồi truyền URL đó (bộ test từ chối host
+không phải local hoặc tên DB không có hậu tố `_test`):
+
+```powershell
+$env:AOMS_TEST_DATABASE_URL = 'postgresql://postgres@127.0.0.1:5432/aoms_test'
+$env:DATABASE_URL = $env:AOMS_TEST_DATABASE_URL
+$env:DATABASE_SSL = 'false'
+npm run migrate
+npm test
+```
+
+Integration test tự tạo và dọn fixture; không chạy trên database production.
+Migrations được áp dụng theo thứ tự và bỏ qua an toàn những bản đã ghi nhận.
 
 - Đăng nhập thành công/thất bại.
 - Truy cập không có token.

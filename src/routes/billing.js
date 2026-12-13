@@ -2,6 +2,7 @@ const express = require('express');
 const { pool, truyVan } = require('../db');
 const { xacThuc, choPhep } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validate');
+const { calculateLineAmount, canSubmitPayment } = require('../utils/billing');
 const {
     validateFee,
     validateFeeUpdate,
@@ -250,11 +251,12 @@ router.post('/hoa-don/phat-hanh', choPhep('QUAN_LY'), validateBody(validateIssue
             );
             for (const fee of fees.rows) {
                 const quantity = fee.cach_tinh === 'THEO_M2' ? apartment.dien_tich : 1;
+                const lineAmount = calculateLineAmount(quantity, fee.don_gia);
                 await client.query(
                     `INSERT INTO chi_tiet_hoa_don
                      (hoa_don_id, khoan_phi_id, ten_khoan, so_luong, don_gia, thanh_tien)
-                     VALUES ($1, $2, $3, $4, $5, ROUND(($4::numeric * $5::numeric), 2))`,
-                    [invoice.rows[0].id, fee.id, fee.ten, quantity, fee.don_gia],
+                     VALUES ($1, $2, $3, $4, $5, $6)`,
+                    [invoice.rows[0].id, fee.id, fee.ten, quantity, fee.don_gia, lineAmount],
                 );
             }
             const total = await client.query(
@@ -361,6 +363,10 @@ router.post('/thanh-toan', choPhep('CU_DAN'), validateBody(validatePayment), asy
         if (invoice.rows[0].trang_thai === 'DA_THANH_TOAN') {
             await client.query('ROLLBACK');
             return res.status(409).json({ thanhCong: false, loi: 'Hóa đơn đã được thanh toán' });
+        }
+        if (!canSubmitPayment(invoice.rows[0].trang_thai)) {
+            await client.query('ROLLBACK');
+            return res.status(409).json({ thanhCong: false, loi: 'Hóa đơn hiện chưa thể tạo yêu cầu thanh toán' });
         }
         if (Number(invoice.rows[0].tong_tien) !== req.body.soTien) {
             await client.query('ROLLBACK');

@@ -1,0 +1,836 @@
+openapi: 3.0.3
+info:
+  title: AOMS Backend API
+  version: 1.0.0
+  description: API for apartment operations, billing, incidents, services, notices, and reports.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+security:
+  - BearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: healthCheck
+      summary: Check server and database health
+      security: []
+      responses:
+        default:
+          description: Health status; returns 503 when PostgreSQL is unavailable
+  /api/demo:
+    get:
+      operationId: getDemoData
+      summary: Get clearly marked sample data
+      security: []
+      responses:
+        default:
+          description: Demo response
+  /api/auth/dang-nhap:
+    post:
+      operationId: login
+      summary: Exchange email and password for a JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        default:
+          description: Login response or normalized authentication error
+  /api/me:
+    get:
+      operationId: getCurrentUser
+      summary: Get authenticated user profile
+      responses:
+        default:
+          description: User profile
+  /api/nguoi-dung:
+    post:
+      operationId: createUser
+      summary: Create a manager, resident, or technician account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        default:
+          description: Created user or validation/authorization error
+  /api/can-ho:
+    get:
+      operationId: listApartments
+      summary: List all apartments for managers or assigned apartments for residents
+      responses:
+        default:
+          description: Apartment list
+  /api/can-ho/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getApartment
+      summary: Get apartment details and active residents
+      responses:
+        default:
+          description: Apartment details
+    patch:
+      operationId: updateApartment
+      summary: Update apartment fields (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApartmentUpdate'
+      responses:
+        default:
+          description: Updated apartment
+  /api/can-ho/{id}/cu-dan:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: assignResident
+      summary: Assign resident to apartment (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResidentAssignment'
+      responses:
+        default:
+          description: Resident assignment
+  /api/can-ho/{id}/cu-dan/{nguoiDungId}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: nguoiDungId
+        in: path
+        required: true
+        schema:
+          type: integer
+    delete:
+      operationId: removeResident
+      summary: End resident-apartment relationship (manager only)
+      responses:
+        default:
+          description: Empty response on success
+  /api/khoan-phi:
+    get:
+      operationId: listFees
+      summary: List fees for authorized buildings
+      responses:
+        default:
+          description: Fee list
+    post:
+      operationId: createFee
+      summary: Create a fee (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeeCreate'
+      responses:
+        default:
+          description: Created fee
+  /api/khoan-phi/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateFee
+      summary: Update fee (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeeUpdate'
+      responses:
+        default:
+          description: Updated fee
+  /api/hoa-don/phat-hanh:
+    post:
+      operationId: issueInvoices
+      summary: Issue monthly invoices, optionally for one apartment (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceIssue'
+      responses:
+        default:
+          description: Issued invoice count and rows
+  /api/hoa-don:
+    get:
+      operationId: listInvoices
+      summary: List invoices; residents see only assigned apartments
+      parameters:
+        - name: thang
+          in: query
+          schema:
+            type: string
+            pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+      responses:
+        default:
+          description: Invoice list
+  /api/hoa-don/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getInvoice
+      summary: Get invoice lines and status
+      responses:
+        default:
+          description: Invoice details
+  /api/thanh-toan:
+    get:
+      operationId: listPayments
+      summary: List resident payments or manager payment queue
+      parameters:
+        - name: trangThai
+          in: query
+          schema:
+            type: string
+            enum: [CHO_DUYET, DA_DUYET, TU_CHOI, THAT_BAI]
+      responses:
+        default:
+          description: Payment list
+    post:
+      operationId: createPayment
+      summary: Submit a payment request (resident only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCreate'
+      responses:
+        default:
+          description: Created payment request
+  /api/thanh-toan/{id}/duyet:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: approvePayment
+      summary: Approve payment and issue receipt atomically (manager only)
+      responses:
+        default:
+          description: Approved payment and receipt
+  /api/thanh-toan/{id}/tu-choi:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: rejectPayment
+      summary: Reject payment (manager only)
+      responses:
+        default:
+          description: Rejected payment
+  /api/hoa-don/{id}/bien-lai:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getReceipt
+      summary: Get invoice receipt
+      responses:
+        default:
+          description: Receipt
+  /api/cong-no:
+    get:
+      operationId: listDebts
+      summary: List unpaid invoices for manager or resident
+      responses:
+        default:
+          description: Debt list
+  /api/su-co:
+    get:
+      operationId: listIncidents
+      summary: List incidents within the caller's access scope
+      parameters:
+        - name: trangThai
+          in: query
+          schema:
+            type: string
+            enum: [MOI, DA_TIEP_NHAN, DANG_XU_LY, DA_HOAN_TAT, DA_DONG]
+      responses:
+        default:
+          description: Incident list
+    post:
+      operationId: createIncident
+      summary: Create an incident for an assigned apartment (resident only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentCreate'
+      responses:
+        default:
+          description: Created incident
+  /api/su-co/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getIncident
+      summary: Get incident, history, and rating within caller's scope
+      responses:
+        default:
+          description: Incident details
+  /api/su-co/{id}/tiep-nhan:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: acceptIncident
+      summary: Accept a new incident (manager only)
+      responses:
+        default:
+          description: Updated incident
+  /api/su-co/{id}/phan-cong:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: assignIncident
+      summary: Assign a technician (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentAssignment'
+      responses:
+        default:
+          description: Assignment
+  /api/su-co/{id}/trang-thai:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateIncidentStatus
+      summary: Update assigned incident status (technician only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentStatus'
+      responses:
+        default:
+          description: Updated incident
+  /api/su-co/{id}/danh-gia:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: rateIncident
+      summary: Rate a completed incident (owner resident only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentRating'
+      responses:
+        default:
+          description: Created rating
+  /api/tien-ich:
+    get:
+      operationId: listFacilities
+      summary: List facilities and upcoming slot availability
+      responses:
+        default:
+          description: Facility list
+    post:
+      operationId: createFacility
+      summary: Create facility (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FacilityCreate'
+      responses:
+        default:
+          description: Created facility
+  /api/tien-ich/{id}/khung-gio:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: createFacilitySlot
+      summary: Create future slot (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FacilitySlotCreate'
+      responses:
+        default:
+          description: Created slot
+  /api/tien-ich/{id}/dat-cho:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: bookFacility
+      summary: Book slot within capacity (resident only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FacilityBooking'
+      responses:
+        default:
+          description: Created booking
+  /api/dat-tien-ich/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      operationId: cancelFacilityBooking
+      summary: Cancel future booking (owner resident or manager)
+      responses:
+        default:
+          description: Empty response on success
+  /api/thang-may/dang-ky:
+    get:
+      operationId: listElevatorRegistrations
+      summary: List own or all elevator registrations
+      responses:
+        default:
+          description: Registration list
+    post:
+      operationId: createElevatorRegistration
+      summary: Register an apartment move (resident only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ElevatorRegistration'
+      responses:
+        default:
+          description: Created registration
+  /api/thang-may/dang-ky/{id}/duyet:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: approveElevatorRegistration
+      summary: Approve pending elevator registration (manager only)
+      responses:
+        default:
+          description: Updated registration
+  /api/thang-may/dang-ky/{id}/tu-choi:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: rejectElevatorRegistration
+      summary: Reject pending elevator registration (manager only)
+      responses:
+        default:
+          description: Updated registration
+  /api/khach-tham:
+    get:
+      operationId: listVisitors
+      summary: List own or all visitor declarations
+      responses:
+        default:
+          description: Visitor list
+    post:
+      operationId: createVisitor
+      summary: Declare a visitor for an assigned apartment (resident only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitorCreate'
+      responses:
+        default:
+          description: Created visitor declaration
+  /api/dang-ky-dich-vu:
+    get:
+      operationId: listServiceRegistrations
+      summary: List own or all service registrations
+      responses:
+        default:
+          description: Registration list
+    post:
+      operationId: createServiceRegistration
+      summary: Request a service for an assigned apartment (resident only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceRegistration'
+      responses:
+        default:
+          description: Created service request
+  /api/dang-ky-dich-vu/{id}/duyet:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: approveServiceRegistration
+      summary: Approve pending service registration (manager only)
+      responses:
+        default:
+          description: Updated registration
+  /api/dang-ky-dich-vu/{id}/tu-choi:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: rejectServiceRegistration
+      summary: Reject pending service registration (manager only)
+      responses:
+        default:
+          description: Updated registration
+  /api/thong-bao:
+    get:
+      operationId: listNotifications
+      summary: List resident mailbox or manager announcements
+      responses:
+        default:
+          description: Notification list
+    post:
+      operationId: createNotification
+      summary: Publish an announcement to a scope (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationCreate'
+      responses:
+        default:
+          description: Created announcement and recipient count
+  /api/thong-bao/{id}/da-doc:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: markNotificationRead
+      summary: Mark own received notification as read (resident only)
+      responses:
+        default:
+          description: Read state
+  /api/bao-cao/doanh-thu:
+    get:
+      operationId: reportRevenue
+      summary: Revenue by invoice month and building (manager only)
+      parameters:
+        - $ref: '#/components/parameters/ReportMonth'
+        - $ref: '#/components/parameters/BuildingId'
+      responses:
+        default:
+          description: Revenue report
+  /api/bao-cao/cong-no:
+    get:
+      operationId: reportDebt
+      summary: Outstanding and overdue invoices by month/building (manager only)
+      parameters:
+        - $ref: '#/components/parameters/ReportMonth'
+        - $ref: '#/components/parameters/BuildingId'
+      responses:
+        default:
+          description: Debt report
+  /api/bao-cao/su-co:
+    get:
+      operationId: reportIncidents
+      summary: Incident counts by status, month, and building (manager only)
+      parameters:
+        - $ref: '#/components/parameters/ReportMonth'
+        - $ref: '#/components/parameters/BuildingId'
+      responses:
+        default:
+          description: Incident report
+  /api/bao-cao/dich-vu:
+    get:
+      operationId: reportServices
+      summary: Service and visitor registration counts by month/building (manager only)
+      parameters:
+        - $ref: '#/components/parameters/ReportMonth'
+        - $ref: '#/components/parameters/BuildingId'
+      responses:
+        default:
+          description: Service report
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    ReportMonth:
+      name: thang
+      in: query
+      required: false
+      schema:
+        type: string
+        pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+    BuildingId:
+      name: toaNhaId
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, matKhau]
+      properties:
+        email:
+          type: string
+          format: email
+        matKhau:
+          type: string
+          minLength: 1
+    UserCreate:
+      type: object
+      required: [email, matKhau, hoTen, vaiTro]
+      properties:
+        email:
+          type: string
+          format: email
+        matKhau:
+          type: string
+          minLength: 8
+        hoTen:
+          type: string
+          maxLength: 100
+        sdt:
+          type: string
+          maxLength: 20
+        vaiTro:
+          type: string
+          enum: [QUAN_LY, CU_DAN, KY_THUAT]
+    ApartmentUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        toaNhaId:
+          type: integer
+        maCanHo:
+          type: string
+          maxLength: 20
+        dienTich:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+    ResidentAssignment:
+      type: object
+      required: [nguoiDungId, vaiTroCuDan, batDau]
+      properties:
+        nguoiDungId:
+          type: integer
+          minimum: 1
+        vaiTroCuDan:
+          type: string
+          enum: [CHU_SO_HUU, NGUOI_THUE]
+        batDau:
+          type: string
+          format: date
+        ketThuc:
+          type: string
+          format: date
+    FeeCreate:
+      type: object
+      required: [toaNhaId, ten, cachTinh, donGia]
+      properties:
+        toaNhaId:
+          type: integer
+        ten:
+          type: string
+        cachTinh:
+          type: string
+          enum: [THEO_M2, CO_DINH, THEO_SO_LUONG]
+        donGia:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+    FeeUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        ten:
+          type: string
+        cachTinh:
+          type: string
+          enum: [THEO_M2, CO_DINH, THEO_SO_LUONG]
+        donGia:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+    InvoiceIssue:
+      type: object
+      required: [thang, hanNop]
+      properties:
+        thang:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        hanNop:
+          type: string
+          format: date
+        canHoId:
+          type: integer
+    PaymentCreate:
+      type: object
+      required: [hoaDonId, maGiaoDich, soTien, phuongThuc]
+      properties:
+        hoaDonId:
+          type: integer
+        maGiaoDich:
+          type: string
+          maxLength: 100
+        soTien:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+        phuongThuc:
+          type: string
+        ghiChu:
+          type: string
+    IncidentCreate:
+      type: object
+      required: [canHoId, tieuDe, moTa]
+      properties:
+        canHoId:
+          type: integer
+        tieuDe:
+          type: string
+          maxLength: 150
+        moTa:
+          type: string
+          maxLength: 5000
+        danhMuc:
+          type: string
+          maxLength: 50
+    IncidentAssignment:
+      type: object
+      required: [nhanVienId]
+      properties:
+        nhanVienId:
+          type: integer
+    IncidentStatus:
+      type: object
+      required: [trangThai]
+      properties:
+        trangThai:
+          type: string
+          enum: [DANG_XU_LY, DA_HOAN_TAT]
+        ghiChu:
+          type: string
+          maxLength: 1000
+    IncidentRating:
+      type: object
+      required: [diem]
+      properties:
+        diem:
+          type: integer
+          minimum: 1
+          maximum: 5
+        nhanXet:
+          type: string
+          maxLength: 1000
+    FacilityCreate:
+      type: object
+      required: [toaNhaId, ten, sucChua]
+      properties:
+        toaNhaId:
+          type: integer
+        ten:
+          type: string
+          maxLength: 100
+        moTa:
+          type: string
+        sucChua:
+          type: integer
+          minimum: 1
+    FacilitySlotCreate:
+      type: object
+      required: [batDau, ketThuc, sucChua]
+      properties:
+        batDau:
+          type: string
+          format: date-time
+        ketThuc:
+          type: string
+          format: date-time
+        sucChua:
+          type: integer
+          minimum: 1
+    FacilityBooking:
+      type: object
+      required: [khungGioId]
+      properties:
+        khungGioId:
+          type: integer
+        soLuong:
+          type: integer
+          minimum: 1
+          default: 1
+    ElevatorRegistration:
+      type: object
+      required: [canHoId, ngayChuyen, gioBatDau, gioKetThuc]
+      properties:
+        canHoId:
+          type: integer
+        ngayChuyen:
+          type: string
+          format: date
+        gioBatDau:
+          type: string
+        gioKetThuc:
+          type: string
+        ghiChu:
+          type: string
+    VisitorCreate:
+      type: object
+      required: [canHoId, tenKhach, batDau, ketThuc]
+      properties:
+        canHoId:
+          type: integer
+        tenKhach:
+          type: string
+        giayTo:
+          type: string
+        batDau:
+          type: string
+          format: date-time
+        ketThuc:
+          type: string
+          format: date-time
+        ghiChu:
+          type: string
+    ServiceRegistration:
+      type: object
+      required: [canHoId, tenDichVu]
+      properties:
+        canHoId:
+          type: integer
+        tenDichVu:
+          type: string
+        moTa:
+          type: string
+    NotificationCreate:
+      type: object
+      required: [tieuDe, noiDung, phamVi]
+      properties:
+        tieuDe:
+          type: string
+          maxLength: 150
+        noiDung:
+          type: string
+          maxLength: 10000
+        phamVi:
+          type: string
+          enum: [TOAN_KHU, TOA_NHA, CAN_HO]
+        toaNhaId:
+          type: integer
+        canHoId:
+          type: integer

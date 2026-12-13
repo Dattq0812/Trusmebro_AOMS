@@ -2,6 +2,7 @@ const express = require('express');
 const { pool, truyVan } = require('../db');
 const { xacThuc, choPhep } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validate');
+const { canTransitionIncident } = require('../utils/incident');
 const {
     INCIDENT_STATUSES,
     validateCreateIncident,
@@ -351,12 +352,7 @@ router.patch('/:id/trang-thai', choPhep('KY_THUAT'), validateIncidentId, validat
             return res.status(403).json({ thanhCong: false, loi: 'Sự cố chưa được phân công cho bạn' });
         }
         const currentStatus = incident.rows[0].trang_thai;
-        const validTransition = (
-            currentStatus === 'DA_TIEP_NHAN' && req.body.trangThai === 'DANG_XU_LY'
-        ) || (
-            currentStatus === 'DANG_XU_LY' && req.body.trangThai === 'DA_HOAN_TAT'
-        );
-        if (!validTransition) {
+        if (!canTransitionIncident(currentStatus, req.body.trangThai)) {
             await client.query('ROLLBACK');
             return res.status(409).json({ thanhCong: false, loi: 'Chuyển trạng thái sự cố không hợp lệ' });
         }

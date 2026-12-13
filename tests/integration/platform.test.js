@@ -17,9 +17,15 @@ test('health endpoint returns a normalized success response', async () => {
     const response = await request('/health');
     const body = await response.json();
 
-    assert.equal(response.status, 200);
-    assert.equal(body.thanhCong, true);
-    assert.equal(body.duLieu.trangThai, 'OK');
+    assert.ok([200, 503].includes(response.status));
+    if (response.status === 200) {
+        assert.equal(body.thanhCong, true);
+        assert.equal(body.duLieu.trangThai, 'OK');
+        assert.equal(body.duLieu.database, 'OK');
+    } else {
+        assert.equal(body.thanhCong, false);
+        assert.equal(body.duLieu.database, 'LOI');
+    }
 });
 
 test('public demo endpoint returns clearly marked sample data without authentication', async () => {
@@ -203,4 +209,50 @@ test('technician role is accepted by user validation', async () => {
         hoTen: 'Kỹ thuật viên',
         vaiTro: 'KY_THUAT',
     }), []);
+});
+
+test('facility API requires authentication', async () => {
+    const response = await request('/api/tien-ich');
+    assert.equal(response.status, 401);
+});
+
+test('resident cannot create a facility', async () => {
+    const token = jwt.sign({ id: 2, vaiTro: 'CU_DAN' }, process.env.JWT_SECRET);
+    const response = await request('/api/tien-ich', {
+        method: 'POST',
+        headers: {
+            authorization: `Bearer ${token}`,
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({}),
+    });
+    assert.equal(response.status, 403);
+});
+
+test('admin facility request validates before database access', async () => {
+    const token = jwt.sign({ id: 1, vaiTro: 'QUAN_LY' }, process.env.JWT_SECRET);
+    const response = await request('/api/tien-ich', {
+        method: 'POST',
+        headers: {
+            authorization: `Bearer ${token}`,
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({ toaNhaId: 1, ten: '', sucChua: 0 }),
+    });
+    assert.equal(response.status, 400);
+});
+
+test('notification API requires authentication', async () => {
+    const response = await request('/api/thong-bao');
+    assert.equal(response.status, 401);
+});
+
+test('report endpoint rejects invalid filters before database access', async () => {
+    const token = jwt.sign({ id: 1, vaiTro: 'QUAN_LY' }, process.env.JWT_SECRET);
+    const response = await request('/api/bao-cao/su-co?thang=2026-13', {
+        headers: { authorization: `Bearer ${token}` },
+    });
+    const body = await response.json();
+    assert.equal(response.status, 400);
+    assert.equal(body.loi, 'Bộ lọc không hợp lệ');
 });
