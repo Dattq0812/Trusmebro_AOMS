@@ -11,12 +11,13 @@ import androidx.fragment.app.Fragment;
 import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.databinding.ActivityHostBinding;
 
-/** Shows one secondary screen from the "Thêm" tab full-screen with a back arrow. */
+/** Shows one screen opened from the home grid full-screen with a back arrow. */
 public class HostActivity extends AppCompatActivity {
     static final String KHOAN_PHI = "khoan_phi";
     static final String DICH_VU = "dich_vu";
     static final String THONG_BAO = "thong_bao";
     static final String BAO_CAO = "bao_cao";
+    static final String THU_PHI = "thu_phi";
     private static final String EXTRA_MAN_HINH = "manHinh";
 
     static Intent intent(Context context, String manHinh) {
@@ -42,6 +43,10 @@ public class HostActivity extends AppCompatActivity {
             case DICH_VU:
                 binding.toolbar.setTitle(R.string.tien_ich_dich_vu);
                 fragment = new ServicesFragment();
+                break;
+            case THU_PHI:
+                binding.toolbar.setTitle(R.string.tab_thu_phi);
+                fragment = new PaymentsFragment();
                 break;
             case THONG_BAO:
                 binding.toolbar.setTitle(R.string.thong_bao);

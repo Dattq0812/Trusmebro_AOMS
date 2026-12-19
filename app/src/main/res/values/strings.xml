@@ -68,7 +68,24 @@
     <string name="ghi_chu_bao_cao">Doanh thu tính theo tháng của hóa đơn</string>
 
     <string name="tab_su_co">Sự cố</string>
-    <string name="tab_them">Thêm</string>
+    <string name="tab_trang_chu">Trang chủ</string>
+    <string name="tab_toi">Tôi</string>
+    <string name="tai_khoan">Tài khoản</string>
+    <string name="xin_chao_ngan">Xin chào,</string>
+    <string name="ban_quan_ly">Ban quản lý</string>
+    <string name="to_ky_thuat">Tổ kỹ thuật</string>
+    <string name="cho_duyet_thanh_toan">Chờ duyệt</string>
+    <string name="su_co_moi">Sự cố mới</string>
+    <string name="tong_cong_no">Công nợ</string>
+    <string name="bao_cao_tong_quan">Báo cáo doanh thu &amp; công nợ</string>
+    <string name="dich_vu_quan_ly">Dịch vụ quản lý</string>
+    <string name="viec_can_xu_ly">Việc cần xử lý</string>
+    <string name="khong_co_viec">Không có việc tồn đọng</string>
+    <string name="khong_co_viec_mo_ta">Mọi yêu cầu đã được xử lý</string>
+    <string name="mo_thong_bao">Thông báo</string>
+    <string name="phien_ban">Trusmebro AOMS Admin · Đề 13</string>
+    <string name="dang_xuat_mo_ta">Thoát tài khoản trên thiết bị này</string>
+    <string name="dang_xuat_hoi">Bạn sẽ cần đăng nhập lại để dùng app.</string>
     <string name="su_co_duoc_giao">Sự cố được giao</string>
     <string name="tat_ca">Tất cả</string>
     <string name="khong_co_su_co">Không có sự cố nào</string>
@@ -83,7 +100,6 @@
     <string name="ghi_chu">Ghi chú (không bắt buộc)</string>
 
     <string name="tien_ich_dich_vu">Tiện ích &amp; dịch vụ</string>
-    <string name="tien_ich_dich_vu_mo_ta">Khung giờ tiện ích, duyệt thang máy, dịch vụ, khách thăm</string>
     <string name="tab_tien_ich">Tiện ích</string>
     <string name="tab_thang_may">Thang máy</string>
     <string name="tab_dich_vu">Dịch vụ</string>
@@ -99,16 +115,12 @@
     <string name="khong_co_du_lieu">Chưa có dữ liệu</string>
 
     <string name="thong_bao">Thông báo</string>
-    <string name="thong_bao_mo_ta">Gửi thông báo đến toàn khu, một tòa nhà hoặc một căn hộ</string>
     <string name="gui_thong_bao">Gửi thông báo</string>
     <string name="tieu_de">Tiêu đề</string>
     <string name="noi_dung">Nội dung</string>
     <string name="pham_vi">Gửi đến</string>
     <string name="can_ho">Căn hộ</string>
     <string name="gui">Gửi</string>
-
-    <string name="khoan_phi_mo_ta">Biểu phí theo m² hoặc theo căn của từng tòa nhà</string>
-    <string name="bao_cao_mo_ta">Doanh thu, công nợ, sự cố</string>
     <string name="tai_khoan_ky_thuat">Tài khoản kỹ thuật</string>
     <string name="tai_khoan_ky_thuat_mo_ta">Tạo tài khoản cho nhân viên tổ kỹ thuật</string>
     <string name="tao">Tạo</string>

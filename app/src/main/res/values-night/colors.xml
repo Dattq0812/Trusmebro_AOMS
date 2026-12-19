@@ -20,6 +20,17 @@
     <color name="m3_surface_container_high">#282A2F</color>
     <color name="m3_error">#FFB4AB</color>
 
+    <color name="home_card">#22262C</color>
+
+    <color name="feature_blue">#8AB4F8</color>
+    <color name="feature_teal">#4DB6AC</color>
+    <color name="feature_pink">#F48FB1</color>
+    <color name="feature_orange">#FFB74D</color>
+    <color name="feature_red">#EF9A9A</color>
+    <color name="feature_green">#81C784</color>
+    <color name="feature_purple">#CE93D8</color>
+    <color name="feature_indigo">#9FA8DA</color>
+
     <color name="status_ok_bg">#1E4D2B</color>
     <color name="status_ok_fg">#B5F1C1</color>
     <color name="status_bad_bg">#93000A</color>

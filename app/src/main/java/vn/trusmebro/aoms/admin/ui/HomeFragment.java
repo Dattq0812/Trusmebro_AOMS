@@ -1,0 +1,216 @@
+package vn.trusmebro.aoms.admin.ui;
+
+import android.content.res.ColorStateList;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.GridLayout;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
+import androidx.fragment.app.Fragment;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import vn.trusmebro.aoms.admin.R;
+import vn.trusmebro.aoms.admin.billing.CongNo;
+import vn.trusmebro.aoms.admin.data.ApiException;
+import vn.trusmebro.aoms.admin.data.Async;
+import vn.trusmebro.aoms.admin.data.BillingRepository;
+import vn.trusmebro.aoms.admin.data.IncidentRepository;
+import vn.trusmebro.aoms.admin.data.ServiceRepository;
+import vn.trusmebro.aoms.admin.data.Session;
+import vn.trusmebro.aoms.admin.databinding.FragmentHomeBinding;
+import vn.trusmebro.aoms.admin.databinding.ItemFeatureBinding;
+import vn.trusmebro.aoms.admin.databinding.ItemMenuBinding;
+import vn.trusmebro.aoms.admin.model.DangKy;
+import vn.trusmebro.aoms.admin.model.SuCo;
+
+/**
+ * Manager home in the style of a wallet app: greeting header, a summary card of what needs attention,
+ * a colourful grid of every screen, and a to-do list built from the same numbers.
+ */
+public class HomeFragment extends Fragment {
+    private FragmentHomeBinding binding;
+
+    /** Counts shown on the summary card and the to-do list. */
+    private static final class TongQuan {
+        int choDuyet;
+        int suCoMoi;
+        int canHoNo;
+        int noTrenNguong;
+        BigDecimal tongNo = BigDecimal.ZERO;
+        int thangMayCho;
+        int dichVuCho;
+    }
+
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {
+        binding = FragmentHomeBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        String hoTen = new Session(requireContext()).hoTen();
+        binding.txtTen.setText(hoTen);
+        binding.txtAvatar.setText(chuCaiDau(hoTen));
+        binding.txtVaiTro.setText(R.string.ban_quan_ly);
+
+        binding.btnThongBao.setOnClickListener(v -> mo(HostActivity.THONG_BAO));
+        binding.oChoDuyet.setOnClickListener(v -> mo(HostActivity.THU_PHI));
+        binding.oCongNo.setOnClickListener(v -> mo(HostActivity.THU_PHI));
+        binding.oSuCo.setOnClickListener(v -> tab(R.id.nav_su_co));
+        binding.oBaoCao.setOnClickListener(v -> mo(HostActivity.BAO_CAO));
+
+        int cot = getResources().getConfiguration().screenWidthDp >= 600 ? 8 : 4;
+        binding.luoi.setColumnCount(cot);
+        chucNang(R.drawable.ic_apartment, R.color.feature_blue, R.string.tab_can_ho, v -> tab(R.id.nav_can_ho));
+        chucNang(R.drawable.ic_receipt, R.color.feature_teal, R.string.tab_hoa_don, v -> tab(R.id.nav_hoa_don));
+        chucNang(R.drawable.ic_payments, R.color.feature_pink, R.string.tab_thu_phi, v -> mo(HostActivity.THU_PHI));
+        chucNang(R.drawable.ic_fee, R.color.feature_orange, R.string.tab_khoan_phi, v -> mo(HostActivity.KHOAN_PHI));
+        chucNang(R.drawable.ic_build, R.color.feature_red, R.string.tab_su_co, v -> tab(R.id.nav_su_co));
+        chucNang(R.drawable.ic_calendar, R.color.feature_green, R.string.tab_tien_ich, v -> mo(HostActivity.DICH_VU));
+        chucNang(R.drawable.ic_notification, R.color.feature_purple, R.string.thong_bao, v -> mo(HostActivity.THONG_BAO));
+        chucNang(R.drawable.ic_chart, R.color.feature_indigo, R.string.tab_bao_cao, v -> mo(HostActivity.BAO_CAO));
+
+        binding.swipe.setOnRefreshListener(this::tai);
+    }
+
+    /** Numbers change while the manager works in other screens, so refresh whenever home is shown. */
+    @Override
+    public void onResume() {
+        super.onResume();
+        tai();
+    }
+
+    /** "Quản lý mẫu" → "M": Vietnamese given names come last. */
+    static String chuCaiDau(String hoTen) {
+        String[] tu = hoTen == null ? new String[0] : hoTen.trim().split("\\s+");
+        String ten = tu.length == 0 ? "" : tu[tu.length - 1];
+        return ten.isEmpty() ? "?" : ten.substring(0, 1).toUpperCase(java.util.Locale.forLanguageTag("vi-VN"));
+    }
+
+    private void chucNang(int icon, int mau, int ten, View.OnClickListener click) {
+        ItemFeatureBinding item = ItemFeatureBinding.inflate(getLayoutInflater(), binding.luoi, false);
+        int color = ContextCompat.getColor(requireContext(), mau);
+        item.icon.setImageResource(icon);
+        item.icon.setImageTintList(ColorStateList.valueOf(color));
+        item.khungIcon.setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 0x24)));
+        item.txtTen.setText(ten);
+        item.getRoot().setOnClickListener(click);
+        GridLayout.LayoutParams params = new GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
+        params.width = 0;
+        binding.luoi.addView(item.getRoot(), params);
+    }
+
+    private void mo(String manHinh) {
+        startActivity(HostActivity.intent(requireContext(), manHinh));
+    }
+
+    private void tab(int id) {
+        ((MainActivity) requireActivity()).chonTab(id);
+    }
+
+    private void tai() {
+        binding.swipe.setRefreshing(true);
+        BillingRepository billing = new BillingRepository(requireContext());
+        IncidentRepository incidents = new IncidentRepository(requireContext());
+        ServiceRepository services = new ServiceRepository(requireContext());
+        Async.run(() -> {
+            TongQuan tq = new TongQuan();
+            tq.choDuyet = billing.thanhToanChoDuyet().size();
+            tq.suCoMoi = incidents.danhSach(SuCo.MOI).size();
+            for (CongNo.CanHoNo no : CongNo.theoCanHo(billing.congNo())) {
+                tq.canHoNo++;
+                tq.noTrenNguong += no.noTrenNguong() ? 1 : 0;
+                tq.tongNo = tq.tongNo.add(no.tong);
+            }
+            tq.thangMayCho = choDuyet(services.dangKy(ServiceRepository.THANG_MAY));
+            tq.dichVuCho = choDuyet(services.dangKy(ServiceRepository.DICH_VU));
+            return tq;
+        }, new Async.Callback<TongQuan>() {
+            @Override
+            public void onSuccess(TongQuan tq) {
+                if (binding == null) {
+                    return;
+                }
+                binding.swipe.setRefreshing(false);
+                binding.txtLoi.setVisibility(View.GONE);
+                binding.txtChoDuyet.setText(String.valueOf(tq.choDuyet));
+                binding.txtSuCo.setText(String.valueOf(tq.suCoMoi));
+                binding.txtCongNo.setText(Ui.tien(tq.tongNo));
+                hienViec(tq);
+            }
+
+            @Override
+            public void onError(Exception error) {
+                if (binding == null || Ui.hetPhien(requireActivity(), error)) {
+                    return;
+                }
+                binding.swipe.setRefreshing(false);
+                binding.txtChoDuyet.setText("—");
+                binding.txtSuCo.setText("—");
+                binding.txtCongNo.setText("—");
+                binding.dsViec.removeAllViews();
+                binding.txtLoi.setText(ApiException.thongBao(error) + ". Kéo xuống để thử lại.");
+                binding.txtLoi.setVisibility(View.VISIBLE);
+            }
+        });
+    }
+
+    private static int choDuyet(List<DangKy> rows) {
+        int n = 0;
+        for (DangKy row : rows) {
+            n += "CHO_DUYET".equals(row.trangThai) ? 1 : 0;
+        }
+        return n;
+    }
+
+    private void hienViec(TongQuan tq) {
+        binding.dsViec.removeAllViews();
+        if (tq.choDuyet > 0) {
+            viec(R.drawable.ic_payments, tq.choDuyet + " thanh toán chờ duyệt",
+                    "Duyệt để hóa đơn chuyển sang đã thanh toán", v -> mo(HostActivity.THU_PHI));
+        }
+        if (tq.suCoMoi > 0) {
+            viec(R.drawable.ic_build, tq.suCoMoi + " sự cố mới", "Tiếp nhận và phân công tổ kỹ thuật",
+                    v -> tab(R.id.nav_su_co));
+        }
+        if (tq.thangMayCho + tq.dichVuCho > 0) {
+            viec(R.drawable.ic_calendar, (tq.thangMayCho + tq.dichVuCho) + " đăng ký chờ duyệt",
+                    tq.thangMayCho + " thang máy · " + tq.dichVuCho + " dịch vụ", v -> mo(HostActivity.DICH_VU));
+        }
+        if (tq.noTrenNguong > 0) {
+            viec(R.drawable.ic_receipt, tq.noTrenNguong + " căn nợ trên " + CongNo.NGUONG_THANG + " tháng",
+                    tq.canHoNo + " căn đang nợ, tổng " + Ui.tien(tq.tongNo), v -> mo(HostActivity.THU_PHI));
+        }
+        if (binding.dsViec.getChildCount() == 0) {
+            viec(R.drawable.ic_home, getString(R.string.khong_co_viec), getString(R.string.khong_co_viec_mo_ta), null);
+        }
+    }
+
+    private void viec(int icon, String tieuDe, String moTa, View.OnClickListener click) {
+        ItemMenuBinding item = ItemMenuBinding.inflate(getLayoutInflater(), binding.dsViec, true);
+        item.icon.setImageResource(icon);
+        item.txtTieuDe.setText(tieuDe);
+        item.txtMoTa.setText(moTa);
+        if (click == null) {
+            item.getRoot().setClickable(false);
+            item.getRoot().setFocusable(false);
+        } else {
+            item.getRoot().setOnClickListener(click);
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
+    }
+}

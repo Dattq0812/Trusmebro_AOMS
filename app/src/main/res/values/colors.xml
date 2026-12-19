@@ -22,6 +22,19 @@
     <color name="m3_surface_container_high">#E7E8EE</color>
     <color name="m3_error">#BA1A1A</color>
 
+    <!-- Home summary card sits on the tinted header: plain white so it reads as a raised sheet. -->
+    <color name="home_card">#FFFFFF</color>
+
+    <!-- Home grid: one colour per feature so icons are told apart at a glance (wallet-app style). -->
+    <color name="feature_blue">#1E5AA8</color>
+    <color name="feature_teal">#00796B</color>
+    <color name="feature_pink">#C2185B</color>
+    <color name="feature_orange">#E65100</color>
+    <color name="feature_red">#D32F2F</color>
+    <color name="feature_green">#2E7D32</color>
+    <color name="feature_purple">#7B1FA2</color>
+    <color name="feature_indigo">#303F9F</color>
+
     <!-- Status pills on the invoice screen -->
     <color name="status_ok_bg">#D7F5DD</color>
     <color name="status_ok_fg">#0D5320</color>

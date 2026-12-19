@@ -15,61 +15,85 @@ import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.data.Session;
 import vn.trusmebro.aoms.admin.databinding.ActivityMainBinding;
 
+/**
+ * Manager: bottom navigation Trang chủ · Căn hộ · (Hóa đơn, raised centre button) · Sự cố · Tôi; the
+ * remaining screens open from the home grid. Technician: no navigation, only assigned incidents.
+ */
 public class MainActivity extends AppCompatActivity {
     private Session session;
+    private ActivityMainBinding binding;
+    private boolean kyThuat;
+    private int tab = R.id.nav_trang_chu;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         session = new Session(this);
-        ActivityMainBinding binding = ActivityMainBinding.inflate(getLayoutInflater());
+        binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         Ui.padSystemBars(binding.getRoot());
 
         setSupportActionBar(binding.toolbar);
         binding.toolbar.setSubtitle(getString(R.string.xin_chao, session.hoTen()));
-        if (Session.KY_THUAT.equals(session.vaiTro())) {
-            // Technicians only work on incidents assigned to them: no navigation, one screen.
+        kyThuat = Session.KY_THUAT.equals(session.vaiTro());
+        if (kyThuat) {
             binding.nav.setVisibility(View.GONE);
+            binding.fabGiua.setVisibility(View.GONE);
             setTitle(R.string.su_co_duoc_giao);
             if (savedInstanceState == null) {
                 getSupportFragmentManager().beginTransaction().replace(R.id.content, new IncidentsFragment()).commit();
             }
             return;
         }
-        // Bottom bar on phones, navigation rail on tablets (layout-w600dp); both are NavigationBarView.
         binding.nav.setOnItemSelectedListener(item -> {
-            tab = item.getItemId();
-            setTitle(tieuDe(tab));
-            getSupportFragmentManager().beginTransaction().replace(R.id.content, manHinh(tab)).commit();
+            moTab(item.getItemId());
             return true;
         });
+        // Tapping the current tab again would only reload it.
+        binding.nav.setOnItemReselectedListener(item -> { });
+        binding.fabGiua.setOnClickListener(v -> chonTab(R.id.nav_hoa_don));
         if (savedInstanceState == null) {
-            binding.nav.setSelectedItemId(R.id.nav_can_ho);
+            // The first item starts selected, so selecting it again would hit the reselect no-op.
+            moTab(R.id.nav_trang_chu);
         } else {
-            // Fragment is restored by the FragmentManager; only the title needs re-applying.
-            tab = savedInstanceState.getInt("tab", R.id.nav_can_ho);
-            setTitle(tieuDe(tab));
+            // Fragment is restored by the FragmentManager; only the toolbar needs re-applying.
+            tab = savedInstanceState.getInt("tab", R.id.nav_trang_chu);
+            hienKhung();
         }
     }
 
-    private int tab = R.id.nav_can_ho;
+    /** Used by the home grid to jump to a tab. */
+    void chonTab(int id) {
+        binding.nav.setSelectedItemId(id);
+    }
+
+    private void moTab(int id) {
+        tab = id;
+        hienKhung();
+        getSupportFragmentManager().beginTransaction().replace(R.id.content, manHinh(tab)).commit();
+    }
+
+    /** Home has its own greeting header, so the toolbar is hidden there. */
+    private void hienKhung() {
+        binding.toolbar.setVisibility(tab == R.id.nav_trang_chu ? View.GONE : View.VISIBLE);
+        setTitle(tieuDe(tab));
+    }
 
     private static Fragment manHinh(int id) {
+        if (id == R.id.nav_can_ho) return new ApartmentsFragment();
         if (id == R.id.nav_hoa_don) return new InvoiceFragment();
-        if (id == R.id.nav_thu_phi) return new PaymentsFragment();
         if (id == R.id.nav_su_co) return new IncidentsFragment();
-        if (id == R.id.nav_them) return new MoreFragment();
-        return new ApartmentsFragment();
+        if (id == R.id.nav_toi) return new ProfileFragment();
+        return new HomeFragment();
     }
 
     private static int tieuDe(int id) {
+        if (id == R.id.nav_can_ho) return R.string.tab_can_ho;
         if (id == R.id.nav_hoa_don) return R.string.tab_hoa_don;
-        if (id == R.id.nav_thu_phi) return R.string.tab_thu_phi;
         if (id == R.id.nav_su_co) return R.string.tab_su_co;
-        if (id == R.id.nav_them) return R.string.tab_them;
-        return R.string.tab_can_ho;
+        if (id == R.id.nav_toi) return R.string.tai_khoan;
+        return R.string.tab_trang_chu;
     }
 
     @Override
@@ -78,17 +102,20 @@ public class MainActivity extends AppCompatActivity {
         outState.putInt("tab", tab);
     }
 
-    private void dangXuat() {
+    void dangXuat() {
         session.clear();
         startActivity(new Intent(this, LoginActivity.class));
         finish();
     }
 
+    /** Managers log out from the "Tôi" tab; technicians have no tabs, so they get a toolbar action. */
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add(Menu.NONE, R.id.action_dang_xuat, Menu.NONE, R.string.dang_xuat)
-                .setIcon(R.drawable.ic_logout)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        if (kyThuat) {
+            menu.add(Menu.NONE, R.id.action_dang_xuat, Menu.NONE, R.string.dang_xuat)
+                    .setIcon(R.drawable.ic_logout)
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        }
         return true;
     }
 
