@@ -1,0 +1,84 @@
+package vn.trusmebro.aoms.admin.model;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** GET /api/su-co and /api/su-co/:id (backend Phase 4: src/routes/incidents.js). */
+public class SuCo {
+    public static final String MOI = "MOI";
+    public static final String DA_TIEP_NHAN = "DA_TIEP_NHAN";
+    public static final String DANG_XU_LY = "DANG_XU_LY";
+    public static final String DA_HOAN_TAT = "DA_HOAN_TAT";
+    public static final String DA_DONG = "DA_DONG";
+    public static final String[] TRANG_THAI = {MOI, DA_TIEP_NHAN, DANG_XU_LY, DA_HOAN_TAT, DA_DONG};
+
+    /** The single next step a role can take; mirrors the checks in incidents.js. */
+    public enum HanhDong { TIEP_NHAN, PHAN_CONG, BAT_DAU, HOAN_TAT }
+
+    public int id;
+    public String nguoiTao;
+    public int canHoId;
+    public String maCanHo;
+    public String tenToaNha;
+    public String tieuDe;
+    public String moTa;
+    public String danhMuc;
+    public String trangThai;
+    public String taoLuc;
+    public String capNhatLuc;
+    public String hoanTatLuc;
+    public Integer nhanVienId;
+    public String tenNhanVien;
+    /** Only filled by GET /api/su-co/:id. */
+    public List<LichSu> lichSu = new ArrayList<>();
+    public DanhGia danhGia;
+
+    public static class LichSu {
+        public String nguoiDung;
+        /** TAO_MOI, TIEP_NHAN, PHAN_CONG, CAP_NHAT_TRANG_THAI, DANH_GIA */
+        public String hanhDong;
+        public String trangThaiCu;
+        public String trangThaiMoi;
+        public String ghiChu;
+        public String taoLuc;
+    }
+
+    public static class DanhGia {
+        public int diem;
+        public String nhanXet;
+    }
+
+    /**
+     * Manager: accept a new incident, then assign (or reassign) it while it is open.
+     * Technician (only sees incidents assigned to them): start, then finish.
+     * Returns null when the role has nothing to do in this state.
+     */
+    public static HanhDong hanhDong(String vaiTro, String trangThai) {
+        if ("QUAN_LY".equals(vaiTro)) {
+            if (MOI.equals(trangThai)) return HanhDong.TIEP_NHAN;
+            if (DA_TIEP_NHAN.equals(trangThai) || DANG_XU_LY.equals(trangThai)) return HanhDong.PHAN_CONG;
+        } else if ("KY_THUAT".equals(vaiTro)) {
+            if (DA_TIEP_NHAN.equals(trangThai)) return HanhDong.BAT_DAU;
+            if (DANG_XU_LY.equals(trangThai)) return HanhDong.HOAN_TAT;
+        }
+        return null;
+    }
+
+    public static String nhanTrangThai(String trangThai) {
+        if (MOI.equals(trangThai)) return "Mới";
+        if (DA_TIEP_NHAN.equals(trangThai)) return "Đã tiếp nhận";
+        if (DANG_XU_LY.equals(trangThai)) return "Đang xử lý";
+        if (DA_HOAN_TAT.equals(trangThai)) return "Đã hoàn tất";
+        if (DA_DONG.equals(trangThai)) return "Đã đóng";
+        return trangThai == null ? "" : trangThai;
+    }
+
+    public static String nhanHanhDong(String hanhDong) {
+        if ("TAO_MOI".equals(hanhDong)) return "Cư dân báo sự cố";
+        if ("TIEP_NHAN".equals(hanhDong)) return "Ban quản lý tiếp nhận";
+        if ("PHAN_CONG".equals(hanhDong)) return "Phân công kỹ thuật";
+        if ("CAP_NHAT_TRANG_THAI".equals(hanhDong)) return "Cập nhật trạng thái";
+        if ("DANH_GIA".equals(hanhDong)) return "Cư dân đánh giá";
+        return hanhDong;
+    }
+}

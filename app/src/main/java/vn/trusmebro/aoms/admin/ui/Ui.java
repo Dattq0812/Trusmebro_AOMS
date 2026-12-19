@@ -1,6 +1,8 @@
 package vn.trusmebro.aoms.admin.ui;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.text.Editable;
@@ -9,6 +11,7 @@ import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -16,6 +19,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.datepicker.MaterialDatePicker;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.math.BigDecimal;
@@ -26,8 +30,10 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.TimeZone;
 
+import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Session;
+import vn.trusmebro.aoms.admin.model.SuCo;
 
 final class Ui {
     private static final Locale VI = Locale.forLanguageTag("vi-VN");
@@ -87,6 +93,33 @@ final class Ui {
         pill.setTextColor(ContextCompat.getColor(pill.getContext(), fgColor));
     }
 
+    /** Incident status pill: new needs attention, open is in progress, finished is done. */
+    static void nhanSuCo(TextView pill, String trangThai) {
+        pill.setVisibility(View.VISIBLE);
+        String text = SuCo.nhanTrangThai(trangThai);
+        if (SuCo.MOI.equals(trangThai)) {
+            nhan(pill, text, R.color.status_bad_bg, R.color.status_bad_fg);
+        } else if (SuCo.DA_TIEP_NHAN.equals(trangThai) || SuCo.DANG_XU_LY.equals(trangThai)) {
+            nhan(pill, text, R.color.status_warn_bg, R.color.status_warn_fg);
+        } else if (SuCo.DA_HOAN_TAT.equals(trangThai)) {
+            nhan(pill, text, R.color.status_ok_bg, R.color.status_ok_fg);
+        } else {
+            nhan(pill, text, R.color.status_muted_bg, R.color.status_muted_fg);
+        }
+    }
+
+    /** Registration status pill (CHO_DUYET, DA_DUYET, TU_CHOI). */
+    static void nhanDuyet(TextView pill, String trangThai) {
+        pill.setVisibility(View.VISIBLE);
+        if ("CHO_DUYET".equals(trangThai)) {
+            nhan(pill, "Chờ duyệt", R.color.status_warn_bg, R.color.status_warn_fg);
+        } else if ("DA_DUYET".equals(trangThai)) {
+            nhan(pill, "Đã duyệt", R.color.status_ok_bg, R.color.status_ok_fg);
+        } else {
+            nhan(pill, "Từ chối", R.color.status_bad_bg, R.color.status_bad_fg);
+        }
+    }
+
     /** Clear a field's error as soon as the user edits it. */
     static void xoaLoiKhiSua(TextInputLayout... layouts) {
         for (TextInputLayout layout : layouts) {
@@ -116,6 +149,33 @@ final class Ui {
             }
         }
         return true;
+    }
+
+    static String chu(TextInputLayout layout) {
+        return String.valueOf(layout.getEditText().getText()).trim();
+    }
+
+    interface XuLyForm {
+        /** Validate and start saving; return false to keep the dialog open (e.g. invalid input). */
+        boolean xuLy(AlertDialog dialog);
+    }
+
+    /** A dialog form whose positive button validates first instead of always closing. */
+    static AlertDialog hopThoaiForm(Context context, CharSequence title, View view, int positive, XuLyForm xuLy) {
+        AlertDialog dialog = new MaterialAlertDialogBuilder(context)
+                .setTitle(title)
+                .setView(view)
+                .setNegativeButton(R.string.huy, null)
+                .setPositiveButton(positive, null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    if (xuLy.xuLy(dialog)) {
+                        dialog.dismiss();
+                    }
+                }));
+        dialog.show();
+        return dialog;
     }
 
     // --- Dates: the UI shows dd/MM/yyyy, the backend takes yyyy-MM-dd. ---
@@ -148,6 +208,25 @@ final class Ui {
         } catch (ParseException e) {
             return hienNgay(value);
         }
+    }
+
+    /** Backend TIMESTAMPTZ (UTC ISO) to device-local "dd/MM/yyyy HH:mm". */
+    static String thoiGianTuServer(String value) {
+        if (value == null || value.length() < 19) {
+            return value == null ? "" : value;
+        }
+        try {
+            SimpleDateFormat utc = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+            utc.setTimeZone(TimeZone.getTimeZone("UTC"));
+            return new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US).format(utc.parse(value.substring(0, 19)));
+        } catch (ParseException e) {
+            return value;
+        }
+    }
+
+    /** "08:00:00" → "08:00". */
+    static String gio(String time) {
+        return time == null || time.length() < 5 ? "" : time.substring(0, 5);
     }
 
     interface NgayDaChon {

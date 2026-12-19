@@ -19,6 +19,10 @@ public final class Session {
     private static final String KEY_ALIAS = "aoms_session";
     private static final String PREF_TOKEN = "token";
     private static final String PREF_HO_TEN = "ho_ten";
+    private static final String PREF_VAI_TRO = "vai_tro";
+
+    public static final String QUAN_LY = "QUAN_LY";
+    public static final String KY_THUAT = "KY_THUAT";
 
     private final SharedPreferences prefs;
 
@@ -26,13 +30,14 @@ public final class Session {
         prefs = context.getApplicationContext().getSharedPreferences("session", Context.MODE_PRIVATE);
     }
 
-    public void save(String token, String hoTen) throws Exception {
+    public void save(String token, String hoTen, String vaiTro) throws Exception {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, key());
         byte[] encrypted = cipher.doFinal(token.getBytes(StandardCharsets.UTF_8));
         String value = Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP) + ":"
                 + Base64.encodeToString(encrypted, Base64.NO_WRAP);
-        prefs.edit().putString(PREF_TOKEN, value).putString(PREF_HO_TEN, hoTen).apply();
+        prefs.edit().putString(PREF_TOKEN, value).putString(PREF_HO_TEN, hoTen)
+                .putString(PREF_VAI_TRO, vaiTro).apply();
     }
 
     /** Returns null when logged out or when the stored token cannot be decrypted. */
@@ -55,6 +60,11 @@ public final class Session {
 
     public String hoTen() {
         return prefs.getString(PREF_HO_TEN, "");
+    }
+
+    /** QUAN_LY or KY_THUAT; sessions saved before roles existed were managers. */
+    public String vaiTro() {
+        return prefs.getString(PREF_VAI_TRO, QUAN_LY);
     }
 
     public void clear() {

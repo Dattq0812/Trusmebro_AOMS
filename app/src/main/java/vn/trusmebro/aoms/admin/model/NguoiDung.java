@@ -5,6 +5,6 @@ public class NguoiDung {
     public String email;
     public String hoTen;
     public String sdt;
-    /** QUAN_LY or CU_DAN */
+    /** QUAN_LY, KY_THUAT or CU_DAN */
     public String vaiTro;
 }

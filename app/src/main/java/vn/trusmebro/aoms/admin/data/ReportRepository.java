@@ -1,55 +1,53 @@
 package vn.trusmebro.aoms.admin.data;
 
+import android.content.Context;
+
+import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
-/**
- * Report data for the charts.
- * ponytail: mock until backend Phase 6 ships GET /api/bao-cao/doanh-thu and /api/bao-cao/cong-no;
- * then replace the method bodies with ApiClient calls.
- */
+import vn.trusmebro.aoms.admin.billing.BaoCao;
+import vn.trusmebro.aoms.admin.model.BaoCaoDong;
+import vn.trusmebro.aoms.admin.model.SuCo;
+
+/** Reports (backend Phase 6: GET /api/bao-cao/doanh-thu, /cong-no, /su-co). */
 public final class ReportRepository {
-    public static final class DoanhThuThang {
-        public final String thang;
-        public final long soTien;
+    /** Revenue is grouped by invoice month: money collected for that month's invoices. */
+    public static final class DuLieu {
+        public final String thangNay;
+        public final Map<String, BigDecimal> doanhThu6Thang;
+        public final BigDecimal daThu;
+        public final BigDecimal conNo;
+        public final Map<String, Integer> suCo;
 
-        DoanhThuThang(String thang, long soTien) {
-            this.thang = thang;
-            this.soTien = soTien;
-        }
-    }
-
-    public static final class CongNo {
-        public final long daThu;
-        public final long conNo;
-
-        CongNo(long daThu, long conNo) {
-            this.daThu = daThu;
+        DuLieu(String thangNay, Map<String, BigDecimal> doanhThu6Thang, BigDecimal conNo, Map<String, Integer> suCo) {
+            this.thangNay = thangNay;
+            this.doanhThu6Thang = doanhThu6Thang;
+            this.daThu = doanhThu6Thang.get(thangNay);
             this.conNo = conNo;
+            this.suCo = suCo;
         }
     }
 
-    private static final long[] MAU_DOANH_THU = {182_500_000, 176_300_000, 190_100_000, 185_800_000, 201_400_000, 168_900_000};
+    private final Context context;
+    private final ApiService api;
 
-    /** Last 6 months, oldest first, labelled MM/yyyy. */
-    public List<DoanhThuThang> doanhThu6Thang() throws Exception {
-        Thread.sleep(300);
-        SimpleDateFormat format = new SimpleDateFormat("MM/yyyy", Locale.US);
-        Calendar month = Calendar.getInstance();
-        month.add(Calendar.MONTH, -5);
-        List<DoanhThuThang> result = new ArrayList<>();
-        for (long soTien : MAU_DOANH_THU) {
-            result.add(new DoanhThuThang(format.format(month.getTime()), soTien));
-            month.add(Calendar.MONTH, 1);
-        }
-        return result;
+    public ReportRepository(Context context) {
+        this.context = context.getApplicationContext();
+        this.api = ApiClient.get(this.context);
     }
 
-    public CongNo congNoThangNay() throws Exception {
-        Thread.sleep(300);
-        return new CongNo(168_900_000, 42_350_000);
+    public DuLieu tai() throws Exception {
+        String thangNay = new SimpleDateFormat("yyyy-MM", Locale.US).format(new Date());
+        List<BaoCaoDong> doanhThu = ApiClient.goi(context, api.baoCao("doanh-thu", null)).duLieu;
+        List<BaoCaoDong> congNo = ApiClient.goi(context, api.baoCao("cong-no", thangNay)).duLieu;
+        List<BaoCaoDong> suCo = ApiClient.goi(context, api.baoCao("su-co", null)).duLieu;
+        return new DuLieu(thangNay,
+                BaoCao.theoThang(doanhThu, thangNay, 6, true),
+                BaoCao.theoThang(congNo, thangNay, 1, false).get(thangNay),
+                BaoCao.suCoTheoTrangThai(suCo, SuCo.TRANG_THAI));
     }
 }

@@ -1,0 +1,59 @@
+package vn.trusmebro.aoms.admin.billing;
+
+import static org.junit.Assert.assertEquals;
+
+import org.junit.Test;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+import vn.trusmebro.aoms.admin.model.BaoCaoDong;
+import vn.trusmebro.aoms.admin.model.SuCo;
+
+public class BaoCaoTest {
+    @Test
+    public void sauThangQuaNamMoiVaCongCacToaNha() {
+        List<BaoCaoDong> rows = Arrays.asList(
+                new BaoCaoDong("2026-01", new BigDecimal("100.50"), null),
+                new BaoCaoDong("2026-01", new BigDecimal("200.00"), null), // second building, same month
+                new BaoCaoDong("2025-09", new BigDecimal("50"), null),
+                new BaoCaoDong("2025-07", new BigDecimal("999"), null));   // older than the window
+        Map<String, BigDecimal> result = BaoCao.theoThang(rows, "2026-01", 6, true);
+
+        assertEquals(Arrays.asList("2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01"),
+                new ArrayList<>(result.keySet()));
+        assertEquals(new BigDecimal("300.50"), result.get("2026-01"));
+        assertEquals(new BigDecimal("50"), result.get("2025-09"));
+        assertEquals(BigDecimal.ZERO, result.get("2025-12"));
+    }
+
+    @Test
+    public void congNoDungCotTongCongNo() {
+        List<BaoCaoDong> rows = Arrays.asList(
+                new BaoCaoDong("2026-12", null, new BigDecimal("458500.00")),
+                new BaoCaoDong("2026-12", null, new BigDecimal("1000.00")));
+        assertEquals(new BigDecimal("459500.00"), BaoCao.theoThang(rows, "2026-12", 1, false).get("2026-12"));
+    }
+
+    @Test
+    public void suCoGomTheoTrangThaiTheoThuTuQuyTrinh() {
+        BaoCaoDong a = new BaoCaoDong();
+        a.trangThai = SuCo.MOI;
+        a.soLuong = 2;
+        BaoCaoDong b = new BaoCaoDong();
+        b.trangThai = SuCo.MOI;
+        b.soLuong = 1;
+        BaoCaoDong c = new BaoCaoDong();
+        c.trangThai = SuCo.DA_DONG;
+        c.soLuong = 4;
+        Map<String, Integer> result = BaoCao.suCoTheoTrangThai(Arrays.asList(c, a, b), SuCo.TRANG_THAI);
+
+        assertEquals(Arrays.asList(SuCo.TRANG_THAI), new ArrayList<>(result.keySet()));
+        assertEquals(Integer.valueOf(3), result.get(SuCo.MOI));
+        assertEquals(Integer.valueOf(0), result.get(SuCo.DANG_XU_LY));
+        assertEquals(Integer.valueOf(4), result.get(SuCo.DA_DONG));
+    }
+}

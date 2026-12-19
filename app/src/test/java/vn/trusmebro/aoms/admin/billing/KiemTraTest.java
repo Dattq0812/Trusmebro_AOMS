@@ -15,6 +15,24 @@ public class KiemTraTest {
     }
 
     @Test
+    public void sucChuaTrongGioiHanTienIch() {
+        assertNull(KiemTra.sucChua("10", 10));
+        assertNull(KiemTra.sucChua(" 1 ", 10));
+        assertEquals("Tối đa 10 người", KiemTra.sucChua("11", 10));
+        assertEquals("Sức chứa phải lớn hơn 0", KiemTra.sucChua("0", 10));
+        assertEquals("Sức chứa phải là số nguyên", KiemTra.sucChua("2.5", 10));
+        assertEquals("Sức chứa phải là số nguyên", KiemTra.sucChua("", 10));
+    }
+
+    @Test
+    public void khungGioPhaiOTuongLaiVaKetThucSauBatDau() {
+        long now = 1_000_000L;
+        assertNull(KiemTra.khungGio(now + 60_000, now + 120_000, now));
+        assertEquals("Khung giờ phải bắt đầu trong tương lai", KiemTra.khungGio(now, now + 60_000, now));
+        assertEquals("Giờ kết thúc phải sau giờ bắt đầu", KiemTra.khungGio(now + 60_000, now + 60_000, now));
+    }
+
+    @Test
     public void donGiaKhongHopLe() {
         assertEquals("Nhập đơn giá", KiemTra.donGia(" "));
         assertEquals("Đơn giá phải là số", KiemTra.donGia("7.000.000"));

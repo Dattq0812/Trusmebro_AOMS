@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Five destinations is the bottom-navigation maximum; labels stay short for the 80dp rail. -->
+<!-- Five destinations is the bottom-navigation maximum; the rest live under "Thêm".
+     Labels stay short for the 80dp rail. Technicians (KY_THUAT) get no navigation, only incidents. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/nav_can_ho"
         android:icon="@drawable/ic_apartment"
         android:title="@string/tab_can_ho" />
-    <item
-        android:id="@+id/nav_khoan_phi"
-        android:icon="@drawable/ic_fee"
-        android:title="@string/tab_khoan_phi" />
     <item
         android:id="@+id/nav_hoa_don"
         android:icon="@drawable/ic_receipt"
@@ -18,7 +15,11 @@
         android:icon="@drawable/ic_payments"
         android:title="@string/tab_thu_phi" />
     <item
-        android:id="@+id/nav_bao_cao"
-        android:icon="@drawable/ic_chart"
-        android:title="@string/tab_bao_cao" />
+        android:id="@+id/nav_su_co"
+        android:icon="@drawable/ic_build"
+        android:title="@string/tab_su_co" />
+    <item
+        android:id="@+id/nav_them"
+        android:icon="@drawable/ic_more"
+        android:title="@string/tab_them" />
 </menu>

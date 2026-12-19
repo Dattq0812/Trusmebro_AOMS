@@ -2,7 +2,7 @@ package vn.trusmebro.aoms.admin.data;
 
 import android.content.Context;
 
-/** POST /api/auth/dang-nhap; only QUAN_LY accounts may use the admin app. */
+/** POST /api/auth/dang-nhap; managers (QUAN_LY) and technicians (KY_THUAT) use the admin app. */
 public final class AuthRepository {
     private final Context context;
     private final Session session;
@@ -16,9 +16,10 @@ public final class AuthRepository {
         ApiResponse.DangNhap result = ApiClient.goi(context,
                 ApiClient.get(context).dangNhap(ApiResponse.body("email", email, "matKhau", matKhau)));
         // UX gate only: the backend still enforces roles on every admin endpoint.
-        if (!"QUAN_LY".equals(result.nguoiDung.vaiTro)) {
-            throw new ApiException(403, "Tài khoản không có quyền quản lý");
+        String vaiTro = result.nguoiDung.vaiTro;
+        if (!Session.QUAN_LY.equals(vaiTro) && !Session.KY_THUAT.equals(vaiTro)) {
+            throw new ApiException(403, "Tài khoản cư dân hãy dùng app cư dân");
         }
-        session.save(result.token, result.nguoiDung.hoTen);
+        session.save(result.token, result.nguoiDung.hoTen, vaiTro);
     }
 }

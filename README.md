@@ -1,47 +1,60 @@
 # Trusmebro AOMS Admin (Android, Java)
 
-App cho ban quản lý (`vaiTro = QUAN_LY`) của đề 13 – Hệ thống quản lý vận hành chung cư.
+App vận hành của đề 13 – Hệ thống quản lý vận hành chung cư, cho **ban quản lý** (`QUAN_LY`) và **tổ kỹ thuật** (`KY_THUAT`).
 Dùng chung backend ở nhánh `backend`. Mã nhóm **Trusmebro** có trong tên app, package `vn.trusmebro.aoms.admin`
 và TAG log `TRUSMEBRO_AOMS`.
+
+## Phân quyền
+
+| Vai trò | Thấy gì |
+|---|---|
+| `QUAN_LY` | Toàn bộ app: thanh điều hướng Căn hộ · Hóa đơn · Thu phí · Sự cố · Thêm |
+| `KY_THUAT` | Chỉ màn "Sự cố được giao": các sự cố được phân công cho mình, bắt đầu xử lý và báo hoàn tất |
+| `CU_DAN` | Bị từ chối ở màn đăng nhập (dùng app cư dân Flutter) |
+
+Backend vẫn kiểm tra quyền ở mọi API; app chỉ ẩn những gì vai trò đó không dùng được.
 
 ## Chức năng
 
 | Màn hình | API backend |
 |---|---|
-| Đăng nhập (chỉ `QUAN_LY`, tự đăng xuất khi token hết hạn / 401) | `POST /api/auth/dang-nhap` |
-| Căn hộ: danh sách (RecyclerView), bấm vào xem chi tiết | `GET /api/can-ho` |
-| Chi tiết căn hộ: cư dân đang ở, thêm cư dân (tạo tài khoản mới hoặc dùng ID có sẵn), hủy gắn có hộp thoại xác nhận | `GET /api/can-ho/:id`, `POST /api/nguoi-dung`, `POST /api/can-ho/:id/cu-dan`, `DELETE /api/can-ho/:id/cu-dan/:nguoiDungId` |
-| Khoản phí: danh sách, thêm/sửa bằng form có kiểm tra hợp lệ | `GET/POST /api/khoan-phi`, `PATCH /api/khoan-phi/:id` |
+| Đăng nhập (tự đăng xuất khi token hết hạn / 401) | `POST /api/auth/dang-nhap` |
+| Căn hộ: danh sách, bấm vào xem chi tiết | `GET /api/can-ho` |
+| Chi tiết căn hộ: cư dân đang ở, thêm cư dân (tài khoản mới hoặc ID có sẵn), hủy gắn có xác nhận | `GET /api/can-ho/:id`, `POST /api/nguoi-dung`, `POST/DELETE /api/can-ho/:id/cu-dan` |
 | Chốt hóa đơn: chọn tháng, hạn nộp, xem trước tiền từng căn, phát hành | `GET /api/hoa-don?thang=`, `POST /api/hoa-don/phat-hanh` |
-| Thu phí – Chờ duyệt: duyệt / từ chối thanh toán của cư dân (có xác nhận) | `GET /api/thanh-toan?trangThai=CHO_DUYET`, `PATCH /api/thanh-toan/:id/duyet`, `/tu-choi` |
-| Thu phí – Công nợ: căn hộ còn nợ, đánh dấu căn nợ trên 2 tháng và quá hạn | `GET /api/cong-no` |
-| Báo cáo: biểu đồ doanh thu, tỉ lệ thu | **Dữ liệu mẫu** trong `ReportRepository` (backend chưa có `/api/bao-cao/*`) |
+| Thu phí – Chờ duyệt / Công nợ (đánh dấu căn nợ trên 2 tháng, quá hạn) | `GET /api/thanh-toan`, `PATCH .../duyet`, `.../tu-choi`, `GET /api/cong-no` |
+| Sự cố: lọc theo trạng thái; chi tiết có lịch sử xử lý. Quản lý tiếp nhận → phân công (lại); kỹ thuật bắt đầu → hoàn tất kèm ghi chú | `GET /api/su-co`, `GET /api/su-co/:id`, `PATCH .../tiep-nhan`, `.../phan-cong`, `.../trang-thai` |
+| Thêm › Khoản phí: danh sách, thêm/sửa có kiểm tra hợp lệ | `GET/POST /api/khoan-phi`, `PATCH /api/khoan-phi/:id` |
+| Thêm › Tiện ích & dịch vụ: tiện ích + khung giờ (số đã đặt / sức chứa), thêm tiện ích, thêm khung giờ; duyệt đăng ký thang máy và dịch vụ; xem khách thăm | `GET/POST /api/tien-ich`, `POST /api/tien-ich/:id/khung-gio`, `GET /api/thang-may/dang-ky`, `/api/dang-ky-dich-vu`, `/api/khach-tham`, `PATCH .../duyet`, `.../tu-choi` |
+| Thêm › Thông báo: đã gửi (số người nhận), gửi đến toàn khu / một tòa / một căn có xác nhận | `GET/POST /api/thong-bao` |
+| Thêm › Báo cáo: doanh thu 6 tháng, tỉ lệ thu tháng này, sự cố theo trạng thái | `GET /api/bao-cao/doanh-thu`, `/cong-no?thang=`, `/su-co` |
+| Thêm › Tài khoản kỹ thuật: tạo tài khoản `KY_THUAT`, hiện ID để phân công | `POST /api/nguoi-dung` |
+
+Sức chứa khung giờ được backend kiểm tra trong transaction khi cư dân đặt chỗ (app cư dân); app này tạo khung giờ
+(không vượt sức chứa tiện ích, phải ở tương lai, gửi kèm múi giờ thiết bị) và theo dõi số chỗ đã đặt.
 
 Gọi API bằng **Retrofit 2 + Gson** theo Phụ lục 2 của đề (`data/ApiService`, `data/ApiClient`): interceptor tự gắn JWT,
 timeout 90 giây cho Render gói Free, log HTTP mức BASIC chỉ ở bản debug và che header `Authorization`.
-
-Màn chốt hóa đơn tính tiền xem trước giống hệt backend (`billing/TinhPhi`): chỉ áp khoản phí của tòa nhà chứa căn hộ,
-`THEO_M2` nhân diện tích, các cách tính khác số lượng = 1, mỗi dòng làm tròn 2 chữ số.
 
 ## Đối chiếu yêu cầu C.1 (App Admin)
 
 | # | Yêu cầu | Trạng thái |
 |---|---|---|
 | 1 | Đăng nhập, lưu token, tự đăng xuất khi hết hạn | Có (JWT mã hóa bằng Android Keystore; 401 → về màn đăng nhập) |
-| 2 | Phân quyền ≥ 2 vai trò thấy chức năng khác nhau | **Chưa**: backend mới có `QUAN_LY` / `CU_DAN`; cần thêm vai trò tổ kỹ thuật ở backend |
-| 3 | ≥ 2 danh sách RecyclerView | Có (căn hộ, cư dân, khoản phí, hóa đơn, thanh toán, công nợ) |
+| 2 | Phân quyền ≥ 2 vai trò thấy chức năng khác nhau | Có (`QUAN_LY` toàn bộ, `KY_THUAT` chỉ sự cố được giao) |
+| 3 | ≥ 2 danh sách RecyclerView | Có (căn hộ, cư dân, khoản phí, hóa đơn, thanh toán, công nợ, sự cố, tiện ích, đăng ký, thông báo) |
 | 4 | Fragment / nhiều Activity | Có |
-| 5 | Form kiểm tra hợp lệ, báo lỗi đúng chỗ | Có (khoản phí, thêm cư dân; logic trong `billing/KiemTra`) |
-| 6 | Xác nhận trước khi xóa, Snackbar phản hồi | Có (hủy gắn cư dân, duyệt/từ chối thanh toán, chốt hóa đơn) |
-| 7 | Màn báo cáo có biểu đồ | Có (MPAndroidChart), nhưng đang dùng dữ liệu mẫu |
+| 5 | Form kiểm tra hợp lệ, báo lỗi đúng chỗ | Có (khoản phí, cư dân, thông báo, tiện ích, khung giờ, tài khoản kỹ thuật; logic trong `billing/KiemTra`) |
+| 6 | Xác nhận trước khi xóa / thao tác không hoàn tác, Snackbar phản hồi | Có (hủy gắn cư dân, duyệt/từ chối, chốt hóa đơn, tiếp nhận/hoàn tất sự cố, gửi thông báo) |
+| 7 | Màn báo cáo có biểu đồ | Có (MPAndroidChart, dữ liệu thật từ `/api/bao-cao/*`) |
 | 8 | Đang tải / thành công / lỗi mạng | Có |
-| 9 | Xoay màn hình không mất dữ liệu form | Có |
+| 9 | Xoay màn hình không mất dữ liệu form | Có ở các form dạng màn hình (khoản phí, cư dân, thông báo); hộp thoại nhỏ (tiện ích, khung giờ) thì không giữ |
 | 10 | Tên app và TAG log chứa mã nhóm | Có |
 
 ## Giao diện
 
 - Material 3, bảng màu riêng cho chế độ sáng và tối (`values/colors.xml`, `values-night/colors.xml`).
-- Điện thoại: thanh điều hướng dưới 5 mục. Tablet / màn ngang (≥ 600dp): navigation rail bên trái (`layout-w600dp`).
+- Điện thoại: thanh điều hướng dưới 5 mục, các màn còn lại trong "Thêm". Tablet / màn ngang (≥ 600dp): navigation rail.
 - Danh sách tự chia cột theo bề ngang (khoảng 360dp một cột).
 
 ## Chạy
@@ -63,15 +76,18 @@ Bản debug cho phép `http`; bản release chỉ cho `https`.
 ```
 
 - `TinhPhiTest`: cách tính tiền khớp backend.
-- `KiemTraTest`: kiểm tra hợp lệ đơn giá, email, số điện thoại, mật khẩu, ngày kết thúc.
+- `KiemTraTest`: đơn giá, email, số điện thoại, mật khẩu, ngày kết thúc, sức chứa, khung giờ.
 - `CongNoTest`: gộp công nợ theo căn hộ, ngưỡng nợ trên 2 tháng.
+- `BaoCaoTest`: gộp doanh thu / công nợ theo tháng qua năm mới, đếm sự cố theo trạng thái.
+- `SuCoTest`: nút nào hiện cho vai trò nào ở trạng thái nào (khớp `incidents.js`).
+- `KhungGioIsoTest`: giờ khung tiện ích gửi kèm múi giờ thiết bị.
 
 ## Cấu trúc
 
 ```text
 app/src/main/java/vn/trusmebro/aoms/admin/
-├── billing/   # TinhPhi (tính tiền), KiemTra (validate form), CongNo (gộp công nợ) – logic thuần, có unit test
-├── data/      # ApiService + ApiClient (Retrofit), Session (JWT), các repository
-├── model/     # CanHo, KhoanPhi, HoaDon, ThanhToan, NguoiDung (Gson)
-└── ui/        # Login, Main (điều hướng), 5 fragment, form khoản phí, chi tiết căn hộ, form cư dân
+├── billing/   # TinhPhi, KiemTra, CongNo, BaoCao – logic thuần, có unit test
+├── data/      # ApiService + ApiClient (Retrofit), Session (JWT + vai trò), các repository
+├── model/     # CanHo, KhoanPhi, HoaDon, ThanhToan, NguoiDung, SuCo, TienIch, DangKy, ThongBao, BaoCaoDong
+└── ui/        # Login, Main (điều hướng theo vai trò), HostActivity (màn trong "Thêm"), các fragment, form, CardAdapter
 ```

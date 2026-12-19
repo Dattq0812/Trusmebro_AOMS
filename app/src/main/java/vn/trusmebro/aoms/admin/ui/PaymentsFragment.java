@@ -150,7 +150,7 @@ public class PaymentsFragment extends Fragment {
 
         @Override
         public void onError(Exception error) {
-            if (binding == null || ((MainActivity) requireActivity()).hetPhien(error) || tab != forTab) {
+            if (binding == null || Ui.hetPhien(requireActivity(), error) || tab != forTab) {
                 return;
             }
             binding.swipe.setRefreshing(false);
@@ -192,7 +192,7 @@ public class PaymentsFragment extends Fragment {
 
             @Override
             public void onError(Exception error) {
-                if (binding == null || ((MainActivity) requireActivity()).hetPhien(error)) {
+                if (binding == null || Ui.hetPhien(requireActivity(), error)) {
                     return;
                 }
                 binding.swipe.setRefreshing(false);

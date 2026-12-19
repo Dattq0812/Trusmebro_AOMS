@@ -77,6 +77,23 @@ public final class KiemTra {
         }
     }
 
+    /** Capacity: whole number from 1 to {@code toiDa} (a slot may not exceed its facility). */
+    public static String sucChua(String value, int toiDa) {
+        try {
+            int n = Integer.parseInt(value.trim());
+            if (n < 1) return "Sức chứa phải lớn hơn 0";
+            return n > toiDa ? "Tối đa " + toiDa + " người" : null;
+        } catch (RuntimeException e) {
+            return "Sức chứa phải là số nguyên";
+        }
+    }
+
+    /** Slot times in epoch millis; the backend rejects slots that start in the past or end before they start. */
+    public static String khungGio(long batDau, long ketThuc, long bayGio) {
+        if (batDau <= bayGio) return "Khung giờ phải bắt đầu trong tương lai";
+        return ketThuc <= batDau ? "Giờ kết thúc phải sau giờ bắt đầu" : null;
+    }
+
     /** Dates are yyyy-MM-dd, so string order equals date order. End date is optional. */
     public static String ngayKetThuc(String batDau, String ketThuc) {
         if (ketThuc == null || ketThuc.isEmpty() || batDau == null) {

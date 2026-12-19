@@ -122,7 +122,7 @@ public class InvoiceFragment extends Fragment {
 
                     @Override
                     public void onError(Exception error) {
-                        if (binding == null || ((MainActivity) requireActivity()).hetPhien(error)) {
+                        if (binding == null || Ui.hetPhien(requireActivity(), error)) {
                             return;
                         }
                         canHo = Collections.emptyList();
@@ -163,7 +163,7 @@ public class InvoiceFragment extends Fragment {
 
             @Override
             public void onError(Exception error) {
-                if (binding == null || ((MainActivity) requireActivity()).hetPhien(error)) {
+                if (binding == null || Ui.hetPhien(requireActivity(), error)) {
                     return;
                 }
                 dangTai(false);

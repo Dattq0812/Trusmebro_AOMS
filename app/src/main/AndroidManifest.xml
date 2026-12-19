@@ -31,5 +31,11 @@
             android:name=".ui.ResidentFormActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.HostActivity" android:exported="false" />
+        <activity android:name=".ui.IncidentDetailActivity" android:exported="false" />
+        <activity
+            android:name=".ui.NotificationFormActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

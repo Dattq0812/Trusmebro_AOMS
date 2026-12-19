@@ -1,0 +1,48 @@
+package vn.trusmebro.aoms.admin.billing;
+
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import vn.trusmebro.aoms.admin.model.BaoCaoDong;
+
+/** Folds the backend's month × building report rows into what the charts show. */
+public final class BaoCao {
+    private BaoCao() {
+    }
+
+    /**
+     * The {@code soThang} months ending at {@code thangCuoi} (yyyy-MM), oldest first, each the sum over
+     * all buildings of revenue ({@code doanhThu = true}) or outstanding debt. Months with no rows are 0.
+     */
+    public static Map<String, BigDecimal> theoThang(List<BaoCaoDong> rows, String thangCuoi, int soThang, boolean doanhThu) {
+        int nam = Integer.parseInt(thangCuoi.substring(0, 4));
+        int thang = Integer.parseInt(thangCuoi.substring(5, 7));
+        int dau = nam * 12 + (thang - 1) - (soThang - 1);
+        Map<String, BigDecimal> result = new LinkedHashMap<>();
+        for (int i = dau; i < dau + soThang; i++) {
+            result.put(String.format(java.util.Locale.US, "%04d-%02d", i / 12, i % 12 + 1), BigDecimal.ZERO);
+        }
+        for (BaoCaoDong row : rows) {
+            BigDecimal value = doanhThu ? row.doanhThu : row.tongCongNo;
+            if (value != null && result.containsKey(row.thang)) {
+                result.put(row.thang, result.get(row.thang).add(value));
+            }
+        }
+        return result;
+    }
+
+    /** Incident count per status over all months and buildings, in workflow order. */
+    public static Map<String, Integer> suCoTheoTrangThai(List<BaoCaoDong> rows, String[] thuTu) {
+        Map<String, Integer> result = new LinkedHashMap<>();
+        for (String trangThai : thuTu) {
+            result.put(trangThai, 0);
+        }
+        for (BaoCaoDong row : rows) {
+            Integer current = result.get(row.trangThai);
+            result.put(row.trangThai, (current == null ? 0 : current) + row.soLuong);
+        }
+        return result;
+    }
+}

@@ -62,7 +62,7 @@ public class ApartmentsFragment extends Fragment {
 
             @Override
             public void onError(Exception error) {
-                if (binding == null || ((MainActivity) requireActivity()).hetPhien(error)) {
+                if (binding == null || Ui.hetPhien(requireActivity(), error)) {
                     return;
                 }
                 binding.swipe.setRefreshing(false);

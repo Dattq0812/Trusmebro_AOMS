@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -28,6 +29,15 @@ public class MainActivity extends AppCompatActivity {
 
         setSupportActionBar(binding.toolbar);
         binding.toolbar.setSubtitle(getString(R.string.xin_chao, session.hoTen()));
+        if (Session.KY_THUAT.equals(session.vaiTro())) {
+            // Technicians only work on incidents assigned to them: no navigation, one screen.
+            binding.nav.setVisibility(View.GONE);
+            setTitle(R.string.su_co_duoc_giao);
+            if (savedInstanceState == null) {
+                getSupportFragmentManager().beginTransaction().replace(R.id.content, new IncidentsFragment()).commit();
+            }
+            return;
+        }
         // Bottom bar on phones, navigation rail on tablets (layout-w600dp); both are NavigationBarView.
         binding.nav.setOnItemSelectedListener(item -> {
             tab = item.getItemId();
@@ -47,18 +57,18 @@ public class MainActivity extends AppCompatActivity {
     private int tab = R.id.nav_can_ho;
 
     private static Fragment manHinh(int id) {
-        if (id == R.id.nav_khoan_phi) return new FeesFragment();
         if (id == R.id.nav_hoa_don) return new InvoiceFragment();
         if (id == R.id.nav_thu_phi) return new PaymentsFragment();
-        if (id == R.id.nav_bao_cao) return new ReportFragment();
+        if (id == R.id.nav_su_co) return new IncidentsFragment();
+        if (id == R.id.nav_them) return new MoreFragment();
         return new ApartmentsFragment();
     }
 
     private static int tieuDe(int id) {
-        if (id == R.id.nav_khoan_phi) return R.string.tab_khoan_phi;
         if (id == R.id.nav_hoa_don) return R.string.tab_hoa_don;
         if (id == R.id.nav_thu_phi) return R.string.tab_thu_phi;
-        if (id == R.id.nav_bao_cao) return R.string.tab_bao_cao;
+        if (id == R.id.nav_su_co) return R.string.tab_su_co;
+        if (id == R.id.nav_them) return R.string.tab_them;
         return R.string.tab_can_ho;
     }
 
@@ -66,11 +76,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt("tab", tab);
-    }
-
-    /** Returns true (and sends the user back to login) when the error is an expired/invalid session. */
-    boolean hetPhien(Exception error) {
-        return Ui.hetPhien(this, error);
     }
 
     private void dangXuat() {

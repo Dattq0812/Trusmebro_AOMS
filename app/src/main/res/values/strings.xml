@@ -3,7 +3,7 @@
     <!-- App name carries the group code (course anti-copy rule). -->
     <string name="app_name">Trusmebro AOMS Admin</string>
 
-    <string name="dang_nhap_mo_ta">Đăng nhập bằng tài khoản ban quản lý</string>
+    <string name="dang_nhap_mo_ta">Đăng nhập bằng tài khoản ban quản lý hoặc tổ kỹ thuật</string>
     <string name="email">Email</string>
     <string name="mat_khau">Mật khẩu</string>
     <string name="dang_nhap">Đăng nhập</string>
@@ -62,9 +62,57 @@
     <string name="bo_qua">Bỏ qua</string>
     <string name="tong_phat_hanh">Tổng tiền sẽ phát hành</string>
     <string name="mo_ta_dong_hoa_don">Căn %1$s, %2$s, %3$s, %4$s</string>
-    <string name="du_lieu_mau_bao_cao">Dữ liệu mẫu: backend chưa có API báo cáo</string>
     <string name="doanh_thu_6_thang">Doanh thu 6 tháng (triệu đồng)</string>
     <string name="cong_no">Tình trạng thu phí tháng này</string>
+    <string name="su_co_theo_trang_thai">Sự cố theo trạng thái</string>
+    <string name="ghi_chu_bao_cao">Doanh thu tính theo tháng của hóa đơn</string>
+
+    <string name="tab_su_co">Sự cố</string>
+    <string name="tab_them">Thêm</string>
+    <string name="su_co_duoc_giao">Sự cố được giao</string>
+    <string name="tat_ca">Tất cả</string>
+    <string name="khong_co_su_co">Không có sự cố nào</string>
+    <string name="chi_tiet_su_co">Chi tiết sự cố</string>
+    <string name="lich_su_xu_ly">Lịch sử xử lý</string>
+    <string name="tiep_nhan">Tiếp nhận</string>
+    <string name="phan_cong">Phân công kỹ thuật</string>
+    <string name="phan_cong_lai">Phân công lại</string>
+    <string name="bat_dau_xu_ly">Bắt đầu xử lý</string>
+    <string name="hoan_tat">Báo hoàn tất</string>
+    <string name="id_ky_thuat">ID tài khoản kỹ thuật</string>
+    <string name="ghi_chu">Ghi chú (không bắt buộc)</string>
+
+    <string name="tien_ich_dich_vu">Tiện ích &amp; dịch vụ</string>
+    <string name="tien_ich_dich_vu_mo_ta">Khung giờ tiện ích, duyệt thang máy, dịch vụ, khách thăm</string>
+    <string name="tab_tien_ich">Tiện ích</string>
+    <string name="tab_thang_may">Thang máy</string>
+    <string name="tab_dich_vu">Dịch vụ</string>
+    <string name="tab_khach_tham">Khách thăm</string>
+    <string name="them_tien_ich">Thêm tiện ích</string>
+    <string name="them_khung_gio">Thêm khung giờ</string>
+    <string name="ten_tien_ich">Tên tiện ích</string>
+    <string name="mo_ta">Mô tả (không bắt buộc)</string>
+    <string name="suc_chua">Sức chứa (người)</string>
+    <string name="ngay">Ngày</string>
+    <string name="gio_bat_dau">Giờ bắt đầu</string>
+    <string name="gio_ket_thuc">Giờ kết thúc</string>
+    <string name="khong_co_du_lieu">Chưa có dữ liệu</string>
+
+    <string name="thong_bao">Thông báo</string>
+    <string name="thong_bao_mo_ta">Gửi thông báo đến toàn khu, một tòa nhà hoặc một căn hộ</string>
+    <string name="gui_thong_bao">Gửi thông báo</string>
+    <string name="tieu_de">Tiêu đề</string>
+    <string name="noi_dung">Nội dung</string>
+    <string name="pham_vi">Gửi đến</string>
+    <string name="can_ho">Căn hộ</string>
+    <string name="gui">Gửi</string>
+
+    <string name="khoan_phi_mo_ta">Biểu phí theo m² hoặc theo căn của từng tòa nhà</string>
+    <string name="bao_cao_mo_ta">Doanh thu, công nợ, sự cố</string>
+    <string name="tai_khoan_ky_thuat">Tài khoản kỹ thuật</string>
+    <string name="tai_khoan_ky_thuat_mo_ta">Tạo tài khoản cho nhân viên tổ kỹ thuật</string>
+    <string name="tao">Tạo</string>
+    <string name="xac_nhan">Xác nhận</string>
     <string name="doanh_thu_thang_nay">Doanh thu tháng này</string>
     <string name="da_thu">Đã thu</string>
     <string name="con_no">Còn nợ</string>
