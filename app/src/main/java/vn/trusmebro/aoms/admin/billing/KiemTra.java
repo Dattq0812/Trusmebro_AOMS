@@ -77,6 +77,26 @@ public final class KiemTra {
         }
     }
 
+    /** can_ho.dien_tich is NUMERIC(10, 2) and must be positive. Accepts "65.5"; the UI uses a dot. */
+    public static String dienTich(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return "Nhập diện tích";
+        }
+        BigDecimal so;
+        try {
+            so = new BigDecimal(value.trim());
+        } catch (NumberFormatException e) {
+            return "Diện tích phải là số, ví dụ 65.5";
+        }
+        if (so.signum() <= 0) {
+            return "Diện tích phải lớn hơn 0";
+        }
+        if (so.stripTrailingZeros().scale() > 2) {
+            return "Tối đa 2 chữ số thập phân";
+        }
+        return so.compareTo(new BigDecimal("99999999.99")) > 0 ? "Diện tích quá lớn" : null;
+    }
+
     /** Capacity: whole number from 1 to {@code toiDa} (a slot may not exceed its facility). */
     public static String sucChua(String value, int toiDa) {
         try {

@@ -108,6 +108,18 @@ final class Ui {
         }
     }
 
+    /** Invoice status pill (CHUA_THANH_TOAN, CHO_DUYET, DA_THANH_TOAN). */
+    static void nhanHoaDon(TextView pill, String trangThai) {
+        pill.setVisibility(View.VISIBLE);
+        if ("DA_THANH_TOAN".equals(trangThai)) {
+            nhan(pill, "Đã thanh toán", R.color.status_ok_bg, R.color.status_ok_fg);
+        } else if ("CHO_DUYET".equals(trangThai)) {
+            nhan(pill, "Chờ duyệt", R.color.status_warn_bg, R.color.status_warn_fg);
+        } else {
+            nhan(pill, "Chưa thanh toán", R.color.status_bad_bg, R.color.status_bad_fg);
+        }
+    }
+
     /** Registration status pill (CHO_DUYET, DA_DUYET, TU_CHOI). */
     static void nhanDuyet(TextView pill, String trangThai) {
         pill.setVisibility(View.VISIBLE);

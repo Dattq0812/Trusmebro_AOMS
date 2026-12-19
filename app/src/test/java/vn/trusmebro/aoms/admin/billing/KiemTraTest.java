@@ -15,6 +15,17 @@ public class KiemTraTest {
     }
 
     @Test
+    public void dienTichCanHo() {
+        assertNull(KiemTra.dienTich("65.5"));
+        assertNull(KiemTra.dienTich(" 120 "));
+        assertEquals("Nhập diện tích", KiemTra.dienTich(""));
+        assertEquals("Diện tích phải là số, ví dụ 65.5", KiemTra.dienTich("65,5"));
+        assertEquals("Diện tích phải lớn hơn 0", KiemTra.dienTich("0"));
+        assertEquals("Tối đa 2 chữ số thập phân", KiemTra.dienTich("65.555"));
+        assertEquals("Diện tích quá lớn", KiemTra.dienTich("100000000"));
+    }
+
+    @Test
     public void sucChuaTrongGioiHanTienIch() {
         assertNull(KiemTra.sucChua("10", 10));
         assertNull(KiemTra.sucChua(" 1 ", 10));

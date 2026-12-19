@@ -33,6 +33,28 @@ public final class BaoCao {
         return result;
     }
 
+    /** Registration kinds of GET /api/bao-cao/dich-vu, in display order. */
+    public static final String[] LOAI_DICH_VU = {"THANG_MAY", "DICH_VU", "KHACH_THAM"};
+
+    /** Per kind: {total, still CHO_DUYET}, summed over all months and buildings. */
+    public static Map<String, int[]> dichVuTheoLoai(List<BaoCaoDong> rows) {
+        Map<String, int[]> result = new LinkedHashMap<>();
+        for (String loai : LOAI_DICH_VU) {
+            result.put(loai, new int[2]);
+        }
+        for (BaoCaoDong row : rows) {
+            int[] dem = result.get(row.loai);
+            if (dem == null) {
+                continue;
+            }
+            dem[0] += row.soLuong;
+            if ("CHO_DUYET".equals(row.trangThai)) {
+                dem[1] += row.soLuong;
+            }
+        }
+        return result;
+    }
+
     /** Incident count per status over all months and buildings, in workflow order. */
     public static Map<String, Integer> suCoTheoTrangThai(List<BaoCaoDong> rows, String[] thuTu) {
         Map<String, Integer> result = new LinkedHashMap<>();

@@ -2,6 +2,7 @@ package vn.trusmebro.aoms.admin.data;
 
 import android.content.Context;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import vn.trusmebro.aoms.admin.model.CanHo;
@@ -23,6 +24,12 @@ public final class ApartmentRepository {
 
     public CanHo chiTiet(int id) throws Exception {
         return ApiClient.goi(context, api.chiTietCanHo(id)).duLieu;
+    }
+
+    /** PATCH /api/can-ho/:id; pass null for a field to leave it unchanged. Area only affects later invoices. */
+    public CanHo suaCanHo(int id, String maCanHo, BigDecimal dienTich, Integer toaNhaId) throws Exception {
+        return ApiClient.goi(context, api.suaCanHo(id, ApiResponse.body(
+                "maCanHo", maCanHo, "dienTich", dienTich, "toaNhaId", toaNhaId))).duLieu;
     }
 
     /** POST /api/nguoi-dung with role CU_DAN; returns the new user's id. */

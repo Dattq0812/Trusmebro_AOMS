@@ -1,10 +1,13 @@
 package vn.trusmebro.aoms.admin.ui;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -24,8 +27,15 @@ import vn.trusmebro.aoms.admin.model.CanHo;
 public class ApartmentsFragment extends Fragment {
     private FragmentApartmentsBinding binding;
     private ApartmentRepository repository;
+    /** Detail returns RESULT_OK after the apartment was edited, so the list shows the new code/area. */
+    private final ActivityResultLauncher<Intent> moChiTiet = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == android.app.Activity.RESULT_OK && binding != null) {
+                    taiDanhSach();
+                }
+            });
     private final ApartmentAdapter adapter = new ApartmentAdapter(canHo ->
-            startActivity(ApartmentDetailActivity.intent(requireContext(), canHo.id)));
+            moChiTiet.launch(ApartmentDetailActivity.intent(requireContext(), canHo.id)));
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {

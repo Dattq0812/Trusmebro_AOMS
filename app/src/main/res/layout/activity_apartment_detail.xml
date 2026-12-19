@@ -11,6 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         app:navigationContentDescription="@string/quay_lai"
+        app:menu="@menu/apartment_detail"
         app:navigationIcon="?attr/homeAsUpIndicator"
         app:title="@string/chi_tiet_can_ho" />
 
@@ -77,14 +78,12 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:id="@+id/txtSoCuDan"
+            <!-- Residents or this apartment's invoices (each opens its fee lines and receipt). -->
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/tabs"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingHorizontal="16dp"
-                android:paddingTop="16dp"
-                android:text="@string/cu_dan_dang_o"
-                android:textAppearance="@style/TextAppearance.AomsAdmin.Section" />
+                android:layout_marginTop="8dp" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/recycler"

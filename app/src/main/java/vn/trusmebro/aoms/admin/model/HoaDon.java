@@ -1,6 +1,8 @@
 package vn.trusmebro.aoms.admin.model;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 /** GET /api/hoa-don and GET /api/cong-no rows. */
 public class HoaDon {
@@ -15,4 +17,21 @@ public class HoaDon {
     public String hanNop;
     /** CHUA_THANH_TOAN, CHO_DUYET, DA_THANH_TOAN; cong-no also reports QUA_HAN. */
     public String trangThai;
+    /** Fee lines; only filled by GET /api/hoa-don/:id. */
+    public List<ChiTiet> chiTiet = new ArrayList<>();
+
+    public static class ChiTiet {
+        public String tenKhoan;
+        /** Area in m² for THEO_M2 fees, otherwise 1. */
+        public BigDecimal soLuong;
+        public BigDecimal donGia;
+        public BigDecimal thanhTien;
+    }
+
+    /** GET /api/hoa-don/:id/bien-lai: issued when the manager approves a payment. */
+    public static class BienLai {
+        public String soBienLai;
+        public BigDecimal soTien;
+        public String phatHanhLuc;
+    }
 }

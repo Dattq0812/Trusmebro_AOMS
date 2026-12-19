@@ -15,9 +15,11 @@ public class BaoCaoDong {
     // cong-no
     public BigDecimal tongCongNo;
     public int soHoaDonNo;
-    // su-co
+    // su-co and dich-vu
     public String trangThai;
     public int soLuong;
+    // dich-vu: THANG_MAY, DICH_VU or KHACH_THAM
+    public String loai;
 
     public BaoCaoDong() {
     }

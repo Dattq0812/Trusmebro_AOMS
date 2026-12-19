@@ -36,6 +36,10 @@ public interface ApiService {
     @GET("api/can-ho/{id}")
     Call<ApiResponse<CanHo>> chiTietCanHo(@Path("id") int id);
 
+    /** Only the fields present in the body change (maCanHo, dienTich, toaNhaId). */
+    @PATCH("api/can-ho/{id}")
+    Call<ApiResponse<CanHo>> suaCanHo(@Path("id") int id, @Body Map<String, Object> body);
+
     @POST("api/can-ho/{id}/cu-dan")
     Call<ApiResponse<Object>> ganCuDan(@Path("id") int canHoId, @Body Map<String, Object> body);
 
@@ -54,6 +58,14 @@ public interface ApiService {
     /** thang = null lists every month. */
     @GET("api/hoa-don")
     Call<ApiResponse<List<HoaDon>>> hoaDon(@Query("thang") String thang);
+
+    /** One invoice with its fee lines. */
+    @GET("api/hoa-don/{id}")
+    Call<ApiResponse<HoaDon>> chiTietHoaDon(@Path("id") int id);
+
+    /** 404 until a payment for the invoice is approved. */
+    @GET("api/hoa-don/{id}/bien-lai")
+    Call<ApiResponse<HoaDon.BienLai>> bienLai(@Path("id") int hoaDonId);
 
     @POST("api/hoa-don/phat-hanh")
     Call<ApiResponse<ApiResponse.PhatHanh>> phatHanh(@Body Map<String, Object> body);
@@ -118,7 +130,7 @@ public interface ApiService {
     @POST("api/thong-bao")
     Call<ApiResponse<ThongBao>> guiThongBao(@Body Map<String, Object> body);
 
-    /** loai: "doanh-thu", "cong-no" or "su-co"; thang (yyyy-MM) = null for every month. */
+    /** loai: "doanh-thu", "cong-no", "su-co" or "dich-vu"; thang (yyyy-MM) = null for every month. */
     @GET("api/bao-cao/{loai}")
     Call<ApiResponse<List<BaoCaoDong>>> baoCao(@Path("loai") String loai, @Query("thang") String thang);
 }

@@ -35,7 +35,6 @@
     <string name="khong_co_cong_no">Không căn hộ nào đang nợ</string>
 
     <string name="chi_tiet_can_ho">Chi tiết căn hộ</string>
-    <string name="cu_dan_dang_o">Cư dân đang ở</string>
     <string name="chua_co_cu_dan">Căn hộ chưa có cư dân</string>
     <string name="them_cu_dan">Thêm cư dân</string>
     <string name="huy_gan">Hủy gắn cư dân</string>
@@ -124,6 +123,17 @@
     <string name="tai_khoan_ky_thuat">Tài khoản kỹ thuật</string>
     <string name="tai_khoan_ky_thuat_mo_ta">Tạo tài khoản cho nhân viên tổ kỹ thuật</string>
     <string name="tao">Tạo</string>
+    <string name="sua_can_ho">Sửa căn hộ</string>
+    <string name="ma_can_ho">Mã căn hộ</string>
+    <string name="dien_tich">Diện tích</string>
+    <string name="dien_tich_goi_y">Chỉ áp dụng cho hóa đơn phát hành sau khi sửa</string>
+    <string name="tab_cu_dan">Cư dân</string>
+    <string name="chua_co_hoa_don">Căn hộ chưa có hóa đơn</string>
+    <string name="chi_tiet_hoa_don">Chi tiết hóa đơn</string>
+    <string name="cac_khoan_phi">Các khoản phí</string>
+    <string name="bien_lai">Biên lai</string>
+    <string name="chua_co_bien_lai">Chưa có biên lai: hóa đơn chưa được thanh toán và duyệt.</string>
+    <string name="dang_ky_dich_vu_bao_cao">Đăng ký thang máy, dịch vụ, khách thăm</string>
     <string name="xac_nhan">Xác nhận</string>
     <string name="doanh_thu_thang_nay">Doanh thu tháng này</string>
     <string name="da_thu">Đã thu</string>

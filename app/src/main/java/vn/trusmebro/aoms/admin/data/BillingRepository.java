@@ -3,6 +3,8 @@ package vn.trusmebro.aoms.admin.data;
 import android.content.Context;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +54,36 @@ public final class BillingRepository {
             result.put(hoaDon.id, hoaDon);
         }
         return result;
+    }
+
+    // ponytail: GET /api/hoa-don has no apartment filter, so this filters every invoice on the device;
+    // add ?canHoId= to the backend if the invoice table grows large.
+    /** One apartment's invoices, newest month first. */
+    public List<HoaDon> hoaDonCuaCanHo(int canHoId) throws Exception {
+        List<HoaDon> result = new ArrayList<>();
+        for (HoaDon hoaDon : ApiClient.goi(context, api.hoaDon(null)).duLieu) {
+            if (hoaDon.canHoId == canHoId) {
+                result.add(hoaDon);
+            }
+        }
+        Collections.sort(result, (a, b) -> b.thang.compareTo(a.thang));
+        return result;
+    }
+
+    public HoaDon chiTietHoaDon(int id) throws Exception {
+        return ApiClient.goi(context, api.chiTietHoaDon(id)).duLieu;
+    }
+
+    /** The receipt, or null when the invoice has none yet (backend answers 404). */
+    public HoaDon.BienLai bienLai(int hoaDonId) throws Exception {
+        try {
+            return ApiClient.goi(context, api.bienLai(hoaDonId)).duLieu;
+        } catch (ApiException e) {
+            if (e.status == 404) {
+                return null;
+            }
+            throw e;
+        }
     }
 
     /**

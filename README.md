@@ -22,14 +22,15 @@ Backend vẫn kiểm tra quyền ở mọi API; app chỉ ẩn những gì vai t
 | Trang chủ: lời chào, thẻ tổng quan (thanh toán chờ duyệt, sự cố mới, tổng công nợ), lưới 8 chức năng, danh sách việc cần xử lý | `GET /api/thanh-toan?trangThai=CHO_DUYET`, `/api/su-co?trangThai=MOI`, `/api/cong-no`, `/api/thang-may/dang-ky`, `/api/dang-ky-dich-vu` |
 | Tôi: thông tin người đăng nhập, tạo tài khoản kỹ thuật, đăng xuất có xác nhận | `POST /api/nguoi-dung` |
 | Căn hộ: danh sách, bấm vào xem chi tiết | `GET /api/can-ho` |
-| Chi tiết căn hộ: cư dân đang ở, thêm cư dân (tài khoản mới hoặc ID có sẵn), hủy gắn có xác nhận | `GET /api/can-ho/:id`, `POST /api/nguoi-dung`, `POST/DELETE /api/can-ho/:id/cu-dan` |
+| Chi tiết căn hộ – tab Cư dân: thêm cư dân (tài khoản mới hoặc ID có sẵn), hủy gắn có xác nhận; nút sửa mã căn, diện tích, tòa nhà | `GET/PATCH /api/can-ho/:id`, `POST /api/nguoi-dung`, `POST/DELETE /api/can-ho/:id/cu-dan` |
+| Chi tiết căn hộ – tab Hóa đơn: các hóa đơn của căn; bấm vào xem từng khoản phí và biên lai (khi đã thanh toán) | `GET /api/hoa-don`, `GET /api/hoa-don/:id`, `GET /api/hoa-don/:id/bien-lai` |
 | Chốt hóa đơn: chọn tháng, hạn nộp, xem trước tiền từng căn, phát hành | `GET /api/hoa-don?thang=`, `POST /api/hoa-don/phat-hanh` |
 | Thu phí – Chờ duyệt / Công nợ (đánh dấu căn nợ trên 2 tháng, quá hạn) | `GET /api/thanh-toan`, `PATCH .../duyet`, `.../tu-choi`, `GET /api/cong-no` |
 | Sự cố: lọc theo trạng thái; chi tiết có lịch sử xử lý. Quản lý tiếp nhận → phân công (lại); kỹ thuật bắt đầu → hoàn tất kèm ghi chú | `GET /api/su-co`, `GET /api/su-co/:id`, `PATCH .../tiep-nhan`, `.../phan-cong`, `.../trang-thai` |
 | Khoản phí: danh sách, thêm/sửa có kiểm tra hợp lệ | `GET/POST /api/khoan-phi`, `PATCH /api/khoan-phi/:id` |
 | Tiện ích & dịch vụ: tiện ích + khung giờ (số đã đặt / sức chứa), thêm tiện ích, thêm khung giờ; duyệt đăng ký thang máy và dịch vụ; xem khách thăm | `GET/POST /api/tien-ich`, `POST /api/tien-ich/:id/khung-gio`, `GET /api/thang-may/dang-ky`, `/api/dang-ky-dich-vu`, `/api/khach-tham`, `PATCH .../duyet`, `.../tu-choi` |
 | Thông báo: đã gửi (số người nhận), gửi đến toàn khu / một tòa / một căn có xác nhận | `GET/POST /api/thong-bao` |
-| Báo cáo: doanh thu 6 tháng, tỉ lệ thu tháng này, sự cố theo trạng thái | `GET /api/bao-cao/doanh-thu`, `/cong-no?thang=`, `/su-co` |
+| Báo cáo: doanh thu 6 tháng, tỉ lệ thu tháng này, sự cố theo trạng thái, đăng ký thang máy / dịch vụ / khách thăm | `GET /api/bao-cao/doanh-thu`, `/cong-no?thang=`, `/su-co`, `/dich-vu` |
 
 Sức chứa khung giờ được backend kiểm tra trong transaction khi cư dân đặt chỗ (app cư dân); app này tạo khung giờ
 (không vượt sức chứa tiện ích, phải ở tương lai, gửi kèm múi giờ thiết bị) và theo dõi số chỗ đã đặt.
@@ -78,9 +79,9 @@ Bản debug cho phép `http`; bản release chỉ cho `https`.
 ```
 
 - `TinhPhiTest`: cách tính tiền khớp backend.
-- `KiemTraTest`: đơn giá, email, số điện thoại, mật khẩu, ngày kết thúc, sức chứa, khung giờ.
+- `KiemTraTest`: đơn giá, diện tích, email, số điện thoại, mật khẩu, ngày kết thúc, sức chứa, khung giờ.
 - `CongNoTest`: gộp công nợ theo căn hộ, ngưỡng nợ trên 2 tháng.
-- `BaoCaoTest`: gộp doanh thu / công nợ theo tháng qua năm mới, đếm sự cố theo trạng thái.
+- `BaoCaoTest`: gộp doanh thu / công nợ theo tháng qua năm mới, đếm sự cố theo trạng thái, đăng ký theo loại.
 - `SuCoTest`: nút nào hiện cho vai trò nào ở trạng thái nào (khớp `incidents.js`).
 - `KhungGioIsoTest`: giờ khung tiện ích gửi kèm múi giờ thiết bị.
 - `ChuCaiDauTest`: chữ cái avatar lấy từ tên gọi (từ cuối).
@@ -94,3 +95,8 @@ app/src/main/java/vn/trusmebro/aoms/admin/
 ├── model/     # CanHo, KhoanPhi, HoaDon, ThanhToan, NguoiDung, SuCo, TienIch, DangKy, ThongBao, BaoCaoDong
 └── ui/        # Login, Main (điều hướng theo vai trò), Home, Profile, HostActivity (màn mở từ lưới), các fragment, form, CardAdapter
 ```
+
+## API backend chưa dùng
+
+- `DELETE /api/dat-tien-ich/:id` (quản lý hủy lượt đặt): backend chưa có API liệt kê lượt đặt cho quản lý nên app không biết ID nào để hủy.
+- Các API dành cho cư dân (báo sự cố, đặt chỗ, gửi thanh toán, đánh dấu đã đọc…) thuộc app cư dân Flutter.

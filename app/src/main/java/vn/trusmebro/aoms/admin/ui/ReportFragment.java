@@ -28,17 +28,19 @@ import com.google.android.material.color.MaterialColors;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import vn.trusmebro.aoms.admin.R;
+import vn.trusmebro.aoms.admin.billing.BaoCao;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.ReportRepository;
 import vn.trusmebro.aoms.admin.databinding.FragmentReportBinding;
 import vn.trusmebro.aoms.admin.model.SuCo;
 
-/** Revenue (6 months), this month's collection rate and incidents by status, from /api/bao-cao/*. */
+/** Revenue (6 months), this month's collection rate, incidents by status and registrations, from /api/bao-cao/*. */
 public class ReportFragment extends Fragment {
     private FragmentReportBinding binding;
 
@@ -70,6 +72,7 @@ public class ReportFragment extends Fragment {
                         veDoanhThu(binding.chartDoanhThu, result.doanhThu6Thang);
                         veCongNo(binding.chartCongNo, result.daThu, result.conNo);
                         veSuCo(binding.chartSuCo, result.suCo);
+                        veDichVu(result.dichVu);
                     }
 
                     @Override
@@ -186,19 +189,42 @@ public class ReportFragment extends Fragment {
     }
 
     private void veSuCo(HorizontalBarChart chart, Map<String, Integer> suCo) {
+        Map<String, Integer> nhan = new LinkedHashMap<>();
+        for (Map.Entry<String, Integer> row : suCo.entrySet()) {
+            nhan.put(SuCo.nhanTrangThai(row.getKey()), row.getValue());
+        }
+        veNgang(chart, nhan, getString(R.string.su_co_theo_trang_thai));
+    }
+
+    private static final String[] NHAN_DICH_VU = {"Thang máy", "Dịch vụ", "Khách thăm"};
+
+    /** Total registrations per kind, plus a line saying how many still wait for approval. */
+    private void veDichVu(Map<String, int[]> dichVu) {
+        Map<String, Integer> tong = new LinkedHashMap<>();
+        int thangMayCho = dichVu.get("THANG_MAY")[1];
+        int dichVuCho = dichVu.get("DICH_VU")[1];
+        for (int i = 0; i < BaoCao.LOAI_DICH_VU.length; i++) {
+            tong.put(NHAN_DICH_VU[i], dichVu.get(BaoCao.LOAI_DICH_VU[i])[0]);
+        }
+        binding.txtDichVuCho.setText("Đang chờ duyệt: " + thangMayCho + " thang máy · " + dichVuCho + " dịch vụ");
+        veNgang(binding.chartDichVu, tong, getString(R.string.dang_ky_dich_vu_bao_cao));
+    }
+
+    /** Horizontal bars, first map entry drawn on top; values are counts. */
+    private void veNgang(HorizontalBarChart chart, Map<String, Integer> nhanSoLuong, String tieuDe) {
         int textColor = mauChu();
         List<BarEntry> entries = new ArrayList<>();
         List<String> labels = new ArrayList<>();
-        StringBuilder moTa = new StringBuilder("Sự cố theo trạng thái:");
-        // A horizontal bar chart draws index 0 at the bottom; add in reverse so "Mới" is on top.
-        List<Map.Entry<String, Integer>> rows = new ArrayList<>(suCo.entrySet());
+        StringBuilder moTa = new StringBuilder(tieuDe).append(':');
+        // A horizontal bar chart draws index 0 at the bottom; add in reverse so the first entry is on top.
+        List<Map.Entry<String, Integer>> rows = new ArrayList<>(nhanSoLuong.entrySet());
         java.util.Collections.reverse(rows);
         for (Map.Entry<String, Integer> row : rows) {
             entries.add(new BarEntry(entries.size(), row.getValue()));
-            labels.add(SuCo.nhanTrangThai(row.getKey()));
-            moTa.append(' ').append(SuCo.nhanTrangThai(row.getKey())).append(' ').append(row.getValue()).append(',');
+            labels.add(row.getKey());
+            moTa.append(' ').append(row.getKey()).append(' ').append(row.getValue()).append(',');
         }
-        BarDataSet dataSet = new BarDataSet(entries, getString(R.string.su_co_theo_trang_thai));
+        BarDataSet dataSet = new BarDataSet(entries, tieuDe);
         dataSet.setColor(ContextCompat.getColor(requireContext(), R.color.brand));
         dataSet.setValueTextColor(textColor);
         dataSet.setValueTextSize(11f);

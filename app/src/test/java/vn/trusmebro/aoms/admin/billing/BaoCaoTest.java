@@ -38,6 +38,31 @@ public class BaoCaoTest {
         assertEquals(new BigDecimal("459500.00"), BaoCao.theoThang(rows, "2026-12", 1, false).get("2026-12"));
     }
 
+    private static BaoCaoDong dichVu(String loai, String trangThai, int soLuong) {
+        BaoCaoDong row = new BaoCaoDong();
+        row.loai = loai;
+        row.trangThai = trangThai;
+        row.soLuong = soLuong;
+        return row;
+    }
+
+    @Test
+    public void dichVuDemTongVaChoDuyetTheoLoai() {
+        Map<String, int[]> result = BaoCao.dichVuTheoLoai(Arrays.asList(
+                dichVu("THANG_MAY", "DA_DUYET", 2),
+                dichVu("THANG_MAY", "CHO_DUYET", 1),
+                dichVu("DICH_VU", "CHO_DUYET", 3),
+                dichVu("KHACH_THAM", "DA_DANG_KY", 5),
+                dichVu("LA", "CHO_DUYET", 9)));
+
+        assertEquals(Arrays.asList(BaoCao.LOAI_DICH_VU), new ArrayList<>(result.keySet()));
+        assertEquals(3, result.get("THANG_MAY")[0]);
+        assertEquals(1, result.get("THANG_MAY")[1]);
+        assertEquals(3, result.get("DICH_VU")[1]);
+        assertEquals(5, result.get("KHACH_THAM")[0]);
+        assertEquals(0, result.get("KHACH_THAM")[1]);
+    }
+
     @Test
     public void suCoGomTheoTrangThaiTheoThuTuQuyTrinh() {
         BaoCaoDong a = new BaoCaoDong();
