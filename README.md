@@ -8,7 +8,7 @@ và TAG log `TRUSMEBRO_AOMS`.
 
 | Vai trò | Thấy gì |
 |---|---|
-| `QUAN_LY` | Toàn bộ app: thanh điều hướng dưới Trang chủ · Căn hộ · (Hóa đơn – nút tròn nổi ở giữa) · Sự cố · Tôi |
+| `QUAN_LY` | Toàn bộ app: thanh điều hướng dưới Trang chủ · Căn hộ · Hóa đơn · Sự cố · Tôi |
 | `KY_THUAT` | Chỉ màn "Sự cố được giao": các sự cố được phân công cho mình, bắt đầu xử lý và báo hoàn tất |
 | `CU_DAN` | Bị từ chối ở màn đăng nhập (dùng app cư dân Flutter) |
 
@@ -56,7 +56,7 @@ timeout 90 giây cho Render gói Free, log HTTP mức BASIC chỉ ở bản debu
 
 - Material 3, bảng màu riêng cho chế độ sáng và tối (`values/colors.xml`, `values-night/colors.xml`).
 - Bố cục kiểu ví điện tử: trang chủ có phần đầu màu, thẻ tổng quan nổi, lưới chức năng nhiều màu (4 cột trên điện thoại, 8 cột trên tablet).
-- Thanh điều hướng luôn ở dưới (cả điện thoại lẫn tablet), mục giữa là nút tròn nổi "Hóa đơn". Các màn còn lại mở từ lưới trang chủ.
+- Thanh điều hướng luôn ở dưới (cả điện thoại lẫn tablet), 5 mục bằng nhau. Các màn còn lại mở từ lưới trang chủ.
 - Danh sách tự chia cột theo bề ngang (khoảng 360dp một cột).
 
 ## Chạy

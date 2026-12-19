@@ -28,11 +28,6 @@
         <item name="cardCornerRadius">16dp</item>
     </style>
 
-    <style name="ShapeAppearance.AomsAdmin.Circle" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">50%</item>
-    </style>
-
     <!-- Home summary card: one tappable column per figure. -->
     <style name="Widget.AomsAdmin.HomeStat" parent="">
         <item name="android:orientation">vertical</item>

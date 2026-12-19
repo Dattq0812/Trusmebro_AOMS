@@ -16,7 +16,7 @@ import vn.trusmebro.aoms.admin.data.Session;
 import vn.trusmebro.aoms.admin.databinding.ActivityMainBinding;
 
 /**
- * Manager: bottom navigation Trang chủ · Căn hộ · (Hóa đơn, raised centre button) · Sự cố · Tôi; the
+ * Manager: bottom navigation Trang chủ · Căn hộ · Hóa đơn · Sự cố · Tôi; the
  * remaining screens open from the home grid. Technician: no navigation, only assigned incidents.
  */
 public class MainActivity extends AppCompatActivity {
@@ -39,7 +39,6 @@ public class MainActivity extends AppCompatActivity {
         kyThuat = Session.KY_THUAT.equals(session.vaiTro());
         if (kyThuat) {
             binding.nav.setVisibility(View.GONE);
-            binding.fabGiua.setVisibility(View.GONE);
             setTitle(R.string.su_co_duoc_giao);
             if (savedInstanceState == null) {
                 getSupportFragmentManager().beginTransaction().replace(R.id.content, new IncidentsFragment()).commit();
@@ -52,7 +51,6 @@ public class MainActivity extends AppCompatActivity {
         });
         // Tapping the current tab again would only reload it.
         binding.nav.setOnItemReselectedListener(item -> { });
-        binding.fabGiua.setOnClickListener(v -> chonTab(R.id.nav_hoa_don));
         if (savedInstanceState == null) {
             // The first item starts selected, so selecting it again would hit the reselect no-op.
             moTab(R.id.nav_trang_chu);

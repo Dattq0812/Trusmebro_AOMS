@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Toolbar, content, bottom navigation on every screen size (phones and tablets alike).
-     The centre item ("Hóa đơn") has a blank icon; the raised round button sits over it, wallet-app style. -->
+<!-- Toolbar, content, bottom navigation on every screen size (phones and tablets alike). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface">
@@ -34,21 +32,4 @@
             app:labelVisibilityMode="labeled"
             app:menu="@menu/bottom_nav" />
     </LinearLayout>
-
-    <!-- Bottom margin lifts the button half above the 80dp bar while the centre label stays visible. -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabGiua"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="34dp"
-        android:contentDescription="@string/tab_hoa_don"
-        app:backgroundTint="?attr/colorPrimary"
-        app:elevation="6dp"
-        app:fabCustomSize="60dp"
-        app:maxImageSize="28dp"
-        app:shapeAppearanceOverlay="@style/ShapeAppearance.AomsAdmin.Circle"
-        app:srcCompat="@drawable/ic_receipt"
-        app:tint="?attr/colorOnPrimary"
-        tools:ignore="SpeakableTextPresentCheck" />
 </FrameLayout>
