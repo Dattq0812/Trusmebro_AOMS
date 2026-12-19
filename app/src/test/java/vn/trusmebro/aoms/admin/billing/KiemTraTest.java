@@ -15,6 +15,19 @@ public class KiemTraTest {
     }
 
     @Test
+    public void diaChiMayChu() {
+        assertNull(KiemTra.diaChiMayChu("http://10.0.2.2:3000", true));
+        assertNull(KiemTra.diaChiMayChu(" https://trusmebro-aoms-backend.onrender.com/ ", false));
+        assertNull(KiemTra.diaChiMayChu("http://192.168.1.5:3000", true));
+        assertEquals("Nhập địa chỉ máy chủ", KiemTra.diaChiMayChu(" ", true));
+        assertEquals("Bắt đầu bằng http:// hoặc https://", KiemTra.diaChiMayChu("10.0.2.2:3000", true));
+        assertEquals("Bắt đầu bằng http:// hoặc https://", KiemTra.diaChiMayChu("ftp://host", true));
+        assertEquals("Địa chỉ không hợp lệ", KiemTra.diaChiMayChu("http://có dấu cách", true));
+        assertEquals("Không kèm ? hoặc #", KiemTra.diaChiMayChu("http://host:3000?a=1", true));
+        assertEquals("Bản phát hành chỉ dùng https://", KiemTra.diaChiMayChu("http://10.0.2.2:3000", false));
+    }
+
+    @Test
     public void dienTichCanHo() {
         assertNull(KiemTra.dienTich("65.5"));
         assertNull(KiemTra.dienTich(" 120 "));

@@ -63,14 +63,23 @@ timeout 90 giây cho Render gói Free, log HTTP mức BASIC chỉ ở bản debu
 ## Chạy
 
 - Android Studio (JDK 17+), mở thư mục này.
-- Backend chạy ở cổng 3000. Mặc định app gọi `http://10.0.2.2:3000` (Android Emulator).
-- Máy thật hoặc backend đã deploy:
+- Chọn máy chủ ngay trong app: nút **Đổi** ở màn đăng nhập, hoặc tab **Tôi › Địa chỉ máy chủ Backend**
+  (đổi ở tab Tôi sẽ đăng xuất vì tài khoản thuộc từng máy chủ). Lựa chọn được lưu lại.
+
+| Nút | Base URL | Dùng khi |
+|---|---|---|
+| Emulator | `http://10.0.2.2:3000` | Backend chạy trên máy tính, app chạy trong Android Emulator |
+| Render | `https://trusmebro-aoms-backend.onrender.com` | Backend đã deploy (lần gọi đầu có thể mất khoảng 1 phút) |
+| Localhost | `http://localhost:3000` | Điện thoại thật cắm USB, đã chạy `adb reverse tcp:3000 tcp:3000` |
+| Tự nhập | ví dụ `http://192.168.1.5:3000` | Máy tính và điện thoại cùng Wi-Fi |
+
+- Máy chủ mặc định lúc cài lấy từ `-PapiBaseUrl` (không truyền thì là Emulator):
 
 ```bash
 ./gradlew installDebug -PapiBaseUrl=https://trusmebro-aoms-backend.onrender.com
 ```
 
-Bản debug cho phép `http`; bản release chỉ cho `https`.
+Bản debug cho phép `http`; bản release chỉ cho `https` (form chọn máy chủ cũng chặn `http` ở bản release).
 
 ## Kiểm thử
 
@@ -79,7 +88,7 @@ Bản debug cho phép `http`; bản release chỉ cho `https`.
 ```
 
 - `TinhPhiTest`: cách tính tiền khớp backend.
-- `KiemTraTest`: đơn giá, diện tích, email, số điện thoại, mật khẩu, ngày kết thúc, sức chứa, khung giờ.
+- `KiemTraTest`: địa chỉ máy chủ, đơn giá, diện tích, email, số điện thoại, mật khẩu, ngày kết thúc, sức chứa, khung giờ.
 - `CongNoTest`: gộp công nợ theo căn hộ, ngưỡng nợ trên 2 tháng.
 - `BaoCaoTest`: gộp doanh thu / công nợ theo tháng qua năm mới, đếm sự cố theo trạng thái, đăng ký theo loại.
 - `SuCoTest`: nút nào hiện cho vai trò nào ở trạng thái nào (khớp `incidents.js`).

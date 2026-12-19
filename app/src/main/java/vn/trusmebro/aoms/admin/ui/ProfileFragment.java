@@ -19,6 +19,7 @@ import vn.trusmebro.aoms.admin.billing.KiemTra;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.IncidentRepository;
+import vn.trusmebro.aoms.admin.data.MayChu;
 import vn.trusmebro.aoms.admin.data.Session;
 import vn.trusmebro.aoms.admin.databinding.DialogStaffBinding;
 import vn.trusmebro.aoms.admin.databinding.FragmentProfileBinding;
@@ -35,6 +36,8 @@ public class ProfileFragment extends Fragment {
         binding.txtVaiTro.setText(R.string.ban_quan_ly);
         muc(binding.mucKyThuat, R.drawable.ic_person_add, R.string.tai_khoan_ky_thuat, R.string.tai_khoan_ky_thuat_mo_ta,
                 v -> taoKyThuat());
+        muc(binding.mucMayChu, R.drawable.ic_server, R.string.may_chu_backend, R.string.doi, v -> doiMayChu());
+        binding.mucMayChu.txtMoTa.setText(MayChu.hienTai(requireContext()));
         muc(binding.mucDangXuat, R.drawable.ic_logout, R.string.dang_xuat, R.string.dang_xuat_mo_ta,
                 v -> new MaterialAlertDialogBuilder(requireContext())
                         .setTitle(R.string.dang_xuat)
@@ -46,6 +49,19 @@ public class ProfileFragment extends Fragment {
         binding.mucDangXuat.icon.setImageTintList(ColorStateList.valueOf(loi));
         binding.mucDangXuat.txtTieuDe.setTextColor(loi);
         return binding.getRoot();
+    }
+
+    /** The token belongs to the old server, so switching asks first and then logs out. */
+    private void doiMayChu() {
+        MayChuDialog.mo(requireActivity(), url -> new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.may_chu_backend)
+                .setMessage(url + "\n\n" + getString(R.string.doi_may_chu_dang_xuat))
+                .setNegativeButton(R.string.huy, null)
+                .setPositiveButton(R.string.dang_xuat, (d, w) -> {
+                    MayChu.doi(requireContext(), url);
+                    ((MainActivity) requireActivity()).dangXuat();
+                })
+                .show());
     }
 
     private static void muc(ItemMenuBinding item, int icon, int tieuDe, int moTa, View.OnClickListener click) {

@@ -77,6 +77,33 @@ public final class KiemTra {
         }
     }
 
+    /**
+     * Backend base URL: http(s), a host, optional port, no query. Release builds only allow https
+     * (network_security_config), so {@code choPhepHttp} is BuildConfig.DEBUG.
+     */
+    public static String diaChiMayChu(String value, boolean choPhepHttp) {
+        if (value == null || value.trim().isEmpty()) {
+            return "Nhập địa chỉ máy chủ";
+        }
+        if (!value.trim().matches("^https?://.*")) {
+            return "Bắt đầu bằng http:// hoặc https://";
+        }
+        java.net.URI uri;
+        try {
+            uri = new java.net.URI(value.trim());
+        } catch (java.net.URISyntaxException e) {
+            return "Địa chỉ không hợp lệ";
+        }
+        String scheme = uri.getScheme();
+        if (uri.getHost() == null || uri.getHost().isEmpty()) {
+            return "Thiếu tên máy chủ, ví dụ http://10.0.2.2:3000";
+        }
+        if (uri.getQuery() != null || uri.getFragment() != null) {
+            return "Không kèm ? hoặc #";
+        }
+        return "http".equals(scheme) && !choPhepHttp ? "Bản phát hành chỉ dùng https://" : null;
+    }
+
     /** can_ho.dien_tich is NUMERIC(10, 2) and must be positive. Accepts "65.5"; the UI uses a dot. */
     public static String dienTich(String value) {
         if (value == null || value.trim().isEmpty()) {

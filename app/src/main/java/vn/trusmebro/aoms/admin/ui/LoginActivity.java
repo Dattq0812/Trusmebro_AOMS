@@ -8,7 +8,9 @@ import android.view.inputmethod.EditorInfo;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 
+import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.data.ApiException;
+import vn.trusmebro.aoms.admin.data.MayChu;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.AuthRepository;
 import vn.trusmebro.aoms.admin.data.Session;
@@ -32,6 +34,12 @@ public class LoginActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
         Ui.padSystemBars(binding.getRoot());
 
+        hienMayChu();
+        binding.btnDoiMayChu.setOnClickListener(v -> MayChuDialog.mo(this, url -> {
+            MayChu.doi(this, url);
+            hienMayChu();
+            binding.txtLoi.setVisibility(View.GONE);
+        }));
         binding.btnDangNhap.setOnClickListener(v -> dangNhap());
         binding.edtMatKhau.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
@@ -67,8 +75,13 @@ public class LoginActivity extends AppCompatActivity {
         });
     }
 
+    private void hienMayChu() {
+        binding.txtMayChu.setText(getString(R.string.may_chu) + ": " + MayChu.hienTai(this));
+    }
+
     private void dangTai(boolean loading) {
         binding.btnDangNhap.setEnabled(!loading);
+        binding.btnDoiMayChu.setEnabled(!loading);
         binding.progress.setVisibility(loading ? View.VISIBLE : View.GONE);
         if (loading) {
             binding.txtLoi.setVisibility(View.GONE);

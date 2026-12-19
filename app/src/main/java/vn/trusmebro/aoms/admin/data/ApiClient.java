@@ -24,12 +24,15 @@ public final class ApiClient {
     public static final String TAG = "TRUSMEBRO_AOMS";
 
     private static ApiService service;
+    /** Base URL the cached service was built for; a different server choice rebuilds it. */
+    private static String serviceUrl;
 
     private ApiClient() {
     }
 
     public static synchronized ApiService get(Context context) {
-        if (service == null) {
+        String url = MayChu.hienTai(context);
+        if (service == null || !url.equals(serviceUrl)) {
             Session session = new Session(context);
             HttpLoggingInterceptor logging = new HttpLoggingInterceptor(message -> Log.d(TAG, message));
             logging.setLevel(BuildConfig.DEBUG ? HttpLoggingInterceptor.Level.BASIC : HttpLoggingInterceptor.Level.NONE);
@@ -50,9 +53,9 @@ public final class ApiClient {
                     .readTimeout(90, TimeUnit.SECONDS)
                     .build();
 
-            String baseUrl = BuildConfig.API_BASE_URL.endsWith("/") ? BuildConfig.API_BASE_URL : BuildConfig.API_BASE_URL + "/";
+            serviceUrl = url;
             service = new Retrofit.Builder()
-                    .baseUrl(baseUrl)
+                    .baseUrl(url + "/")
                     .client(client)
                     .addConverterFactory(GsonConverterFactory.create())
                     .build()

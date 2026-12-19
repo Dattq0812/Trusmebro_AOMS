@@ -81,6 +81,10 @@
                 android:layout_marginTop="12dp" />
 
             <include
+                android:id="@+id/mucMayChu"
+                layout="@layout/item_menu" />
+
+            <include
                 android:id="@+id/mucDangXuat"
                 layout="@layout/item_menu" />
 
