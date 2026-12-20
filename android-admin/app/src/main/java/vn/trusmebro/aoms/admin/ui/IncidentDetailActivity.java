@@ -113,7 +113,7 @@ public class IncidentDetailActivity extends AppCompatActivity {
         binding.dsLichSu.removeAllViews();
         for (SuCo.LichSu buoc : suCo.lichSu) {
             ItemHistoryBinding item = ItemHistoryBinding.inflate(getLayoutInflater(), binding.dsLichSu, true);
-            item.txtTieuDe.setText(SuCo.nhanHanhDong(buoc.hanhDong) + " · " + buoc.nguoiDung);
+            item.txtTieuDe.setText(Ui.cham(SuCo.nhanHanhDong(buoc.hanhDong), buoc.nguoiDung));
             String chiTiet = Ui.thoiGianTuServer(buoc.taoLuc);
             if (buoc.trangThaiMoi != null && !buoc.trangThaiMoi.equals(buoc.trangThaiCu)) {
                 chiTiet += " · " + (buoc.trangThaiCu == null ? "" : SuCo.nhanTrangThai(buoc.trangThaiCu) + " → ")

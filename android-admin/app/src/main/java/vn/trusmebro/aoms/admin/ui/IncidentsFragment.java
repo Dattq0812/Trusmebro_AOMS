@@ -51,8 +51,7 @@ public class IncidentsFragment extends Fragment {
     private final CardAdapter<SuCo> adapter = new CardAdapter<>((b, suCo) -> {
         b.txtTieuDe.setText(suCo.tieuDe);
         Ui.nhanSuCo(b.txtNhan, suCo.trangThai);
-        b.txtChiTiet.setText(suCo.maCanHo + " · " + suCo.tenToaNha
-                + (suCo.danhMuc == null ? "" : " · " + suCo.danhMuc));
+        b.txtChiTiet.setText(Ui.cham(suCo.maCanHo, suCo.tenToaNha, suCo.danhMuc));
         b.txtPhu.setText(getString(R.string.bao_luc_ky_thuat, Ui.thoiGianTuServer(suCo.taoLuc),
                 suCo.tenNhanVien == null ? getString(R.string.chua_phan_cong) : getString(R.string.ky_thuat_x, suCo.tenNhanVien)));
         b.getRoot().setOnClickListener(v -> moChiTiet.launch(

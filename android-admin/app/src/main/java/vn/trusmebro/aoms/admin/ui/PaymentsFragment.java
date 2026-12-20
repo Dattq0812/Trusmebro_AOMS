@@ -235,8 +235,8 @@ public class PaymentsFragment extends Fragment {
             HoaDon hd = hoaDon.get(tt.hoaDonId);
             String moTa = hd == null ? getString(R.string.hoa_don_so, tt.hoaDonId) : getString(R.string.hoa_don_tieu_de, hd.maCanHo, Ui.thang(hd.thang));
             holder.b.txtTieuDe.setText(moTa);
-            holder.b.txtChiTiet.setText(getString(R.string.thanh_toan_chi_tiet, tt.phuongThuc, tt.maGiaoDich, Ui.ngayTuServer(tt.taoLuc))
-                    + (tt.ghiChu == null || tt.ghiChu.isEmpty() ? "" : "\n" + getString(R.string.ghi_chu_x, tt.ghiChu)));
+            holder.b.txtChiTiet.setText(Ui.dong(getString(R.string.thanh_toan_chi_tiet, tt.phuongThuc, tt.maGiaoDich, Ui.ngayTuServer(tt.taoLuc)),
+                    tt.ghiChu == null || tt.ghiChu.isEmpty() ? null : getString(R.string.ghi_chu_x, tt.ghiChu)));
             holder.b.txtSoTien.setText(Ui.tien(tt.soTien));
             holder.b.btnDuyet.setOnClickListener(v -> xacNhan(tt, moTa, true));
             holder.b.btnTuChoi.setOnClickListener(v -> xacNhan(tt, moTa, false));
@@ -276,7 +276,7 @@ public class PaymentsFragment extends Fragment {
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             CongNo.CanHoNo row = items.get(position);
             Context c = holder.itemView.getContext();
-            holder.b.txtCanHo.setText(row.maCanHo + " · " + row.tenToaNha);
+            holder.b.txtCanHo.setText(Ui.cham(row.maCanHo, row.tenToaNha));
             // TextUtils.join: String.join needs API 26, minSdk is 24.
             holder.b.txtThang.setText(c.getString(R.string.thang_chua_dong, row.thang.size(), TextUtils.join(", ", row.thang)));
             holder.b.txtTong.setText(Ui.tien(row.tong));
