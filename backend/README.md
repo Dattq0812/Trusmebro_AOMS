@@ -113,6 +113,25 @@ Mật khẩu mẫu chỉ dành cho môi trường phát triển và không đư�
 production. Với Supabase, có thể chạy lần lượt nội dung các file migration trong
 SQL Editor rồi chạy seed từ môi trường có `DATABASE_URL`.
 
+Để tạo khoảng 10 bản ghi mỗi bảng nghiệp vụ cho kiểm thử, dùng database local
+có tên kết thúc bằng `_test` và chỉ định `AOMS_TEST_DATABASE_URL`:
+
+```powershell
+$env:AOMS_TEST_DATABASE_URL = "postgresql://postgres@127.0.0.1:5432/aoms_test"
+npm run db:seed:test
+```
+
+Script yêu cầu migrations `001–006`, không xóa dữ liệu hiện có và từ chối chạy
+nếu URL không trỏ tới database local `_test` hoặc bộ dữ liệu đã tồn tại. Các tài
+khoản dữ liệu kiểm thử dùng chung mật khẩu `AomsTest123!`; chỉ dùng trong database
+kiểm thử và không dùng cho production.
+
+Seed thực tế ở `..\seed_data.js` cũng mặc định chỉ cho phép local `_test`.
+Chỉ dùng trên một Supabase project dành riêng cho kiểm thử; cần đặt
+`AOMS_SUPABASE_DATABASE_URL` và `AOMS_ALLOW_SUPABASE_SEED=true` tường minh.
+Với Supabase, script tự tạo mật khẩu ngẫu nhiên mạnh và in ra một lần sau khi seed;
+hãy lưu an toàn. Không seed dữ liệu thử nghiệm vào project production.
+
 ### 4. Khởi động
 
 ```powershell

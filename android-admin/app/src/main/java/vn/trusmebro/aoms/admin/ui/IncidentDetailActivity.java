@@ -1,0 +1,257 @@
+package vn.trusmebro.aoms.admin.ui;
+
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.View;
+
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
+
+import vn.trusmebro.aoms.admin.R;
+import vn.trusmebro.aoms.admin.billing.KiemTra;
+import vn.trusmebro.aoms.admin.data.ApiException;
+import vn.trusmebro.aoms.admin.data.Async;
+import vn.trusmebro.aoms.admin.data.IncidentRepository;
+import vn.trusmebro.aoms.admin.data.Session;
+import vn.trusmebro.aoms.admin.databinding.ActivityIncidentDetailBinding;
+import vn.trusmebro.aoms.admin.databinding.DialogFieldBinding;
+import vn.trusmebro.aoms.admin.databinding.ItemHistoryBinding;
+import vn.trusmebro.aoms.admin.model.SuCo;
+
+/**
+ * One incident with its history. The single action button depends on role and status
+ * ({@link SuCo#hanhDong}): manager accepts then assigns, technician starts then finishes.
+ */
+public class IncidentDetailActivity extends AppCompatActivity {
+    private static final String EXTRA_ID = "suCoId";
+    private static final String EXTRA_KY_THUAT = "kyThuat";
+
+    private ActivityIncidentDetailBinding binding;
+    private IncidentRepository repository;
+    private String vaiTro;
+    private int suCoId;
+    private SuCo suCo;
+
+    /** kyThuatDaBiet: "Name #id, ..." of technicians seen on other incidents, shown when assigning. */
+    static Intent intent(Context context, int suCoId, String kyThuatDaBiet) {
+        return new Intent(context, IncidentDetailActivity.class)
+                .putExtra(EXTRA_ID, suCoId)
+                .putExtra(EXTRA_KY_THUAT, kyThuatDaBiet);
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);
+        super.onCreate(savedInstanceState);
+        binding = ActivityIncidentDetailBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+        Ui.padSystemBars(binding.getRoot());
+        binding.toolbar.setNavigationOnClickListener(v -> finish());
+
+        suCoId = getIntent().getIntExtra(EXTRA_ID, 0);
+        vaiTro = new Session(this).vaiTro();
+        repository = new IncidentRepository(this);
+        binding.btnHanhDong.setOnClickListener(v -> batDauHanhDong());
+        binding.txtTrangThai.setOnClickListener(v -> tai());
+        tai();
+    }
+
+    private void tai() {
+        dangTai(true);
+        binding.txtTrangThai.setVisibility(View.GONE);
+        Async.run(() -> repository.chiTiet(suCoId), new Async.Callback<SuCo>() {
+            @Override
+            public void onSuccess(SuCo result) {
+                dangTai(false);
+                suCo = result;
+                hien();
+            }
+
+            @Override
+            public void onError(Exception error) {
+                dangTai(false);
+                if (!Ui.hetPhien(IncidentDetailActivity.this, error)) {
+                    binding.noiDung.setVisibility(View.GONE);
+                    binding.txtTrangThai.setText(ApiException.thongBao(error) + "\nChạm để thử lại");
+                    binding.txtTrangThai.setVisibility(View.VISIBLE);
+                }
+            }
+        });
+    }
+
+    private void hien() {
+        binding.noiDung.setVisibility(View.VISIBLE);
+        binding.txtTieuDe.setText(suCo.tieuDe);
+        Ui.nhanSuCo(binding.txtNhan, suCo.trangThai);
+        binding.txtMoTa.setText(suCo.moTa);
+        StringBuilder info = new StringBuilder()
+                .append("Căn hộ: ").append(suCo.maCanHo).append(" · ").append(suCo.tenToaNha)
+                .append("\nDanh mục: ").append(suCo.danhMuc == null ? "Không ghi" : suCo.danhMuc)
+                .append("\nNgười báo: ").append(suCo.nguoiTao)
+                .append("\nKỹ thuật: ").append(suCo.tenNhanVien == null ? "Chưa phân công"
+                        : suCo.tenNhanVien + " (#" + suCo.nhanVienId + ")")
+                .append("\nBáo lúc: ").append(Ui.thoiGianTuServer(suCo.taoLuc));
+        if (suCo.hoanTatLuc != null) {
+            info.append("\nHoàn tất: ").append(Ui.thoiGianTuServer(suCo.hoanTatLuc));
+        }
+        if (suCo.danhGia != null) {
+            info.append("\nCư dân đánh giá: ").append(suCo.danhGia.diem).append("/5")
+                    .append(suCo.danhGia.nhanXet == null ? "" : " – " + suCo.danhGia.nhanXet);
+        }
+        binding.txtThongTin.setText(info);
+
+        SuCo.HanhDong hanhDong = SuCo.hanhDong(vaiTro, suCo.trangThai);
+        binding.btnHanhDong.setVisibility(hanhDong == null ? View.GONE : View.VISIBLE);
+        if (hanhDong != null) {
+            binding.btnHanhDong.setText(nhan(hanhDong));
+        }
+
+        binding.dsLichSu.removeAllViews();
+        for (SuCo.LichSu buoc : suCo.lichSu) {
+            ItemHistoryBinding item = ItemHistoryBinding.inflate(getLayoutInflater(), binding.dsLichSu, true);
+            item.txtTieuDe.setText(SuCo.nhanHanhDong(buoc.hanhDong) + " · " + buoc.nguoiDung);
+            String chiTiet = Ui.thoiGianTuServer(buoc.taoLuc);
+            if (buoc.trangThaiMoi != null && !buoc.trangThaiMoi.equals(buoc.trangThaiCu)) {
+                chiTiet += " · " + (buoc.trangThaiCu == null ? "" : SuCo.nhanTrangThai(buoc.trangThaiCu) + " → ")
+                        + SuCo.nhanTrangThai(buoc.trangThaiMoi);
+            }
+            if (buoc.ghiChu != null && !buoc.ghiChu.isEmpty()) {
+                chiTiet += "\n" + buoc.ghiChu;
+            }
+            item.txtChiTiet.setText(chiTiet);
+        }
+    }
+
+    private String nhan(SuCo.HanhDong hanhDong) {
+        switch (hanhDong) {
+            case TIEP_NHAN:
+                return getString(R.string.tiep_nhan);
+            case PHAN_CONG:
+                return getString(suCo.nhanVienId == null ? R.string.phan_cong : R.string.phan_cong_lai);
+            case BAT_DAU:
+                return getString(R.string.bat_dau_xu_ly);
+            default:
+                return getString(R.string.hoan_tat);
+        }
+    }
+
+    private void batDauHanhDong() {
+        SuCo.HanhDong hanhDong = SuCo.hanhDong(vaiTro, suCo.trangThai);
+        if (hanhDong == SuCo.HanhDong.TIEP_NHAN) {
+            xacNhan("Tiếp nhận sự cố?", "Sự cố chuyển sang \"Đã tiếp nhận\", sau đó bạn phân công cho tổ kỹ thuật.",
+                    () -> repository.tiepNhan(suCoId), "Đã tiếp nhận sự cố");
+        } else if (hanhDong == SuCo.HanhDong.BAT_DAU) {
+            xacNhan("Bắt đầu xử lý?", "Cư dân sẽ thấy sự cố đang được xử lý.",
+                    () -> repository.capNhatTrangThai(suCoId, SuCo.DANG_XU_LY, null), "Đã chuyển sang đang xử lý");
+        } else if (hanhDong == SuCo.HanhDong.PHAN_CONG) {
+            phanCong();
+        } else if (hanhDong == SuCo.HanhDong.HOAN_TAT) {
+            hoanTat();
+        }
+    }
+
+    private interface Viec {
+        void chay() throws Exception;
+    }
+
+    private void xacNhan(String tieuDe, String moTa, Viec viec, String thanhCong) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(tieuDe)
+                .setMessage(moTa)
+                .setNegativeButton(R.string.huy, null)
+                .setPositiveButton(R.string.xac_nhan, (d, w) -> thucHien(viec, thanhCong, null))
+                .show();
+    }
+
+    private void phanCong() {
+        DialogFieldBinding form = DialogFieldBinding.inflate(getLayoutInflater());
+        form.layoutO.setHint(R.string.id_ky_thuat);
+        form.edtO.setInputType(InputType.TYPE_CLASS_NUMBER);
+        if (suCo.nhanVienId != null) {
+            form.edtO.setText(String.valueOf(suCo.nhanVienId));
+        }
+        String kyThuat = getIntent().getStringExtra(EXTRA_KY_THUAT);
+        form.layoutO.setHelperText(kyThuat == null || kyThuat.isEmpty()
+                ? "ID hiện khi tạo tài khoản ở Thêm › Tài khoản kỹ thuật"
+                : "Đã phân công trước đây: " + kyThuat);
+        Ui.xoaLoiKhiSua(form.layoutO);
+        Ui.hopThoaiForm(this, getString(R.string.phan_cong), form.getRoot(), R.string.phan_cong, dialog -> {
+            String id = Ui.chu(form.layoutO);
+            form.layoutO.setError(KiemTra.idDuong(id));
+            if (!Ui.hopLe(form.layoutO)) {
+                return false;
+            }
+            int nhanVienId = Integer.parseInt(id);
+            thucHien(() -> repository.phanCong(suCoId, nhanVienId), "Đã phân công cho kỹ thuật #" + nhanVienId, dialog);
+            return false;
+        });
+    }
+
+    private void hoanTat() {
+        DialogFieldBinding form = DialogFieldBinding.inflate(getLayoutInflater());
+        form.layoutO.setHint(R.string.ghi_chu);
+        form.layoutO.setCounterEnabled(true);
+        form.layoutO.setCounterMaxLength(1000);
+        form.edtO.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        Ui.hopThoaiForm(this, "Báo hoàn tất sự cố?", form.getRoot(), R.string.hoan_tat, dialog -> {
+            String ghiChu = Ui.chu(form.layoutO);
+            form.layoutO.setError(ghiChu.length() > 1000 ? "Tối đa 1000 ký tự" : null);
+            if (!Ui.hopLe(form.layoutO)) {
+                return false;
+            }
+            thucHien(() -> repository.capNhatTrangThai(suCoId, SuCo.DA_HOAN_TAT, ghiChu.isEmpty() ? null : ghiChu),
+                    "Đã báo hoàn tất, chờ cư dân đánh giá", dialog);
+            return false;
+        });
+    }
+
+    /** Runs the action, then reloads; a form dialog stays open (with its input) if the backend refuses. */
+    private void thucHien(Viec viec, String thanhCong, AlertDialog dialog) {
+        dangTai(true);
+        if (dialog != null) {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+        }
+        Async.run(() -> {
+            viec.chay();
+            return true;
+        }, new Async.Callback<Boolean>() {
+            @Override
+            public void onSuccess(Boolean ok) {
+                if (dialog != null) {
+                    dialog.dismiss();
+                }
+                setResult(RESULT_OK);
+                Snackbar.make(binding.getRoot(), thanhCong, Snackbar.LENGTH_LONG).show();
+                tai();
+            }
+
+            @Override
+            public void onError(Exception error) {
+                dangTai(false);
+                if (Ui.hetPhien(IncidentDetailActivity.this, error)) {
+                    return;
+                }
+                if (dialog != null && dialog.isShowing()) {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                    ((com.google.android.material.textfield.TextInputLayout) dialog.findViewById(R.id.layoutO))
+                            .setError(ApiException.thongBao(error));
+                } else {
+                    Snackbar.make(binding.getRoot(), ApiException.thongBao(error), Snackbar.LENGTH_LONG).show();
+                    tai();
+                }
+            }
+        });
+    }
+
+    private void dangTai(boolean loading) {
+        binding.progress.setVisibility(loading ? View.VISIBLE : View.INVISIBLE);
+        binding.btnHanhDong.setEnabled(!loading);
+    }
+}

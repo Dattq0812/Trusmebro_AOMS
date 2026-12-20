@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material 3 palette generated around brand blue #1E5AA8. Night values live in values-night/colors.xml. -->
+<resources>
+    <color name="brand">#1E5AA8</color>
+    <color name="chart_debt">#D9534F</color>
+    <color name="launcher_bg">#1E5AA8</color>
+
+    <color name="m3_primary">#2B5EA7</color>
+    <color name="m3_on_primary">#FFFFFF</color>
+    <color name="m3_primary_container">#D6E3FF</color>
+    <color name="m3_on_primary_container">#001B3E</color>
+    <color name="m3_secondary">#555F71</color>
+    <color name="m3_secondary_container">#D9E3F8</color>
+    <color name="m3_on_secondary_container">#121C2B</color>
+    <color name="m3_background">#F9F9FF</color>
+    <color name="m3_on_surface">#191C20</color>
+    <color name="m3_on_surface_variant">#43474E</color>
+    <color name="m3_outline">#74777F</color>
+    <color name="m3_outline_variant">#C4C6D0</color>
+    <color name="m3_surface_container_low">#F3F3FA</color>
+    <color name="m3_surface_container">#EDEDF4</color>
+    <color name="m3_surface_container_high">#E7E8EE</color>
+    <color name="m3_error">#BA1A1A</color>
+
+    <!-- Home summary card sits on the tinted header: plain white so it reads as a raised sheet. -->
+    <color name="home_card">#FFFFFF</color>
+
+    <!-- Home grid: one colour per feature so icons are told apart at a glance (wallet-app style). -->
+    <color name="feature_blue">#1E5AA8</color>
+    <color name="feature_teal">#00796B</color>
+    <color name="feature_pink">#C2185B</color>
+    <color name="feature_orange">#E65100</color>
+    <color name="feature_red">#D32F2F</color>
+    <color name="feature_green">#2E7D32</color>
+    <color name="feature_purple">#7B1FA2</color>
+    <color name="feature_indigo">#303F9F</color>
+
+    <!-- Status pills on the invoice screen -->
+    <color name="status_ok_bg">#D7F5DD</color>
+    <color name="status_ok_fg">#0D5320</color>
+    <color name="status_bad_bg">#FFDAD6</color>
+    <color name="status_bad_fg">#93000A</color>
+    <color name="status_warn_bg">#FFE6B3</color>
+    <color name="status_warn_fg">#5C4300</color>
+    <color name="status_muted_bg">#ECEEF4</color>
+    <color name="status_muted_fg">#5A5F69</color>
+</resources>

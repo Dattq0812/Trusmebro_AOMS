@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Manager navigation (five is the bottom-bar maximum), all items equal. Other screens open from
+     the home grid. Technicians (KY_THUAT) get no navigation, only their incidents. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_trang_chu"
+        android:icon="@drawable/ic_home"
+        android:title="@string/tab_trang_chu" />
+    <item
+        android:id="@+id/nav_can_ho"
+        android:icon="@drawable/ic_apartment"
+        android:title="@string/tab_can_ho" />
+    <item
+        android:id="@+id/nav_hoa_don"
+        android:icon="@drawable/ic_receipt"
+        android:title="@string/tab_hoa_don_ngan" />
+    <item
+        android:id="@+id/nav_su_co"
+        android:icon="@drawable/ic_build"
+        android:title="@string/tab_su_co" />
+    <item
+        android:id="@+id/nav_toi"
+        android:icon="@drawable/ic_person"
+        android:title="@string/tab_toi" />
+</menu>
