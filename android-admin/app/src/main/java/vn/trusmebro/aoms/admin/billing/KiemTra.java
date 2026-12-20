@@ -1,0 +1,151 @@
+package vn.trusmebro.aoms.admin.billing;
+
+import java.math.BigDecimal;
+import java.util.regex.Pattern;
+
+/**
+ * Form validation mirrored from the backend validators so users see the error next to the field
+ * before sending. Each method returns the error message, or null when the value is valid.
+ * The backend still re-validates everything.
+ */
+public final class KiemTra {
+    /** khoan_phi.don_gia is NUMERIC(15, 2). */
+    private static final BigDecimal DON_GIA_TOI_DA = new BigDecimal("9999999999999.99");
+    private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+    private static final Pattern SDT = Pattern.compile("^[0-9+ ]{8,20}$");
+
+    private KiemTra() {
+    }
+
+    public static String batBuoc(String value, String tenTruong, int doDaiToiDa) {
+        if (value == null || value.trim().isEmpty()) {
+            return tenTruong + " không được để trống";
+        }
+        if (value.trim().length() > doDaiToiDa) {
+            return tenTruong + " tối đa " + doDaiToiDa + " ký tự";
+        }
+        return null;
+    }
+
+    /** Accepts "7000" or "7000.5"; rejects zero, negatives, more than 2 decimals and overflow. */
+    public static String donGia(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return "Nhập đơn giá";
+        }
+        BigDecimal so;
+        try {
+            so = new BigDecimal(value.trim());
+        } catch (NumberFormatException e) {
+            return "Đơn giá phải là số";
+        }
+        if (so.signum() <= 0) {
+            return "Đơn giá phải lớn hơn 0";
+        }
+        if (so.stripTrailingZeros().scale() > 2) {
+            return "Tối đa 2 chữ số thập phân";
+        }
+        if (so.compareTo(DON_GIA_TOI_DA) > 0) {
+            return "Đơn giá quá lớn";
+        }
+        return null;
+    }
+
+    public static String email(String value) {
+        if (value == null || !EMAIL.matcher(value.trim()).matches()) {
+            return "Email không hợp lệ";
+        }
+        return null;
+    }
+
+    /** Optional field: empty is fine. */
+    public static String sdt(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        return SDT.matcher(value.trim()).matches() ? null : "Số điện thoại 8–20 chữ số";
+    }
+
+    public static String matKhau(String value) {
+        return value == null || value.length() < 8 ? "Mật khẩu ít nhất 8 ký tự" : null;
+    }
+
+    public static String idDuong(String value) {
+        try {
+            return Integer.parseInt(value.trim()) > 0 ? null : "ID phải là số dương";
+        } catch (RuntimeException e) {
+            return "ID phải là số dương";
+        }
+    }
+
+    /**
+     * Backend base URL: http(s), a host, optional port, no query. Release builds only allow https
+     * (network_security_config), so {@code choPhepHttp} is BuildConfig.DEBUG.
+     */
+    public static String diaChiMayChu(String value, boolean choPhepHttp) {
+        if (value == null || value.trim().isEmpty()) {
+            return "Nhập địa chỉ máy chủ";
+        }
+        if (!value.trim().matches("^https?://.*")) {
+            return "Bắt đầu bằng http:// hoặc https://";
+        }
+        java.net.URI uri;
+        try {
+            uri = new java.net.URI(value.trim());
+        } catch (java.net.URISyntaxException e) {
+            return "Địa chỉ không hợp lệ";
+        }
+        String scheme = uri.getScheme();
+        if (uri.getHost() == null || uri.getHost().isEmpty()) {
+            return "Thiếu tên máy chủ, ví dụ http://10.0.2.2:3000";
+        }
+        if (uri.getQuery() != null || uri.getFragment() != null) {
+            return "Không kèm ? hoặc #";
+        }
+        return "http".equals(scheme) && !choPhepHttp ? "Bản phát hành chỉ dùng https://" : null;
+    }
+
+    /** can_ho.dien_tich is NUMERIC(10, 2) and must be positive. Accepts "65.5"; the UI uses a dot. */
+    public static String dienTich(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return "Nhập diện tích";
+        }
+        BigDecimal so;
+        try {
+            so = new BigDecimal(value.trim());
+        } catch (NumberFormatException e) {
+            return "Diện tích phải là số, ví dụ 65.5";
+        }
+        if (so.signum() <= 0) {
+            return "Diện tích phải lớn hơn 0";
+        }
+        if (so.stripTrailingZeros().scale() > 2) {
+            return "Tối đa 2 chữ số thập phân";
+        }
+        return so.compareTo(new BigDecimal("99999999.99")) > 0 ? "Diện tích quá lớn" : null;
+    }
+
+    /** Capacity: whole number from 1 to {@code toiDa} (a slot may not exceed its facility). */
+    public static String sucChua(String value, int toiDa) {
+        try {
+            int n = Integer.parseInt(value.trim());
+            if (n < 1) return "Sức chứa phải lớn hơn 0";
+            return n > toiDa ? "Tối đa " + toiDa + " người" : null;
+        } catch (RuntimeException e) {
+            return "Sức chứa phải là số nguyên";
+        }
+    }
+
+    /** Slot times in epoch millis; the backend rejects slots that start in the past or end before they start. */
+    public static String khungGio(long batDau, long ketThuc, long bayGio) {
+        if (batDau <= bayGio) return "Khung giờ phải bắt đầu trong tương lai";
+        return ketThuc <= batDau ? "Giờ kết thúc phải sau giờ bắt đầu" : null;
+    }
+
+    /** Dates are yyyy-MM-dd, so string order equals date order. End date is optional. */
+    public static String ngayKetThuc(String batDau, String ketThuc) {
+        if (ketThuc == null || ketThuc.isEmpty() || batDau == null) {
+            return null;
+        }
+        return ketThuc.compareTo(batDau) < 0 ? "Ngày kết thúc không được trước ngày bắt đầu" : null;
+    }
+}

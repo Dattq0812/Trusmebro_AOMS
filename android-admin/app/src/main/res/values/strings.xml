@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App name carries the group code (course anti-copy rule). -->
+    <string name="app_name">Trusmebro AOMS Admin</string>
+
+    <string name="dang_nhap_mo_ta">Đăng nhập bằng tài khoản ban quản lý hoặc tổ kỹ thuật</string>
+    <string name="email">Email</string>
+    <string name="mat_khau">Mật khẩu</string>
+    <string name="dang_nhap">Đăng nhập</string>
+    <string name="dang_xuat">Đăng xuất</string>
+    <string name="xin_chao">Xin chào, %1$s</string>
+
+    <string name="tab_can_ho">Căn hộ</string>
+    <string name="tab_hoa_don">Chốt hóa đơn</string>
+    <!-- Navigation label: must fit the 80dp navigation rail without truncation. -->
+    <string name="tab_hoa_don_ngan">Hóa đơn</string>
+    <string name="tab_bao_cao">Báo cáo</string>
+    <string name="tab_khoan_phi">Khoản phí</string>
+    <string name="tab_thu_phi">Thu phí</string>
+
+    <string name="luu">Lưu</string>
+    <string name="toa_nha">Tòa nhà</string>
+    <string name="ten_khoan_phi">Tên khoản phí</string>
+    <string name="cach_tinh">Cách tính</string>
+    <string name="don_gia">Đơn giá (đồng)</string>
+    <string name="them_khoan_phi">Thêm khoản phí</string>
+    <string name="sua_khoan_phi">Sửa khoản phí</string>
+    <string name="chua_co_khoan_phi">Chưa có khoản phí nào.\nBấm "Thêm khoản phí" để tạo.</string>
+
+    <string name="cho_duyet">Chờ duyệt</string>
+    <string name="cong_no_tab">Công nợ</string>
+    <string name="duyet">Duyệt</string>
+    <string name="tu_choi">Từ chối</string>
+    <string name="khong_co_thanh_toan">Không có thanh toán nào chờ duyệt</string>
+    <string name="khong_co_cong_no">Không căn hộ nào đang nợ</string>
+
+    <string name="chi_tiet_can_ho">Chi tiết căn hộ</string>
+    <string name="chua_co_cu_dan">Căn hộ chưa có cư dân</string>
+    <string name="them_cu_dan">Thêm cư dân</string>
+    <string name="huy_gan">Hủy gắn cư dân</string>
+    <string name="tai_khoan_moi">Tài khoản mới</string>
+    <string name="tai_khoan_co_san">Tài khoản có sẵn</string>
+    <string name="ho_ten">Họ tên</string>
+    <string name="sdt">Số điện thoại (không bắt buộc)</string>
+    <string name="mat_khau_tam">Mật khẩu tạm (ít nhất 8 ký tự)</string>
+    <string name="id_nguoi_dung">ID tài khoản cư dân</string>
+    <string name="vai_tro_cu_dan">Vai trò trong căn hộ</string>
+    <string name="ngay_bat_dau">Ngày bắt đầu</string>
+    <string name="ngay_ket_thuc">Ngày kết thúc (không bắt buộc)</string>
+    <string name="quay_lai">Quay lại</string>
+
+    <string name="chua_co_can_ho">Chưa có căn hộ nào</string>
+    <string name="thang">Tháng</string>
+    <string name="han_nop">Hạn nộp</string>
+    <string name="chot_hoa_don">Chốt hóa đơn</string>
+    <string name="huy">Hủy</string>
+    <string name="bieu_phi">Biểu phí</string>
+    <string name="danh_sach_can_ho">Danh sách căn hộ</string>
+    <string name="se_phat_hanh">Sẽ phát hành</string>
+    <string name="da_phat_hanh">Đã phát hành</string>
+    <string name="bo_qua">Bỏ qua</string>
+    <string name="tong_phat_hanh">Tổng tiền sẽ phát hành</string>
+    <string name="mo_ta_dong_hoa_don">Căn %1$s, %2$s, %3$s, %4$s</string>
+    <string name="doanh_thu_6_thang">Doanh thu 6 tháng (triệu đồng)</string>
+    <string name="cong_no">Tình trạng thu phí tháng này</string>
+    <string name="su_co_theo_trang_thai">Sự cố theo trạng thái</string>
+    <string name="ghi_chu_bao_cao">Doanh thu tính theo tháng của hóa đơn</string>
+
+    <string name="tab_su_co">Sự cố</string>
+    <string name="tab_trang_chu">Trang chủ</string>
+    <string name="tab_toi">Tôi</string>
+    <string name="tai_khoan">Tài khoản</string>
+    <string name="xin_chao_ngan">Xin chào,</string>
+    <string name="ban_quan_ly">Ban quản lý</string>
+    <string name="to_ky_thuat">Tổ kỹ thuật</string>
+    <string name="cho_duyet_thanh_toan">Chờ duyệt</string>
+    <string name="su_co_moi">Sự cố mới</string>
+    <string name="tong_cong_no">Công nợ</string>
+    <string name="bao_cao_tong_quan">Báo cáo doanh thu &amp; công nợ</string>
+    <string name="dich_vu_quan_ly">Dịch vụ quản lý</string>
+    <string name="viec_can_xu_ly">Việc cần xử lý</string>
+    <string name="khong_co_viec">Không có việc tồn đọng</string>
+    <string name="khong_co_viec_mo_ta">Mọi yêu cầu đã được xử lý</string>
+    <string name="mo_thong_bao">Thông báo</string>
+    <string name="phien_ban">Trusmebro AOMS Admin · Đề 13</string>
+    <string name="dang_xuat_mo_ta">Thoát tài khoản trên thiết bị này</string>
+    <string name="dang_xuat_hoi">Bạn sẽ cần đăng nhập lại để dùng app.</string>
+    <string name="su_co_duoc_giao">Sự cố được giao</string>
+    <string name="tat_ca">Tất cả</string>
+    <string name="khong_co_su_co">Không có sự cố nào</string>
+    <string name="chi_tiet_su_co">Chi tiết sự cố</string>
+    <string name="lich_su_xu_ly">Lịch sử xử lý</string>
+    <string name="tiep_nhan">Tiếp nhận</string>
+    <string name="phan_cong">Phân công kỹ thuật</string>
+    <string name="phan_cong_lai">Phân công lại</string>
+    <string name="bat_dau_xu_ly">Bắt đầu xử lý</string>
+    <string name="hoan_tat">Báo hoàn tất</string>
+    <string name="id_ky_thuat">ID tài khoản kỹ thuật</string>
+    <string name="ghi_chu">Ghi chú (không bắt buộc)</string>
+
+    <string name="tien_ich_dich_vu">Tiện ích &amp; dịch vụ</string>
+    <string name="tab_tien_ich">Tiện ích</string>
+    <string name="tab_thang_may">Thang máy</string>
+    <string name="tab_dich_vu">Dịch vụ</string>
+    <string name="tab_khach_tham">Khách thăm</string>
+    <string name="them_tien_ich">Thêm tiện ích</string>
+    <string name="them_khung_gio">Thêm khung giờ</string>
+    <string name="ten_tien_ich">Tên tiện ích</string>
+    <string name="mo_ta">Mô tả (không bắt buộc)</string>
+    <string name="suc_chua">Sức chứa (người)</string>
+    <string name="ngay">Ngày</string>
+    <string name="gio_bat_dau">Giờ bắt đầu</string>
+    <string name="gio_ket_thuc">Giờ kết thúc</string>
+    <string name="khong_co_du_lieu">Chưa có dữ liệu</string>
+
+    <string name="thong_bao">Thông báo</string>
+    <string name="gui_thong_bao">Gửi thông báo</string>
+    <string name="tieu_de">Tiêu đề</string>
+    <string name="noi_dung">Nội dung</string>
+    <string name="pham_vi">Gửi đến</string>
+    <string name="can_ho">Căn hộ</string>
+    <string name="gui">Gửi</string>
+    <string name="tai_khoan_ky_thuat">Tài khoản kỹ thuật</string>
+    <string name="tai_khoan_ky_thuat_mo_ta">Tạo tài khoản cho nhân viên tổ kỹ thuật</string>
+    <string name="tao">Tạo</string>
+    <string name="may_chu_backend">Địa chỉ máy chủ Backend</string>
+    <string name="may_chu">Máy chủ</string>
+    <string name="doi">Đổi</string>
+    <string name="may_chu_emulator">Emulator</string>
+    <string name="may_chu_render">Render</string>
+    <string name="may_chu_localhost">Localhost</string>
+    <string name="base_url">Base URL</string>
+    <string name="goi_y_emulator">Backend trên máy tính, app chạy trong Android Emulator</string>
+    <string name="goi_y_render">Backend đã deploy; lần gọi đầu có thể mất khoảng 1 phút</string>
+    <string name="goi_y_localhost">Điện thoại thật cắm USB, đã chạy: adb reverse tcp:3000 tcp:3000</string>
+    <string name="goi_y_tu_nhap">Ví dụ máy tính trong cùng Wi-Fi: http://192.168.1.5:3000</string>
+    <string name="doi_may_chu_dang_xuat">Tài khoản thuộc từng máy chủ, nên đổi máy chủ sẽ đăng xuất. Tiếp tục?</string>
+    <string name="sua_can_ho">Sửa căn hộ</string>
+    <string name="ma_can_ho">Mã căn hộ</string>
+    <string name="dien_tich">Diện tích</string>
+    <string name="dien_tich_goi_y">Chỉ áp dụng cho hóa đơn phát hành sau khi sửa</string>
+    <string name="tab_cu_dan">Cư dân</string>
+    <string name="chua_co_hoa_don">Căn hộ chưa có hóa đơn</string>
+    <string name="chi_tiet_hoa_don">Chi tiết hóa đơn</string>
+    <string name="cac_khoan_phi">Các khoản phí</string>
+    <string name="bien_lai">Biên lai</string>
+    <string name="chua_co_bien_lai">Chưa có biên lai: hóa đơn chưa được thanh toán và duyệt.</string>
+    <string name="dang_ky_dich_vu_bao_cao">Đăng ký thang máy, dịch vụ, khách thăm</string>
+    <string name="xac_nhan">Xác nhận</string>
+    <string name="doanh_thu_thang_nay">Doanh thu tháng này</string>
+    <string name="da_thu">Đã thu</string>
+    <string name="con_no">Còn nợ</string>
+    <string name="ty_le_thu">Tỉ lệ thu</string>
+</resources>

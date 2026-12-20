@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#7AA7F7</color>
+    <color name="chart_debt">#F28B82</color>
+
+    <color name="m3_primary">#A9C7FF</color>
+    <color name="m3_on_primary">#003063</color>
+    <color name="m3_primary_container">#14468A</color>
+    <color name="m3_on_primary_container">#D6E3FF</color>
+    <color name="m3_secondary">#BDC7DC</color>
+    <color name="m3_secondary_container">#3E4759</color>
+    <color name="m3_on_secondary_container">#D9E3F8</color>
+    <color name="m3_background">#111318</color>
+    <color name="m3_on_surface">#E2E2E9</color>
+    <color name="m3_on_surface_variant">#C4C6D0</color>
+    <color name="m3_outline">#8E9099</color>
+    <color name="m3_outline_variant">#43474E</color>
+    <color name="m3_surface_container_low">#191C20</color>
+    <color name="m3_surface_container">#1D2024</color>
+    <color name="m3_surface_container_high">#282A2F</color>
+    <color name="m3_error">#FFB4AB</color>
+
+    <color name="home_card">#22262C</color>
+
+    <color name="feature_blue">#8AB4F8</color>
+    <color name="feature_teal">#4DB6AC</color>
+    <color name="feature_pink">#F48FB1</color>
+    <color name="feature_orange">#FFB74D</color>
+    <color name="feature_red">#EF9A9A</color>
+    <color name="feature_green">#81C784</color>
+    <color name="feature_purple">#CE93D8</color>
+    <color name="feature_indigo">#9FA8DA</color>
+
+    <color name="status_ok_bg">#1E4D2B</color>
+    <color name="status_ok_fg">#B5F1C1</color>
+    <color name="status_bad_bg">#93000A</color>
+    <color name="status_bad_fg">#FFDAD6</color>
+    <color name="status_warn_bg">#5C4300</color>
+    <color name="status_warn_fg">#FFDF9E</color>
+    <color name="status_muted_bg">#2C3038</color>
+    <color name="status_muted_fg">#C4C6D0</color>
+</resources>
