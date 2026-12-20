@@ -66,7 +66,7 @@ public class ApartmentsFragment extends Fragment {
                 for (CanHo canHo : result) {
                     toaNha.add(canHo.toaNhaId);
                 }
-                binding.txtTongQuan.setText(result.size() + " căn hộ · " + toaNha.size() + " tòa nhà");
+                binding.txtTongQuan.setText(getString(R.string.tong_can_ho, result.size(), toaNha.size()));
                 hienTrangThai(result.isEmpty() ? getString(R.string.chua_co_can_ho) : null);
             }
 
@@ -78,7 +78,7 @@ public class ApartmentsFragment extends Fragment {
                 binding.swipe.setRefreshing(false);
                 // Keep any list already shown; only show the message when there is nothing to look at.
                 if (adapter.getItemCount() == 0) {
-                    hienTrangThai(ApiException.thongBao(error) + "\nKéo xuống để thử lại");
+                    hienTrangThai(getString(R.string.keo_thu_lai, ApiException.thongBao(error)));
                 }
             }
         });

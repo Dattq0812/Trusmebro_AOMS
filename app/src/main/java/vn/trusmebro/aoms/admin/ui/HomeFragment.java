@@ -158,7 +158,7 @@ public class HomeFragment extends Fragment {
                 binding.txtSuCo.setText("—");
                 binding.txtCongNo.setText("—");
                 binding.dsViec.removeAllViews();
-                binding.txtLoi.setText(ApiException.thongBao(error) + ". Kéo xuống để thử lại.");
+                binding.txtLoi.setText(getString(R.string.keo_thu_lai, ApiException.thongBao(error)));
                 binding.txtLoi.setVisibility(View.VISIBLE);
             }
         });
@@ -175,20 +175,20 @@ public class HomeFragment extends Fragment {
     private void hienViec(TongQuan tq) {
         binding.dsViec.removeAllViews();
         if (tq.choDuyet > 0) {
-            viec(R.drawable.ic_payments, tq.choDuyet + " thanh toán chờ duyệt",
-                    "Duyệt để hóa đơn chuyển sang đã thanh toán", v -> mo(HostActivity.THU_PHI));
+            viec(R.drawable.ic_payments, getString(R.string.viec_thanh_toan, tq.choDuyet),
+                    getString(R.string.viec_thanh_toan_mo_ta), v -> mo(HostActivity.THU_PHI));
         }
         if (tq.suCoMoi > 0) {
-            viec(R.drawable.ic_build, tq.suCoMoi + " sự cố mới", "Tiếp nhận và phân công tổ kỹ thuật",
+            viec(R.drawable.ic_build, getString(R.string.viec_su_co, tq.suCoMoi), getString(R.string.viec_su_co_mo_ta),
                     v -> tab(R.id.nav_su_co));
         }
         if (tq.thangMayCho + tq.dichVuCho > 0) {
-            viec(R.drawable.ic_calendar, (tq.thangMayCho + tq.dichVuCho) + " đăng ký chờ duyệt",
-                    tq.thangMayCho + " thang máy · " + tq.dichVuCho + " dịch vụ", v -> mo(HostActivity.DICH_VU));
+            viec(R.drawable.ic_calendar, getString(R.string.viec_dang_ky, tq.thangMayCho + tq.dichVuCho),
+                    getString(R.string.viec_dang_ky_mo_ta, tq.thangMayCho, tq.dichVuCho), v -> mo(HostActivity.DICH_VU));
         }
         if (tq.noTrenNguong > 0) {
-            viec(R.drawable.ic_receipt, tq.noTrenNguong + " căn nợ trên " + CongNo.NGUONG_THANG + " tháng",
-                    tq.canHoNo + " căn đang nợ, tổng " + Ui.tien(tq.tongNo), v -> mo(HostActivity.THU_PHI));
+            viec(R.drawable.ic_receipt, getString(R.string.viec_no, tq.noTrenNguong, CongNo.NGUONG_THANG),
+                    getString(R.string.viec_no_mo_ta, tq.canHoNo, Ui.tien(tq.tongNo)), v -> mo(HostActivity.THU_PHI));
         }
         if (binding.dsViec.getChildCount() == 0) {
             viec(R.drawable.ic_home, getString(R.string.khong_co_viec), getString(R.string.khong_co_viec_mo_ta), null);

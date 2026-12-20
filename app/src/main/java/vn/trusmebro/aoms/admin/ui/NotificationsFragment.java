@@ -37,14 +37,14 @@ public class NotificationsFragment extends Fragment {
     private final CardAdapter<ThongBao> adapter = new CardAdapter<>((b, tb) -> {
         b.txtTieuDe.setText(tb.tieuDe);
         b.txtChiTiet.setText(tb.noiDung);
-        b.txtPhu.setText(phamVi(tb) + " · " + tb.soNguoiNhan + " người nhận · " + Ui.thoiGianTuServer(tb.taoLuc));
+        b.txtPhu.setText(getString(R.string.thong_bao_phu, phamVi(tb), tb.soNguoiNhan, Ui.thoiGianTuServer(tb.taoLuc)));
     });
 
     private final ActivityResultLauncher<Intent> moForm = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == Activity.RESULT_OK && binding != null) {
                     int soNguoi = result.getData() == null ? 0 : result.getData().getIntExtra(NotificationFormActivity.KET_QUA, 0);
-                    Snackbar.make(binding.getRoot(), "Đã gửi đến " + soNguoi + " cư dân", Snackbar.LENGTH_LONG)
+                    Snackbar.make(binding.getRoot(), getString(R.string.da_gui_den, soNguoi), Snackbar.LENGTH_LONG)
                             .setAnchorView(binding.fab).show();
                     taiDuLieu();
                 }
@@ -57,13 +57,13 @@ public class NotificationsFragment extends Fragment {
     private String phamVi(ThongBao tb) {
         if (ThongBao.TOA_NHA.equals(tb.phamVi)) {
             String ten = tenToaNha.get(tb.toaNhaId);
-            return ten == null ? "Tòa nhà #" + tb.toaNhaId : ten;
+            return ten == null ? getString(R.string.toa_nha_so, tb.toaNhaId) : ten;
         }
         if (ThongBao.CAN_HO.equals(tb.phamVi)) {
             String ma = maCanHo.get(tb.canHoId);
-            return "Căn " + (ma == null ? "#" + tb.canHoId : ma);
+            return getString(R.string.can_x, ma == null ? "#" + tb.canHoId : ma);
         }
-        return "Toàn khu";
+        return getString(R.string.toan_khu);
     }
 
     @Override
@@ -105,8 +105,8 @@ public class NotificationsFragment extends Fragment {
                 }
                 binding.swipe.setRefreshing(false);
                 adapter.setData(rows);
-                binding.txtTomTat.setText(rows.size() + " thông báo đã gửi");
-                hienTrangThai(rows.isEmpty() ? "Chưa gửi thông báo nào" : null);
+                binding.txtTomTat.setText(getString(R.string.so_thong_bao, rows.size()));
+                hienTrangThai(rows.isEmpty() ? getString(R.string.chua_gui_thong_bao) : null);
             }
 
             @Override
@@ -116,7 +116,7 @@ public class NotificationsFragment extends Fragment {
                 }
                 binding.swipe.setRefreshing(false);
                 adapter.setData(Collections.emptyList());
-                hienTrangThai(ApiException.thongBao(error) + "\nKéo xuống để thử lại");
+                hienTrangThai(getString(R.string.keo_thu_lai, ApiException.thongBao(error)));
             }
         });
     }

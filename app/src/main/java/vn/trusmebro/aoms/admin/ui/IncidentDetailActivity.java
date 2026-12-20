@@ -78,7 +78,7 @@ public class IncidentDetailActivity extends AppCompatActivity {
                 dangTai(false);
                 if (!Ui.hetPhien(IncidentDetailActivity.this, error)) {
                     binding.noiDung.setVisibility(View.GONE);
-                    binding.txtTrangThai.setText(ApiException.thongBao(error) + "\nChạm để thử lại");
+                    binding.txtTrangThai.setText(getString(R.string.cham_thu_lai, ApiException.thongBao(error)));
                     binding.txtTrangThai.setVisibility(View.VISIBLE);
                 }
             }
@@ -90,18 +90,16 @@ public class IncidentDetailActivity extends AppCompatActivity {
         binding.txtTieuDe.setText(suCo.tieuDe);
         Ui.nhanSuCo(binding.txtNhan, suCo.trangThai);
         binding.txtMoTa.setText(suCo.moTa);
-        StringBuilder info = new StringBuilder()
-                .append("Căn hộ: ").append(suCo.maCanHo).append(" · ").append(suCo.tenToaNha)
-                .append("\nDanh mục: ").append(suCo.danhMuc == null ? "Không ghi" : suCo.danhMuc)
-                .append("\nNgười báo: ").append(suCo.nguoiTao)
-                .append("\nKỹ thuật: ").append(suCo.tenNhanVien == null ? "Chưa phân công"
-                        : suCo.tenNhanVien + " (#" + suCo.nhanVienId + ")")
-                .append("\nBáo lúc: ").append(Ui.thoiGianTuServer(suCo.taoLuc));
+        StringBuilder info = new StringBuilder(getString(R.string.su_co_thong_tin, suCo.maCanHo, suCo.tenToaNha,
+                suCo.danhMuc == null ? getString(R.string.khong_ghi) : suCo.danhMuc, suCo.nguoiTao,
+                suCo.tenNhanVien == null ? getString(R.string.chua_phan_cong)
+                        : getString(R.string.ky_thuat_ten, suCo.tenNhanVien, suCo.nhanVienId),
+                Ui.thoiGianTuServer(suCo.taoLuc)));
         if (suCo.hoanTatLuc != null) {
-            info.append("\nHoàn tất: ").append(Ui.thoiGianTuServer(suCo.hoanTatLuc));
+            info.append(getString(R.string.hoan_tat_luc, Ui.thoiGianTuServer(suCo.hoanTatLuc)));
         }
         if (suCo.danhGia != null) {
-            info.append("\nCư dân đánh giá: ").append(suCo.danhGia.diem).append("/5")
+            info.append(getString(R.string.danh_gia_x, suCo.danhGia.diem))
                     .append(suCo.danhGia.nhanXet == null ? "" : " – " + suCo.danhGia.nhanXet);
         }
         binding.txtThongTin.setText(info);
@@ -144,11 +142,11 @@ public class IncidentDetailActivity extends AppCompatActivity {
     private void batDauHanhDong() {
         SuCo.HanhDong hanhDong = SuCo.hanhDong(vaiTro, suCo.trangThai);
         if (hanhDong == SuCo.HanhDong.TIEP_NHAN) {
-            xacNhan("Tiếp nhận sự cố?", "Sự cố chuyển sang \"Đã tiếp nhận\", sau đó bạn phân công cho tổ kỹ thuật.",
-                    () -> repository.tiepNhan(suCoId), "Đã tiếp nhận sự cố");
+            xacNhan(R.string.tiep_nhan_hoi, R.string.tiep_nhan_mo_ta,
+                    () -> repository.tiepNhan(suCoId), getString(R.string.da_tiep_nhan_su_co));
         } else if (hanhDong == SuCo.HanhDong.BAT_DAU) {
-            xacNhan("Bắt đầu xử lý?", "Cư dân sẽ thấy sự cố đang được xử lý.",
-                    () -> repository.capNhatTrangThai(suCoId, SuCo.DANG_XU_LY, null), "Đã chuyển sang đang xử lý");
+            xacNhan(R.string.bat_dau_xu_ly_hoi, R.string.bat_dau_xu_ly_mo_ta,
+                    () -> repository.capNhatTrangThai(suCoId, SuCo.DANG_XU_LY, null), getString(R.string.da_chuyen_dang_xu_ly));
         } else if (hanhDong == SuCo.HanhDong.PHAN_CONG) {
             phanCong();
         } else if (hanhDong == SuCo.HanhDong.HOAN_TAT) {
@@ -160,7 +158,7 @@ public class IncidentDetailActivity extends AppCompatActivity {
         void chay() throws Exception;
     }
 
-    private void xacNhan(String tieuDe, String moTa, Viec viec, String thanhCong) {
+    private void xacNhan(int tieuDe, int moTa, Viec viec, String thanhCong) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(tieuDe)
                 .setMessage(moTa)
@@ -178,8 +176,8 @@ public class IncidentDetailActivity extends AppCompatActivity {
         }
         String kyThuat = getIntent().getStringExtra(EXTRA_KY_THUAT);
         form.layoutO.setHelperText(kyThuat == null || kyThuat.isEmpty()
-                ? "ID hiện khi tạo tài khoản ở Thêm › Tài khoản kỹ thuật"
-                : "Đã phân công trước đây: " + kyThuat);
+                ? getString(R.string.goi_y_id_ky_thuat)
+                : getString(R.string.da_phan_cong_truoc, kyThuat));
         Ui.xoaLoiKhiSua(form.layoutO);
         Ui.hopThoaiForm(this, getString(R.string.phan_cong), form.getRoot(), R.string.phan_cong, dialog -> {
             String id = Ui.chu(form.layoutO);
@@ -188,7 +186,7 @@ public class IncidentDetailActivity extends AppCompatActivity {
                 return false;
             }
             int nhanVienId = Integer.parseInt(id);
-            thucHien(() -> repository.phanCong(suCoId, nhanVienId), "Đã phân công cho kỹ thuật #" + nhanVienId, dialog);
+            thucHien(() -> repository.phanCong(suCoId, nhanVienId), getString(R.string.da_phan_cong_x, nhanVienId), dialog);
             return false;
         });
     }
@@ -200,14 +198,14 @@ public class IncidentDetailActivity extends AppCompatActivity {
         form.layoutO.setCounterMaxLength(1000);
         form.edtO.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        Ui.hopThoaiForm(this, "Báo hoàn tất sự cố?", form.getRoot(), R.string.hoan_tat, dialog -> {
+        Ui.hopThoaiForm(this, getString(R.string.hoan_tat_hoi), form.getRoot(), R.string.hoan_tat, dialog -> {
             String ghiChu = Ui.chu(form.layoutO);
-            form.layoutO.setError(ghiChu.length() > 1000 ? "Tối đa 1000 ký tự" : null);
+            form.layoutO.setError(ghiChu.length() > 1000 ? getString(R.string.toi_da_ky_tu, 1000) : null);
             if (!Ui.hopLe(form.layoutO)) {
                 return false;
             }
             thucHien(() -> repository.capNhatTrangThai(suCoId, SuCo.DA_HOAN_TAT, ghiChu.isEmpty() ? null : ghiChu),
-                    "Đã báo hoàn tất, chờ cư dân đánh giá", dialog);
+                    getString(R.string.da_bao_hoan_tat), dialog);
             return false;
         });
     }

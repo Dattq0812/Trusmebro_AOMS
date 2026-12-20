@@ -129,17 +129,15 @@ public class InvoiceFragment extends Fragment {
                         adapter.setData(canHo, khoanPhi, daPhatHanh);
                         dangTai(false);
                         capNhatTongKet();
-                        hienTrangThai(ApiException.thongBao(error) + "\nChạm để thử lại");
+                        hienTrangThai(getString(R.string.cham_thu_lai, ApiException.thongBao(error)));
                     }
                 });
     }
 
     private void xacNhan() {
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Chốt hóa đơn tháng " + thang + "?")
-                .setMessage("Phát hành " + soSePhatHanh() + " hóa đơn, tổng " + Ui.tien(tongSePhatHanh())
-                        + ", hạn nộp " + binding.edtHanNop.getText() + ".\n"
-                        + "Căn đã có hóa đơn tháng này hoặc tòa chưa có khoản phí sẽ được bỏ qua.")
+                .setTitle(getString(R.string.chot_hoa_don_hoi, Ui.thang(thang)))
+                .setMessage(getString(R.string.chot_hoa_don_mo_ta, soSePhatHanh(), Ui.tien(tongSePhatHanh()), binding.edtHanNop.getText()))
                 .setNegativeButton(R.string.huy, null)
                 .setPositiveButton(R.string.chot_hoa_don, (dialog, which) -> chotHoaDon())
                 .show();
@@ -156,8 +154,8 @@ public class InvoiceFragment extends Fragment {
                     return;
                 }
                 thongBao(soHoaDon > 0
-                        ? "Đã phát hành " + soHoaDon + " hóa đơn tháng " + thangChot
-                        : "Không có hóa đơn mới cho tháng " + thangChot);
+                        ? getString(R.string.da_phat_hanh_x, soHoaDon, Ui.thang(thangChot))
+                        : getString(R.string.khong_co_hoa_don_moi, Ui.thang(thangChot)));
                 taiDuLieu();
             }
 
@@ -212,9 +210,9 @@ public class InvoiceFragment extends Fragment {
         binding.statSePhatHanh.txtGiaTri.setText(String.valueOf(soMoi));
         binding.statSePhatHanh.txtPhu.setText(Ui.tien(tong));
         binding.statDaPhatHanh.txtGiaTri.setText(String.valueOf(soDaCo));
-        binding.statDaPhatHanh.txtPhu.setText("trong tháng");
+        binding.statDaPhatHanh.txtPhu.setText(getString(R.string.stat_trong_thang));
         binding.statBoQua.txtGiaTri.setText(String.valueOf(canHo.size() - soMoi - soDaCo));
-        binding.statBoQua.txtPhu.setText("thiếu phí");
+        binding.statBoQua.txtPhu.setText(getString(R.string.stat_thieu_phi));
         binding.txtTongKet.setText(Ui.tien(tong));
         binding.btnChot.setEnabled(binding.progress.getVisibility() != View.VISIBLE && soMoi > 0);
     }
@@ -223,15 +221,15 @@ public class InvoiceFragment extends Fragment {
         binding.chipsPhi.removeAllViews();
         if (khoanPhi.isEmpty()) {
             Chip chip = new Chip(requireContext());
-            chip.setText("Chưa có khoản phí nào. Cần tạo khoản phí cho tòa nhà trước khi chốt.");
+            chip.setText(R.string.chua_co_phi_chot);
             chip.setClickable(false);
             binding.chipsPhi.addView(chip);
             return;
         }
         for (KhoanPhi phi : khoanPhi) {
             Chip chip = new Chip(requireContext());
-            chip.setText(phi.tenToaNha + " · " + phi.ten + " " + Ui.tien(phi.donGia)
-                    + (KhoanPhi.THEO_M2.equals(phi.cachTinh) ? "/m²" : "/căn"));
+            chip.setText(getString(KhoanPhi.THEO_M2.equals(phi.cachTinh) ? R.string.phi_theo_m2 : R.string.phi_theo_can,
+                    phi.tenToaNha, phi.ten, Ui.tien(phi.donGia)));
             chip.setClickable(false);
             binding.chipsPhi.addView(chip);
         }

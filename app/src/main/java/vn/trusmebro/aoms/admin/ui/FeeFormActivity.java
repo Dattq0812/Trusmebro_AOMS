@@ -86,7 +86,7 @@ public class FeeFormActivity extends AppCompatActivity {
             // PATCH /khoan-phi cannot move a fee to another building.
             binding.edtToaNha.setText(getIntent().getStringExtra(EXTRA_TEN_TOA_NHA), false);
             binding.layoutToaNha.setEnabled(false);
-            binding.layoutToaNha.setHelperText("Không đổi được tòa nhà của khoản phí đã tạo");
+            binding.layoutToaNha.setHelperText(getString(R.string.khong_doi_toa_nha));
         } else {
             taiToaNha();
         }
@@ -97,7 +97,7 @@ public class FeeFormActivity extends AppCompatActivity {
         binding.edtCachTinh.setOnItemClickListener((p, v, pos, id) -> {
             binding.layoutCachTinh.setError(null);
             binding.layoutDonGia.setHelperText(KhoanPhi.CACH_TINH[pos].equals(KhoanPhi.THEO_M2)
-                    ? "Nhân với diện tích từng căn" : "Tính một lần cho mỗi căn");
+                    ? getString(R.string.goi_y_theo_m2) : getString(R.string.goi_y_theo_can));
         });
         binding.btnLuu.setOnClickListener(v -> luu());
     }
@@ -139,9 +139,9 @@ public class FeeFormActivity extends AppCompatActivity {
         String donGiaText = String.valueOf(binding.edtDonGia.getText()).trim();
         int cachTinhIndex = indexCachTinh(String.valueOf(binding.edtCachTinh.getText()));
 
-        binding.layoutToaNha.setError(khoanPhiId == 0 && toaNhaId == 0 ? "Chọn tòa nhà" : null);
-        binding.layoutTen.setError(KiemTra.batBuoc(ten, "Tên khoản phí", 100));
-        binding.layoutCachTinh.setError(cachTinhIndex < 0 ? "Chọn cách tính" : null);
+        binding.layoutToaNha.setError(khoanPhiId == 0 && toaNhaId == 0 ? getString(R.string.chon_toa_nha) : null);
+        binding.layoutTen.setError(KiemTra.batBuoc(ten, getString(R.string.ten_khoan_phi), 100));
+        binding.layoutCachTinh.setError(cachTinhIndex < 0 ? getString(R.string.chon_cach_tinh) : null);
         binding.layoutDonGia.setError(KiemTra.donGia(donGiaText));
         if (!Ui.hopLe(binding.layoutToaNha, binding.layoutTen, binding.layoutCachTinh, binding.layoutDonGia)) {
             return;
