@@ -6,6 +6,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.View;
 import android.widget.TextView;
@@ -26,7 +27,9 @@ import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -161,6 +164,24 @@ final class Ui {
             }
         }
         return true;
+    }
+
+    /** Joins the non-empty parts with " · " (data only, so no string resource needed). */
+    static String cham(String... phan) {
+        return noi(" · ", phan);
+    }
+
+    /** Joins the non-empty parts one per line. */
+    static String dong(String... phan) {
+        return noi("\n", phan);
+    }
+
+    private static String noi(String giua, String[] phan) {
+        List<String> co = new ArrayList<>();
+        for (String p : phan) {
+            if (p != null && !p.isEmpty()) co.add(p);
+        }
+        return TextUtils.join(giua, co);
     }
 
     static String chu(TextInputLayout layout) {

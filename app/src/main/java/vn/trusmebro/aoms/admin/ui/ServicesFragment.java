@@ -188,8 +188,7 @@ public class ServicesFragment extends Fragment {
             Ui.nhan(b.txtNhan, getString(R.string.tam_ngung), R.color.status_muted_bg, R.color.status_muted_fg);
         }
         b.txtNhan.setVisibility(View.VISIBLE);
-        b.txtChiTiet.setText(getString(R.string.toa_suc_chua, tenToaNha(ti.toaNhaId), ti.sucChua)
-                + (ti.moTa == null || ti.moTa.isEmpty() ? "" : "\n" + ti.moTa));
+        b.txtChiTiet.setText(Ui.dong(getString(R.string.toa_suc_chua, tenToaNha(ti.toaNhaId), ti.sucChua), ti.moTa));
         StringBuilder khung = new StringBuilder();
         for (TienIch.KhungGio kg : ti.khungGio) {
             if (khung.length() > 0) khung.append('\n');
@@ -209,8 +208,9 @@ public class ServicesFragment extends Fragment {
         String loai = LOAI[tab];
         if (ServiceRepository.KHACH_THAM.equals(loai)) {
             b.txtTieuDe.setText(dk.tenKhach);
-            b.txtChiTiet.setText(getString(R.string.khach_den_can, dk.maCanHo) + (dk.giayTo == null ? "" : getString(R.string.giay_to_x, dk.giayTo))
-                    + "\n" + getString(R.string.tu_den, Ui.thoiGianTuServer(dk.batDau), Ui.thoiGianTuServer(dk.ketThuc)));
+            b.txtChiTiet.setText(Ui.dong(
+                    Ui.cham(getString(R.string.khach_den_can, dk.maCanHo), dk.giayTo == null ? null : getString(R.string.giay_to_x, dk.giayTo)),
+                    getString(R.string.tu_den, Ui.thoiGianTuServer(dk.batDau), Ui.thoiGianTuServer(dk.ketThuc))));
         } else if (ServiceRepository.THANG_MAY.equals(loai)) {
             Ui.nhanDuyet(b.txtNhan, dk.trangThai);
             b.txtTieuDe.setText(getString(R.string.can_chuyen_do, dk.maCanHo));
@@ -218,10 +218,10 @@ public class ServicesFragment extends Fragment {
         } else {
             Ui.nhanDuyet(b.txtNhan, dk.trangThai);
             b.txtTieuDe.setText(dk.tenDichVu);
-            b.txtChiTiet.setText(getString(R.string.can_x, dk.maCanHo) + (dk.moTa == null || dk.moTa.isEmpty() ? "" : "\n" + dk.moTa));
+            b.txtChiTiet.setText(Ui.dong(getString(R.string.can_x, dk.maCanHo), dk.moTa));
         }
-        b.txtPhu.setText((dk.ghiChu == null || dk.ghiChu.isEmpty() ? "" : getString(R.string.ghi_chu_x, dk.ghiChu) + "\n")
-                + getString(R.string.gui_luc, Ui.thoiGianTuServer(dk.taoLuc)));
+        b.txtPhu.setText(Ui.dong(dk.ghiChu == null || dk.ghiChu.isEmpty() ? null : getString(R.string.ghi_chu_x, dk.ghiChu),
+                getString(R.string.gui_luc, Ui.thoiGianTuServer(dk.taoLuc))));
         if ("CHO_DUYET".equals(dk.trangThai)) {
             b.layoutNut.setVisibility(View.VISIBLE);
             b.btnPhu.setText(R.string.tu_choi);

@@ -317,7 +317,7 @@
     <string name="da_dat_het_cho">" · đã đặt %1$d/%2$d (hết chỗ)"</string>
     <string name="chua_co_khung_gio">Chưa có khung giờ sắp tới</string>
     <string name="khach_den_can">Đến căn %1$s</string>
-    <string name="giay_to_x">" · Giấy tờ: %1$s"</string>
+    <string name="giay_to_x">Giấy tờ: %1$s</string>
     <string name="can_chuyen_do">Căn %1$s · chuyển đồ</string>
     <string name="ngay_gio">Ngày %1$s, %2$s–%3$s</string>
     <string name="duyet_dang_ky_hoi">Duyệt đăng ký?</string>
