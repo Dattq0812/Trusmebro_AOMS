@@ -79,7 +79,7 @@ final class Ui {
             return false;
         }
         new Session(activity).clear();
-        Toast.makeText(activity, "Phiên đăng nhập đã hết hạn", Toast.LENGTH_LONG).show();
+        Toast.makeText(activity, R.string.het_phien, Toast.LENGTH_LONG).show();
         activity.startActivity(new Intent(activity, LoginActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         activity.finish();
@@ -112,11 +112,11 @@ final class Ui {
     static void nhanHoaDon(TextView pill, String trangThai) {
         pill.setVisibility(View.VISIBLE);
         if ("DA_THANH_TOAN".equals(trangThai)) {
-            nhan(pill, "Đã thanh toán", R.color.status_ok_bg, R.color.status_ok_fg);
+            nhan(pill, pill.getContext().getString(R.string.da_thanh_toan), R.color.status_ok_bg, R.color.status_ok_fg);
         } else if ("CHO_DUYET".equals(trangThai)) {
-            nhan(pill, "Chờ duyệt", R.color.status_warn_bg, R.color.status_warn_fg);
+            nhan(pill, pill.getContext().getString(R.string.cho_duyet), R.color.status_warn_bg, R.color.status_warn_fg);
         } else {
-            nhan(pill, "Chưa thanh toán", R.color.status_bad_bg, R.color.status_bad_fg);
+            nhan(pill, pill.getContext().getString(R.string.chua_thanh_toan), R.color.status_bad_bg, R.color.status_bad_fg);
         }
     }
 
@@ -124,11 +124,11 @@ final class Ui {
     static void nhanDuyet(TextView pill, String trangThai) {
         pill.setVisibility(View.VISIBLE);
         if ("CHO_DUYET".equals(trangThai)) {
-            nhan(pill, "Chờ duyệt", R.color.status_warn_bg, R.color.status_warn_fg);
+            nhan(pill, pill.getContext().getString(R.string.cho_duyet), R.color.status_warn_bg, R.color.status_warn_fg);
         } else if ("DA_DUYET".equals(trangThai)) {
-            nhan(pill, "Đã duyệt", R.color.status_ok_bg, R.color.status_ok_fg);
+            nhan(pill, pill.getContext().getString(R.string.da_duyet), R.color.status_ok_bg, R.color.status_ok_fg);
         } else {
-            nhan(pill, "Từ chối", R.color.status_bad_bg, R.color.status_bad_fg);
+            nhan(pill, pill.getContext().getString(R.string.tu_choi), R.color.status_bad_bg, R.color.status_bad_fg);
         }
     }
 
@@ -234,6 +234,11 @@ final class Ui {
         } catch (ParseException e) {
             return value;
         }
+    }
+
+    /** "2026-10" → "10/2026". */
+    static String thang(String yyyyMm) {
+        return yyyyMm == null || yyyyMm.length() < 7 ? "" : yyyyMm.substring(5, 7) + "/" + yyyyMm.substring(0, 4);
     }
 
     /** "08:00:00" → "08:00". */

@@ -38,7 +38,7 @@ public class FeesFragment extends Fragment {
     private final ActivityResultLauncher<Intent> moForm = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == Activity.RESULT_OK && binding != null) {
-                    Snackbar.make(binding.getRoot(), "Đã lưu khoản phí", Snackbar.LENGTH_SHORT)
+                    Snackbar.make(binding.getRoot(), R.string.da_luu_khoan_phi, Snackbar.LENGTH_SHORT)
                             .setAnchorView(binding.fabThem).show();
                     taiDanhSach();
                 }
@@ -80,7 +80,7 @@ public class FeesFragment extends Fragment {
                 }
                 binding.swipe.setRefreshing(false);
                 if (adapter.getItemCount() == 0) {
-                    hienTrangThai(ApiException.thongBao(error) + "\nKéo xuống để thử lại");
+                    hienTrangThai(getString(R.string.keo_thu_lai, ApiException.thongBao(error)));
                 } else {
                     Snackbar.make(binding.getRoot(), ApiException.thongBao(error), Snackbar.LENGTH_LONG).show();
                 }

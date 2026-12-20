@@ -26,7 +26,7 @@ import vn.trusmebro.aoms.admin.databinding.ActivityResidentFormBinding;
 public class ResidentFormActivity extends AppCompatActivity {
     private static final String EXTRA_CAN_HO_ID = "canHoId";
     private static final String[] VAI_TRO = {"CHU_SO_HUU", "NGUOI_THUE"};
-    private static final String[] NHAN_VAI_TRO = {"Chủ sở hữu", "Người thuê"};
+    private String[] nhanVaiTro;
 
     private ActivityResidentFormBinding binding;
     private ApartmentRepository repository;
@@ -53,7 +53,8 @@ public class ResidentFormActivity extends AppCompatActivity {
         ketThuc = savedInstanceState == null ? null : savedInstanceState.getString("ketThuc");
         binding.edtBatDau.setText(Ui.hienNgay(batDau));
 
-        binding.edtVaiTro.setSimpleItems(NHAN_VAI_TRO);
+        nhanVaiTro = getResources().getStringArray(R.array.vai_tro_cu_dan);
+        binding.edtVaiTro.setSimpleItems(nhanVaiTro);
         binding.toggleLoai.addOnButtonCheckedListener((group, id, checked) -> {
             if (checked) {
                 hienLoai(id == R.id.btnMoi);
@@ -115,18 +116,18 @@ public class ResidentFormActivity extends AppCompatActivity {
         String sdt = text(binding.edtSdt);
         String matKhau = String.valueOf(binding.edtMatKhau.getText());
         String idText = text(binding.edtIdNguoiDung);
-        int vaiTroIndex = java.util.Arrays.asList(NHAN_VAI_TRO).indexOf(text(binding.edtVaiTro));
+        int vaiTroIndex = java.util.Arrays.asList(nhanVaiTro).indexOf(text(binding.edtVaiTro));
 
         if (taiKhoanMoi) {
-            binding.layoutHoTen.setError(KiemTra.batBuoc(hoTen, "Họ tên", 100));
+            binding.layoutHoTen.setError(KiemTra.batBuoc(hoTen, getString(R.string.ho_ten), 100));
             binding.layoutEmail.setError(KiemTra.email(email));
             binding.layoutSdt.setError(KiemTra.sdt(sdt));
             binding.layoutMatKhau.setError(KiemTra.matKhau(matKhau));
         } else {
             binding.layoutIdNguoiDung.setError(KiemTra.idDuong(idText));
         }
-        binding.layoutVaiTro.setError(vaiTroIndex < 0 ? "Chọn vai trò" : null);
-        binding.layoutBatDau.setError(batDau == null ? "Chọn ngày bắt đầu" : null);
+        binding.layoutVaiTro.setError(vaiTroIndex < 0 ? getString(R.string.chon_vai_tro) : null);
+        binding.layoutBatDau.setError(batDau == null ? getString(R.string.chon_ngay_bat_dau) : null);
         binding.layoutKetThuc.setError(KiemTra.ngayKetThuc(batDau, ketThuc));
         boolean hopLe = taiKhoanMoi
                 ? Ui.hopLe(binding.layoutHoTen, binding.layoutEmail, binding.layoutSdt, binding.layoutMatKhau,
@@ -169,7 +170,7 @@ public class ResidentFormActivity extends AppCompatActivity {
                     // Account exists now; retrying "new account" would hit "email already used".
                     binding.toggleLoai.check(R.id.btnCoSan);
                     binding.edtIdNguoiDung.setText(String.valueOf(taoMoi[0]));
-                    message = "Đã tạo tài khoản (ID " + taoMoi[0] + ") nhưng chưa gắn được vào căn hộ: " + message;
+                    message = getString(R.string.tao_tk_chua_gan, taoMoi[0], message);
                 } else if (error instanceof ApiException && ((ApiException) error).status == 409 && taiKhoanMoi) {
                     binding.layoutEmail.setError(message);
                 }

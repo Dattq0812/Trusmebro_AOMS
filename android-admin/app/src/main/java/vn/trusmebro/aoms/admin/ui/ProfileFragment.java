@@ -80,7 +80,7 @@ public class ProfileFragment extends Fragment {
             String email = Ui.chu(form.layoutEmail);
             String sdt = Ui.chu(form.layoutSdt);
             String matKhau = String.valueOf(form.layoutMatKhau.getEditText().getText());
-            form.layoutHoTen.setError(KiemTra.batBuoc(hoTen, "Họ tên", 100));
+            form.layoutHoTen.setError(KiemTra.batBuoc(hoTen, getString(R.string.ho_ten), 100));
             form.layoutEmail.setError(KiemTra.email(email));
             form.layoutSdt.setError(KiemTra.sdt(sdt));
             form.layoutMatKhau.setError(KiemTra.matKhau(matKhau));
@@ -99,9 +99,8 @@ public class ProfileFragment extends Fragment {
                                 return;
                             }
                             new MaterialAlertDialogBuilder(requireContext())
-                                    .setTitle("Đã tạo tài khoản kỹ thuật")
-                                    .setMessage(hoTen + " có ID #" + id + ".\nDùng ID này khi phân công sự cố. "
-                                            + "Gửi email và mật khẩu tạm cho nhân viên để đăng nhập app này.")
+                                    .setTitle(R.string.da_tao_tk_ky_thuat)
+                                    .setMessage(getString(R.string.da_tao_tk_ky_thuat_mo_ta, hoTen, id))
                                     .setPositiveButton(android.R.string.ok, null)
                                     .show();
                         }
@@ -114,7 +113,7 @@ public class ProfileFragment extends Fragment {
                             }
                             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
                             if (error instanceof ApiException && ((ApiException) error).status == 409) {
-                                form.layoutEmail.setError("Email đã được dùng");
+                                form.layoutEmail.setError(getString(R.string.email_da_dung));
                             } else {
                                 form.txtLoi.setText(ApiException.thongBao(error));
                                 form.txtLoi.setVisibility(View.VISIBLE);

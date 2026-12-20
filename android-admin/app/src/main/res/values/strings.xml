@@ -125,6 +125,7 @@
     <string name="tao">Tạo</string>
     <string name="may_chu_backend">Địa chỉ máy chủ Backend</string>
     <string name="may_chu">Máy chủ</string>
+    <string name="may_chu_x">Máy chủ: %1$s</string>
     <string name="doi">Đổi</string>
     <string name="may_chu_emulator">Emulator</string>
     <string name="may_chu_render">Render</string>
@@ -151,4 +152,179 @@
     <string name="da_thu">Đã thu</string>
     <string name="con_no">Còn nợ</string>
     <string name="ty_le_thu">Tỉ lệ thu</string>
+
+    <!-- Text built in Java: kept here (Lab A6) so wording changes in one place. -->
+    <string name="het_phien">Phiên đăng nhập đã hết hạn</string>
+    <string name="nhap_email_mat_khau">Vui lòng nhập email và mật khẩu</string>
+    <string name="keo_thu_lai">%1$s\nKéo xuống để thử lại</string>
+    <string name="cham_thu_lai">%1$s\nChạm để thử lại</string>
+    <string name="da_thanh_toan">Đã thanh toán</string>
+    <string name="chua_thanh_toan">Chưa thanh toán</string>
+    <string name="da_duyet">Đã duyệt</string>
+    <string name="da_tu_choi">Đã từ chối</string>
+    <string name="chu_so_huu">Chủ sở hữu</string>
+    <string name="nguoi_thue">Người thuê</string>
+    <string name="toan_khu">Toàn khu</string>
+    <string name="mot_toa_nha">Một tòa nhà</string>
+    <string name="mot_can_ho">Một căn hộ</string>
+    <string-array name="vai_tro_cu_dan">
+        <item>@string/chu_so_huu</item>
+        <item>@string/nguoi_thue</item>
+    </string-array>
+    <string-array name="pham_vi_thong_bao">
+        <item>@string/toan_khu</item>
+        <item>@string/mot_toa_nha</item>
+        <item>@string/mot_can_ho</item>
+    </string-array>
+    <!-- Same order as BaoCao.LOAI_DICH_VU. -->
+    <string-array name="loai_dang_ky">
+        <item>@string/tab_thang_may</item>
+        <item>@string/tab_dich_vu</item>
+        <item>@string/tab_khach_tham</item>
+    </string-array>
+
+    <string name="chon_toa_nha">Chọn tòa nhà</string>
+    <string name="chon_can_ho">Chọn căn hộ</string>
+    <string name="chon_cach_tinh">Chọn cách tính</string>
+    <string name="chon_vai_tro">Chọn vai trò</string>
+    <string name="chon_ngay_bat_dau">Chọn ngày bắt đầu</string>
+    <string name="chon_ngay">Chọn ngày</string>
+    <string name="chon_gio">Chọn giờ</string>
+    <string name="toi_da_ky_tu">Tối đa %1$d ký tự</string>
+    <string name="email_da_dung">Email đã được dùng</string>
+
+    <string name="can_x">Căn %1$s</string>
+    <string name="thang_x">Tháng %1$s</string>
+    <string name="han_nop_x">Hạn nộp %1$s</string>
+    <string name="tu_ngay">Từ %1$s</string>
+    <string name="tu_ngay_den">Từ %1$s đến hết %2$s</string>
+    <string name="tu_den">Từ %1$s đến %2$s</string>
+    <string name="ghi_chu_x">Ghi chú: %1$s</string>
+    <string name="gui_luc">Gửi lúc %1$s</string>
+    <string name="toa_so">Tòa #%1$d</string>
+    <string name="toa_nha_so">Tòa nhà #%1$d</string>
+    <string name="tab_dem">%1$s (%2$d)</string>
+    <string name="dien_tich_m2">%1$s m²</string>
+    <string name="toa_dien_tich">%1$s · %2$s m²</string>
+
+    <string name="tong_can_ho">%1$d căn hộ · %2$d tòa nhà</string>
+    <string name="da_them_cu_dan">Đã thêm cư dân vào căn hộ</string>
+    <string name="da_cap_nhat_can_ho">Đã cập nhật căn hộ</string>
+    <string name="huy_gan_hoi">%1$s sẽ không còn là cư dân của căn hộ này từ hôm nay. Lịch sử cư trú vẫn được giữ lại.</string>
+    <string name="da_huy_gan">Đã hủy gắn %1$s</string>
+    <string name="tao_tk_chua_gan">Đã tạo tài khoản (ID %1$d) nhưng chưa gắn được vào căn hộ: %2$s</string>
+
+    <string name="khong_doi_toa_nha">Không đổi được tòa nhà của khoản phí đã tạo</string>
+    <string name="goi_y_theo_m2">Nhân với diện tích từng căn</string>
+    <string name="goi_y_theo_can">Tính một lần cho mỗi căn</string>
+    <string name="da_luu_khoan_phi">Đã lưu khoản phí</string>
+
+    <string name="hoa_don_tieu_de">Căn %1$s · tháng %2$s</string>
+    <string name="hoa_don_so">Hóa đơn #%1$d</string>
+    <string name="toa_han_nop">%1$s · Hạn nộp %2$s</string>
+    <string name="so_nhan_don_gia">%1$s × %2$s</string>
+    <string name="bien_lai_noi_dung">Số biên lai: %1$s\nSố tiền: %2$s\nPhát hành lúc: %3$s</string>
+    <string name="chot_hoa_don_hoi">Chốt hóa đơn tháng %1$s?</string>
+    <string name="chot_hoa_don_mo_ta">Phát hành %1$d hóa đơn, tổng %2$s, hạn nộp %3$s.\nCăn đã có hóa đơn tháng này hoặc tòa chưa có khoản phí sẽ được bỏ qua.</string>
+    <string name="da_phat_hanh_x">Đã phát hành %1$d hóa đơn tháng %2$s</string>
+    <string name="khong_co_hoa_don_moi">Không có hóa đơn mới cho tháng %1$s</string>
+    <string name="stat_trong_thang">trong tháng</string>
+    <string name="stat_thieu_phi">thiếu phí</string>
+    <string name="chua_co_phi_chot">Chưa có khoản phí nào. Cần tạo khoản phí cho tòa nhà trước khi chốt.</string>
+    <string name="phi_theo_m2">%1$s · %2$s %3$s/m²</string>
+    <string name="phi_theo_can">%1$s · %2$s %3$s/căn</string>
+    <string name="toa_chua_co_phi">%1$s chưa có khoản phí</string>
+
+    <string name="chia_se">Chia sẻ</string>
+    <string name="chia_se_hoa_don_qua">Chia sẻ hóa đơn qua</string>
+    <string name="chia_se_dong">• %1$s: %2$s × %3$s = %4$s</string>
+    <string name="chia_se_hoa_don">Hóa đơn căn %1$s · tháng %2$s\n%3$s · Hạn nộp %4$s\nTrạng thái: %5$s\n\n%6$sTổng cộng: %7$s</string>
+
+    <string name="so_giao_dich_cho">%1$d giao dịch chờ duyệt</string>
+    <string name="tom_tat_cong_no">%1$d căn đang nợ · %2$d căn nợ trên %3$d tháng · Tổng %4$s</string>
+    <string name="duyet_thanh_toan_hoi">Duyệt thanh toán?</string>
+    <string name="tu_choi_thanh_toan_hoi">Từ chối thanh toán?</string>
+    <string name="xac_nhan_thanh_toan">%1$s\nSố tiền %2$s, mã giao dịch %3$s.\n%4$s</string>
+    <string name="duyet_thanh_toan_mo_ta">Hóa đơn sẽ chuyển sang đã thanh toán và hệ thống phát hành biên lai.</string>
+    <string name="tu_choi_thanh_toan_mo_ta">Hóa đơn trở lại trạng thái chưa thanh toán.</string>
+    <string name="da_duyet_thanh_toan">Đã duyệt, biên lai đã được phát hành</string>
+    <string name="da_tu_choi_giao_dich">Đã từ chối giao dịch</string>
+    <string name="thanh_toan_chi_tiet">%1$s · Mã GD %2$s\nGửi ngày %3$s</string>
+    <string name="thang_chua_dong">%1$d tháng chưa đóng: %2$s</string>
+    <string name="no_tren_nguong">Nợ trên %1$d tháng</string>
+    <string name="qua_han">Quá hạn</string>
+    <string name="trong_han">Trong hạn</string>
+
+    <string name="viec_thanh_toan">%1$d thanh toán chờ duyệt</string>
+    <string name="viec_thanh_toan_mo_ta">Duyệt để hóa đơn chuyển sang đã thanh toán</string>
+    <string name="viec_su_co">%1$d sự cố mới</string>
+    <string name="viec_su_co_mo_ta">Tiếp nhận và phân công tổ kỹ thuật</string>
+    <string name="viec_dang_ky">%1$d đăng ký chờ duyệt</string>
+    <string name="viec_dang_ky_mo_ta">%1$d thang máy · %2$d dịch vụ</string>
+    <string name="viec_no">%1$d căn nợ trên %2$d tháng</string>
+    <string name="viec_no_mo_ta">%1$d căn đang nợ, tổng %2$s</string>
+
+    <string name="so_su_co">%1$d sự cố</string>
+    <string name="so_su_co_duoc_giao">%1$d sự cố được giao cho bạn</string>
+    <string name="bao_luc_ky_thuat">Báo lúc %1$s · %2$s</string>
+    <string name="chua_phan_cong">Chưa phân công</string>
+    <string name="ky_thuat_x">Kỹ thuật: %1$s</string>
+    <string name="ky_thuat_ten">%1$s (#%2$d)</string>
+    <string name="khong_ghi">Không ghi</string>
+    <string name="su_co_thong_tin">Căn hộ: %1$s · %2$s\nDanh mục: %3$s\nNgười báo: %4$s\nKỹ thuật: %5$s\nBáo lúc: %6$s</string>
+    <string name="hoan_tat_luc">"\nHoàn tất: %1$s"</string>
+    <string name="danh_gia_x">"\nCư dân đánh giá: %1$d/5"</string>
+    <string name="tiep_nhan_hoi">Tiếp nhận sự cố?</string>
+    <string name="tiep_nhan_mo_ta">Sự cố chuyển sang \"Đã tiếp nhận\", sau đó bạn phân công cho tổ kỹ thuật.</string>
+    <string name="da_tiep_nhan_su_co">Đã tiếp nhận sự cố</string>
+    <string name="bat_dau_xu_ly_hoi">Bắt đầu xử lý?</string>
+    <string name="bat_dau_xu_ly_mo_ta">Cư dân sẽ thấy sự cố đang được xử lý.</string>
+    <string name="da_chuyen_dang_xu_ly">Đã chuyển sang đang xử lý</string>
+    <string name="goi_y_id_ky_thuat">ID hiện khi tạo tài khoản ở Tôi › Tài khoản kỹ thuật</string>
+    <string name="da_phan_cong_truoc">Đã phân công trước đây: %1$s</string>
+    <string name="da_phan_cong_x">Đã phân công cho kỹ thuật #%1$d</string>
+    <string name="hoan_tat_hoi">Báo hoàn tất sự cố?</string>
+    <string name="da_bao_hoan_tat">Đã báo hoàn tất, chờ cư dân đánh giá</string>
+    <string name="da_tao_tk_ky_thuat">Đã tạo tài khoản kỹ thuật</string>
+    <string name="da_tao_tk_ky_thuat_mo_ta">%1$s có ID #%2$d.\nDùng ID này khi phân công sự cố. Gửi email và mật khẩu tạm cho nhân viên để đăng nhập app này.</string>
+
+    <string name="toan_bo_cu_dan">toàn bộ cư dân</string>
+    <string name="cu_dan_x">cư dân %1$s</string>
+    <string name="gui_thong_bao_hoi">Gửi thông báo?</string>
+    <string name="gui_thong_bao_mo_ta">\"%1$s\" sẽ được gửi đến %2$s. Thông báo đã gửi không thu hồi được.</string>
+    <string name="thong_bao_phu">%1$s · %2$d người nhận · %3$s</string>
+    <string name="da_gui_den">Đã gửi đến %1$d cư dân</string>
+    <string name="so_thong_bao">%1$d thông báo đã gửi</string>
+    <string name="chua_gui_thong_bao">Chưa gửi thông báo nào</string>
+
+    <string name="hoa_don_thang_x">Hóa đơn tháng %1$s</string>
+    <string name="stat_tren_tong">trên tổng phải thu</string>
+    <string name="stat_thang_nay">tháng này</string>
+    <string name="stat_chua_thanh_toan">chưa thanh toán</string>
+    <string name="phan_tram_da_thu">%1$d%%\nđã thu</string>
+    <string name="mo_ta_bieu_do_thu">Đã thu %1$s, còn nợ %2$s</string>
+    <string name="chua_co_hoa_don_thang">Chưa có hóa đơn tháng này</string>
+    <string name="dang_cho_duyet_dv">Đang chờ duyệt: %1$d thang máy · %2$d dịch vụ</string>
+
+    <string name="so_tien_ich">%1$d tiện ích</string>
+    <string name="chua_co_tien_ich">Chưa có tiện ích.\nBấm \"Thêm tiện ích\" để tạo.</string>
+    <string name="so_dang_ky">%1$d đăng ký</string>
+    <string name="so_dang_ky_cho">%1$d đăng ký · %2$d chờ duyệt</string>
+    <string name="dang_mo">Đang mở</string>
+    <string name="tam_ngung">Tạm ngưng</string>
+    <string name="toa_suc_chua">%1$s · Sức chứa %2$d người</string>
+    <string name="da_dat">" · đã đặt %1$d/%2$d"</string>
+    <string name="da_dat_het_cho">" · đã đặt %1$d/%2$d (hết chỗ)"</string>
+    <string name="chua_co_khung_gio">Chưa có khung giờ sắp tới</string>
+    <string name="khach_den_can">Đến căn %1$s</string>
+    <string name="giay_to_x">" · Giấy tờ: %1$s"</string>
+    <string name="can_chuyen_do">Căn %1$s · chuyển đồ</string>
+    <string name="ngay_gio">Ngày %1$s, %2$s–%3$s</string>
+    <string name="duyet_dang_ky_hoi">Duyệt đăng ký?</string>
+    <string name="tu_choi_dang_ky_hoi">Từ chối đăng ký?</string>
+    <string name="quyet_dinh_mo_ta">%1$s\nCư dân sẽ thấy kết quả trong app của họ.</string>
+    <string name="chua_tai_toa_nha">Chưa tải được danh sách tòa nhà, kéo xuống để thử lại</string>
+    <string name="da_them_x">Đã thêm %1$s</string>
+    <string name="toi_da_suc_chua">Tối đa %1$d (sức chứa tiện ích)</string>
+    <string name="da_them_khung_gio">Đã thêm khung giờ cho %1$s</string>
 </resources>

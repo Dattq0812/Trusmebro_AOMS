@@ -23,7 +23,7 @@ Backend vẫn kiểm tra quyền ở mọi API; app chỉ ẩn những gì vai t
 | Tôi: thông tin người đăng nhập, tạo tài khoản kỹ thuật, đăng xuất có xác nhận | `POST /api/nguoi-dung` |
 | Căn hộ: danh sách, bấm vào xem chi tiết | `GET /api/can-ho` |
 | Chi tiết căn hộ – tab Cư dân: thêm cư dân (tài khoản mới hoặc ID có sẵn), hủy gắn có xác nhận; nút sửa mã căn, diện tích, tòa nhà | `GET/PATCH /api/can-ho/:id`, `POST /api/nguoi-dung`, `POST/DELETE /api/can-ho/:id/cu-dan` |
-| Chi tiết căn hộ – tab Hóa đơn: các hóa đơn của căn; bấm vào xem từng khoản phí và biên lai (khi đã thanh toán) | `GET /api/hoa-don`, `GET /api/hoa-don/:id`, `GET /api/hoa-don/:id/bien-lai` |
+| Chi tiết căn hộ – tab Hóa đơn: các hóa đơn của căn; bấm vào xem từng khoản phí và biên lai (khi đã thanh toán); nút **Chia sẻ** gửi tóm tắt hóa đơn qua Zalo, Gmail… (`ACTION_SEND`) | `GET /api/hoa-don`, `GET /api/hoa-don/:id`, `GET /api/hoa-don/:id/bien-lai` |
 | Chốt hóa đơn: chọn tháng, hạn nộp, xem trước tiền từng căn, phát hành | `GET /api/hoa-don?thang=`, `POST /api/hoa-don/phat-hanh` |
 | Thu phí – Chờ duyệt / Công nợ (đánh dấu căn nợ trên 2 tháng, quá hạn) | `GET /api/thanh-toan`, `PATCH .../duyet`, `.../tu-choi`, `GET /api/cong-no` |
 | Sự cố: lọc theo trạng thái; chi tiết có lịch sử xử lý. Quản lý tiếp nhận → phân công (lại); kỹ thuật bắt đầu → hoàn tất kèm ghi chú | `GET /api/su-co`, `GET /api/su-co/:id`, `PATCH .../tiep-nhan`, `.../phan-cong`, `.../trang-thai` |
@@ -59,6 +59,24 @@ timeout 90 giây cho Render gói Free, log HTTP mức BASIC chỉ ở bản debu
 - Bố cục kiểu ví điện tử: trang chủ có phần đầu màu, thẻ tổng quan nổi, lưới chức năng nhiều màu (4 cột trên điện thoại, 8 cột trên tablet).
 - Thanh điều hướng luôn ở dưới (cả điện thoại lẫn tablet), 5 mục bằng nhau. Các màn còn lại mở từ lưới trang chủ.
 - Danh sách tự chia cột theo bề ngang (khoảng 360dp một cột).
+- Chuyển màn có hiệu ứng trượt: màn mới trượt từ phải vào, bấm Back trượt ra (khai báo một lần trong theme, `res/anim/`).
+- Mọi chữ hiển thị nằm trong `res/values/strings.xml`, Java chỉ gọi `getString(R.string..., đối số)`. Riêng thông báo lỗi
+  kiểm tra hợp lệ (`billing/KiemTra`) và nhãn trạng thái (`model/SuCo`) giữ trong Java vì đó là lớp Java thuần,
+  chạy unit test không cần Android.
+
+## Áp dụng từ bài lab
+
+| Lab | Nội dung trong lab | Dùng trong app |
+|---|---|---|
+| A5 | Intent tường minh, `putExtra` / `getIntent` | Mở chi tiết căn hộ, hóa đơn, sự cố kèm ID |
+| A5 | Nhận kết quả trả về, phân biệt `RESULT_OK` / `RESULT_CANCELED` | `ActivityResultLauncher`: sửa căn hộ, thêm cư dân, gửi thông báo xong thì tải lại danh sách |
+| A5 | Xoay máy không mất dữ liệu | `onSaveInstanceState` ở các form và bộ lọc |
+| A5 NC3 | Hiệu ứng trượt khi chuyển màn | Áp cho toàn app qua `android:windowAnimationStyle` |
+| A5 NC4 | `ACTION_SEND` text/plain | Chia sẻ hóa đơn (chiều gửi đi, qua `Intent.createChooser`) |
+| A6 | Chữ nằm trong `strings.xml`, mẫu `%1$s` / `%1$d`, `string-array` | Toàn bộ màn hình; danh sách vai trò cư dân, phạm vi thông báo là `string-array` |
+| A6 | `setError` ngay trên ô, `requestFocus` ô sai đầu tiên | `Ui.hopLe` cho mọi form |
+| A6 | `exported="false"`, `adjustResize`, `EdgeToEdge` | Mọi màn nội bộ; form có bàn phím |
+| A6 | `TextUtils.join` thay `String.join` (minSdk 24) | Danh sách tháng nợ ở tab Công nợ |
 
 ## Chạy
 

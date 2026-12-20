@@ -1,6 +1,7 @@
 package vn.trusmebro.aoms.admin.ui;
 
 import android.annotation.SuppressLint;
+import android.content.Context;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -105,7 +106,7 @@ public class PaymentsFragment extends Fragment {
                         @Override
                         void hien(ChoDuyet result) {
                             paymentAdapter.setData(result.thanhToan, result.hoaDon);
-                            binding.txtTomTat.setText(result.thanhToan.size() + " giao dịch chờ duyệt");
+                            binding.txtTomTat.setText(getString(R.string.so_giao_dich_cho, result.thanhToan.size()));
                             hienTrangThai(result.thanhToan.isEmpty() ? getString(R.string.khong_co_thanh_toan) : null);
                         }
                     });
@@ -121,8 +122,7 @@ public class PaymentsFragment extends Fragment {
                         tong = tong.add(row.tong);
                         trenNguong += row.noTrenNguong() ? 1 : 0;
                     }
-                    binding.txtTomTat.setText(rows.size() + " căn đang nợ · " + trenNguong
-                            + " căn nợ trên " + CongNo.NGUONG_THANG + " tháng · Tổng " + Ui.tien(tong));
+                    binding.txtTomTat.setText(getString(R.string.tom_tat_cong_no, rows.size(), trenNguong, CongNo.NGUONG_THANG, Ui.tien(tong)));
                     hienTrangThai(rows.isEmpty() ? getString(R.string.khong_co_cong_no) : null);
                 }
             });
@@ -155,16 +155,15 @@ public class PaymentsFragment extends Fragment {
             }
             binding.swipe.setRefreshing(false);
             binding.txtTomTat.setText("");
-            hienTrangThai(ApiException.thongBao(error) + "\nKéo xuống để thử lại");
+            hienTrangThai(getString(R.string.keo_thu_lai, ApiException.thongBao(error)));
         }
     }
 
     private void xacNhan(ThanhToan tt, String moTa, boolean duyet) {
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(duyet ? "Duyệt thanh toán?" : "Từ chối thanh toán?")
-                .setMessage(moTa + "\nSố tiền " + Ui.tien(tt.soTien) + ", mã giao dịch " + tt.maGiaoDich + ".\n"
-                        + (duyet ? "Hóa đơn sẽ chuyển sang đã thanh toán và hệ thống phát hành biên lai."
-                        : "Hóa đơn trở lại trạng thái chưa thanh toán."))
+                .setTitle(duyet ? R.string.duyet_thanh_toan_hoi : R.string.tu_choi_thanh_toan_hoi)
+                .setMessage(getString(R.string.xac_nhan_thanh_toan, moTa, Ui.tien(tt.soTien), tt.maGiaoDich,
+                        getString(duyet ? R.string.duyet_thanh_toan_mo_ta : R.string.tu_choi_thanh_toan_mo_ta)))
                 .setNegativeButton(R.string.huy, null)
                 .setPositiveButton(duyet ? R.string.duyet : R.string.tu_choi, (d, w) -> xuLy(tt, duyet))
                 .show();
@@ -185,7 +184,7 @@ public class PaymentsFragment extends Fragment {
                 if (binding == null) {
                     return;
                 }
-                Snackbar.make(binding.getRoot(), duyet ? "Đã duyệt, biên lai đã được phát hành" : "Đã từ chối giao dịch",
+                Snackbar.make(binding.getRoot(), duyet ? R.string.da_duyet_thanh_toan : R.string.da_tu_choi_giao_dich,
                         Snackbar.LENGTH_LONG).show();
                 taiDuLieu();
             }
@@ -234,11 +233,10 @@ public class PaymentsFragment extends Fragment {
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             ThanhToan tt = items.get(position);
             HoaDon hd = hoaDon.get(tt.hoaDonId);
-            String moTa = hd == null ? "Hóa đơn #" + tt.hoaDonId : hd.maCanHo + " · tháng " + hd.thang;
+            String moTa = hd == null ? getString(R.string.hoa_don_so, tt.hoaDonId) : getString(R.string.hoa_don_tieu_de, hd.maCanHo, Ui.thang(hd.thang));
             holder.b.txtTieuDe.setText(moTa);
-            holder.b.txtChiTiet.setText(tt.phuongThuc + " · Mã GD " + tt.maGiaoDich
-                    + "\nGửi ngày " + Ui.ngayTuServer(tt.taoLuc)
-                    + (tt.ghiChu == null || tt.ghiChu.isEmpty() ? "" : "\nGhi chú: " + tt.ghiChu));
+            holder.b.txtChiTiet.setText(getString(R.string.thanh_toan_chi_tiet, tt.phuongThuc, tt.maGiaoDich, Ui.ngayTuServer(tt.taoLuc))
+                    + (tt.ghiChu == null || tt.ghiChu.isEmpty() ? "" : "\n" + getString(R.string.ghi_chu_x, tt.ghiChu)));
             holder.b.txtSoTien.setText(Ui.tien(tt.soTien));
             holder.b.btnDuyet.setOnClickListener(v -> xacNhan(tt, moTa, true));
             holder.b.btnTuChoi.setOnClickListener(v -> xacNhan(tt, moTa, false));
@@ -277,16 +275,17 @@ public class PaymentsFragment extends Fragment {
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             CongNo.CanHoNo row = items.get(position);
+            Context c = holder.itemView.getContext();
             holder.b.txtCanHo.setText(row.maCanHo + " · " + row.tenToaNha);
             // TextUtils.join: String.join needs API 26, minSdk is 24.
-            holder.b.txtThang.setText(row.thang.size() + " tháng chưa đóng: " + TextUtils.join(", ", row.thang));
+            holder.b.txtThang.setText(c.getString(R.string.thang_chua_dong, row.thang.size(), TextUtils.join(", ", row.thang)));
             holder.b.txtTong.setText(Ui.tien(row.tong));
             if (row.noTrenNguong()) {
-                Ui.nhan(holder.b.txtNhan, "Nợ trên " + CongNo.NGUONG_THANG + " tháng", R.color.status_bad_bg, R.color.status_bad_fg);
+                Ui.nhan(holder.b.txtNhan, c.getString(R.string.no_tren_nguong, CongNo.NGUONG_THANG), R.color.status_bad_bg, R.color.status_bad_fg);
             } else if (row.quaHan) {
-                Ui.nhan(holder.b.txtNhan, "Quá hạn", R.color.status_warn_bg, R.color.status_warn_fg);
+                Ui.nhan(holder.b.txtNhan, c.getString(R.string.qua_han), R.color.status_warn_bg, R.color.status_warn_fg);
             } else {
-                Ui.nhan(holder.b.txtNhan, "Trong hạn", R.color.status_muted_bg, R.color.status_muted_fg);
+                Ui.nhan(holder.b.txtNhan, c.getString(R.string.trong_han), R.color.status_muted_bg, R.color.status_muted_fg);
             }
         }
 
