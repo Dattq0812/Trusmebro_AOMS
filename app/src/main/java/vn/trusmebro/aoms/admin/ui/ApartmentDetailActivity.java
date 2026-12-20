@@ -313,7 +313,7 @@ public class ApartmentDetailActivity extends AppCompatActivity {
             Ui.nhan(holder.b.txtVaiTro, getString(chuSoHuu ? R.string.chu_so_huu : R.string.nguoi_thue),
                     chuSoHuu ? R.color.status_ok_bg : R.color.status_muted_bg,
                     chuSoHuu ? R.color.status_ok_fg : R.color.status_muted_fg);
-            holder.b.txtLienHe.setText(cuDan.email + (cuDan.sdt == null ? "" : " · " + cuDan.sdt));
+            holder.b.txtLienHe.setText(Ui.cham(cuDan.email, cuDan.sdt));
             holder.b.txtThoiHan.setText(cuDan.ketThuc == null ? getString(R.string.tu_ngay, Ui.ngayTuServer(cuDan.batDau))
                     : getString(R.string.tu_ngay_den, Ui.ngayTuServer(cuDan.batDau), Ui.ngayTuServer(cuDan.ketThuc)));
             // Backend keeps a resident active through their end date, and DELETE only ends open-ended
