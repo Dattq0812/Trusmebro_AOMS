@@ -113,6 +113,18 @@ Bản debug cho phép `http`; bản release chỉ cho `https` (form chọn máy 
 - `KhungGioIsoTest`: giờ khung tiện ích gửi kèm múi giờ thiết bị.
 - `ChuCaiDauTest`: chữ cái avatar lấy từ tên gọi (từ cuối).
 
+Test giao diện (Espresso) chạy trên emulator đang mở, không cần backend:
+
+```bash
+./gradlew connectedDebugAndroidTest
+```
+
+- `LoginActivityTest`: màn đăng nhập báo lỗi khi bỏ trống email/mật khẩu; hộp chọn máy chủ lưu Render khi bấm Lưu,
+  báo lỗi và không lưu khi địa chỉ sai, giữ nguyên máy chủ khi bấm Hủy.
+- Test xóa phiên đăng nhập và máy chủ đã lưu của app trên máy chạy test.
+- Tắt hiệu ứng chuyển cảnh trong Developer options trước khi chạy. Đã chạy qua trên emulator Android 11 (API 30);
+  emulator bản preview API 37 không trao focus cho app nên Espresso không chạy được.
+
 ## Cấu trúc
 
 ```text
