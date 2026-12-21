@@ -236,8 +236,14 @@ public class InvoiceFragment extends Fragment {
         binding.statDaPhatHanh.txtPhu.setText(getString(R.string.stat_trong_thang));
         binding.statBoQua.txtGiaTri.setText(String.valueOf(canHo.size() - soMoi - soDaCo));
         binding.statBoQua.txtPhu.setText(getString(R.string.stat_thieu_phi));
-        binding.txtTongKet.setText(Ui.tien(tong));
-        binding.btnChot.setEnabled(binding.progress.getVisibility() != View.VISIBLE && soMoi > 0);
+        boolean coTheGui = binding.progress.getVisibility() != View.VISIBLE && soMoi > 0;
+        binding.btnChot.setEnabled(coTheGui);
+        // Nothing left to bill this month: hide the floating button instead of showing a greyed-out one.
+        if (soMoi > 0) {
+            binding.btnChot.show();
+        } else {
+            binding.btnChot.hide();
+        }
     }
 
     private void hienKhoanPhi() {
