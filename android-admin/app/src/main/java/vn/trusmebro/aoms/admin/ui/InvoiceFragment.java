@@ -37,7 +37,7 @@ import vn.trusmebro.aoms.admin.databinding.FragmentInvoiceBinding;
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.KhoanPhi;
 
-/** Close the month: pick month + due date, preview every apartment's invoice, then issue them on the backend. */
+/** Monthly fee collection: pick month + due date, preview what each apartment owes, then create the invoices on the backend. */
 public class InvoiceFragment extends Fragment {
     private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
 
@@ -82,20 +82,36 @@ public class InvoiceFragment extends Fragment {
         binding.statDaPhatHanh.txtNhan.setText(R.string.da_phat_hanh);
         binding.statBoQua.txtNhan.setText(R.string.bo_qua);
 
-        String[] months = thangGanDay(3);
-        binding.edtThang.setSimpleItems(months);
-        binding.edtThang.setText(months[0], false);
-        binding.edtThang.setOnItemClickListener((parent, v, position, id) -> {
-            chonThang(months[position]);
-            taiDuLieu();
+        String[] months = thangGanDay(6);
+        chonThang(state == null ? months[0] : state.getString("thang", months[0]));
+        for (String month : months) {
+            Chip chip = (Chip) getLayoutInflater().inflate(R.layout.chip_loc, binding.chipThang, false);
+            chip.setId(View.generateViewId());
+            chip.setTag(month);
+            chip.setText(Ui.thang(month));
+            chip.setChecked(month.equals(thang));
+            binding.chipThang.addView(chip);
+        }
+        binding.chipThang.setOnCheckedStateChangeListener((group, ids) -> {
+            if (!ids.isEmpty()) {
+                chonThang((String) group.findViewById(ids.get(0)).getTag());
+                taiDuLieu();
+            }
         });
-        chonThang(months[0]);
 
         binding.edtHanNop.setOnClickListener(v -> chonHanNop());
         binding.layoutHanNop.setEndIconOnClickListener(v -> chonHanNop());
         binding.btnChot.setOnClickListener(v -> xacNhan());
         binding.txtTrangThai.setOnClickListener(v -> taiDuLieu());
         taiDuLieu();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (thang != null) {
+            outState.putString("thang", thang);
+        }
     }
 
     private void taiDuLieu() {

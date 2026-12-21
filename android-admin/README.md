@@ -24,7 +24,7 @@ Backend vẫn kiểm tra quyền ở mọi API; app chỉ ẩn những gì vai t
 | Căn hộ: danh sách kèm chủ hộ và người thuê đang ở; ô tìm theo mã căn, tòa nhà, tên / email / SĐT cư dân (không cần gõ dấu); chip lọc theo tòa nhà; bấm vào xem chi tiết | `GET /api/can-ho` (trả kèm `cuDan` đang ở) |
 | Chi tiết căn hộ – tab Cư dân: thêm cư dân (tài khoản mới hoặc ID có sẵn), hủy gắn có xác nhận; nút sửa mã căn, diện tích, tòa nhà | `GET/PATCH /api/can-ho/:id`, `POST /api/nguoi-dung`, `POST/DELETE /api/can-ho/:id/cu-dan` |
 | Chi tiết căn hộ – tab Hóa đơn: các hóa đơn của căn; bấm vào xem từng khoản phí và biên lai (khi đã thanh toán); nút **Chia sẻ** gửi tóm tắt hóa đơn qua Zalo, Gmail… (`ACTION_SEND`) | `GET /api/hoa-don`, `GET /api/hoa-don/:id`, `GET /api/hoa-don/:id/bien-lai` |
-| Chốt hóa đơn: chọn tháng, hạn nộp, xem trước tiền từng căn, phát hành | `GET /api/hoa-don?thang=`, `POST /api/hoa-don/phat-hanh` |
+| Thu phí tháng: chọn tháng bằng chip (6 tháng gần nhất), hạn nộp, xem trước tiền từng căn, gửi yêu cầu thu phí (tạo hóa đơn cho các căn cần thu) | `GET /api/hoa-don?thang=`, `POST /api/hoa-don/phat-hanh` |
 | Thu phí – Chờ duyệt / Công nợ (đánh dấu căn nợ trên 2 tháng, quá hạn; nút **Nhắc nợ** gửi thông báo tới cư dân của căn) | `GET /api/thanh-toan`, `PATCH .../duyet`, `.../tu-choi`, `GET /api/cong-no`, `POST /api/thong-bao` (phạm vi `CAN_HO`) |
 | Sự cố: lọc theo trạng thái; chi tiết có lịch sử xử lý. Quản lý tiếp nhận → phân công (lại); kỹ thuật bắt đầu → hoàn tất kèm ghi chú | `GET /api/su-co`, `GET /api/su-co/:id`, `PATCH .../tiep-nhan`, `.../phan-cong`, `.../trang-thai` |
 | Khoản phí: danh sách, thêm/sửa có kiểm tra hợp lệ | `GET/POST /api/khoan-phi`, `PATCH /api/khoan-phi/:id` |
@@ -47,7 +47,7 @@ timeout 90 giây cho Render gói Free, log HTTP mức BASIC chỉ ở bản debu
 | 3 | ≥ 2 danh sách RecyclerView | Có (căn hộ, cư dân, khoản phí, hóa đơn, thanh toán, công nợ, sự cố, tiện ích, đăng ký, thông báo) |
 | 4 | Fragment / nhiều Activity | Có |
 | 5 | Form kiểm tra hợp lệ, báo lỗi đúng chỗ | Có (khoản phí, cư dân, thông báo, tiện ích, khung giờ, tài khoản kỹ thuật; logic trong `billing/KiemTra`) |
-| 6 | Xác nhận trước khi xóa / thao tác không hoàn tác, Snackbar phản hồi | Có (hủy gắn cư dân, duyệt/từ chối, chốt hóa đơn, tiếp nhận/hoàn tất sự cố, gửi thông báo) |
+| 6 | Xác nhận trước khi xóa / thao tác không hoàn tác, Snackbar phản hồi | Có (hủy gắn cư dân, duyệt/từ chối, gửi yêu cầu thu phí, tiếp nhận/hoàn tất sự cố, gửi thông báo) |
 | 7 | Màn báo cáo có biểu đồ | Có (MPAndroidChart, dữ liệu thật từ `/api/bao-cao/*`) |
 | 8 | Đang tải / thành công / lỗi mạng | Có |
 | 9 | Xoay màn hình không mất dữ liệu form | Có ở các form dạng màn hình (khoản phí, cư dân, thông báo); hộp thoại nhỏ (tiện ích, khung giờ) thì không giữ |
