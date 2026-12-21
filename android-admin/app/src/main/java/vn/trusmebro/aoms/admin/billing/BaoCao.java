@@ -1,13 +1,18 @@
 package vn.trusmebro.aoms.admin.billing;
 
 import java.math.BigDecimal;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 
 import vn.trusmebro.aoms.admin.model.BaoCaoDong;
+import vn.trusmebro.aoms.admin.model.SuCo;
 import vn.trusmebro.aoms.admin.model.TienIch;
 
 /** Folds the backend's month × building report rows into what the charts show. */
@@ -81,6 +86,43 @@ public final class BaoCao {
             result.put(result.containsKey(ti.ten) ? ti.ten + " #" + ti.id : ti.ten, luot.get(ti));
         }
         return result;
+    }
+
+    /** Average handling time of finished incidents; {@code soSuCo == 0} when none has finished yet. */
+    public static final class ThoiGianXuLy {
+        public final int soSuCo;
+        public final long trungBinhPhut;
+
+        ThoiGianXuLy(int soSuCo, long trungBinhPhut) {
+            this.soSuCo = soSuCo;
+            this.trungBinhPhut = trungBinhPhut;
+        }
+    }
+
+    /**
+     * Mean of (hoanTatLuc − taoLuc) over incidents that have a hoanTatLuc (DA_HOAN_TAT, or DA_DONG after it).
+     * Timestamps are the backend's ISO UTC strings; unparsable or negative spans are skipped.
+     */
+    public static ThoiGianXuLy thoiGianXuLyTrungBinh(List<SuCo> suCo) {
+        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+        iso.setTimeZone(TimeZone.getTimeZone("UTC"));
+        long tongMs = 0;
+        int dem = 0;
+        for (SuCo sc : suCo) {
+            if (sc.taoLuc == null || sc.hoanTatLuc == null || sc.taoLuc.length() < 19 || sc.hoanTatLuc.length() < 19) {
+                continue;
+            }
+            try {
+                long ms = iso.parse(sc.hoanTatLuc.substring(0, 19)).getTime() - iso.parse(sc.taoLuc.substring(0, 19)).getTime();
+                if (ms >= 0) {
+                    tongMs += ms;
+                    dem++;
+                }
+            } catch (ParseException ignored) {
+                // a malformed timestamp only drops that incident from the average
+            }
+        }
+        return new ThoiGianXuLy(dem, dem == 0 ? 0 : Math.round(tongMs / (double) dem / 60_000));
     }
 
     /** Incident count per status over all months and buildings, in workflow order. */

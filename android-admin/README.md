@@ -30,7 +30,7 @@ Backend vẫn kiểm tra quyền ở mọi API; app chỉ ẩn những gì vai t
 | Khoản phí: danh sách, thêm/sửa có kiểm tra hợp lệ | `GET/POST /api/khoan-phi`, `PATCH /api/khoan-phi/:id` |
 | Tiện ích & dịch vụ: tiện ích + khung giờ (số đã đặt / sức chứa), thêm tiện ích, thêm khung giờ; duyệt đăng ký thang máy và dịch vụ; xem khách thăm | `GET/POST /api/tien-ich`, `POST /api/tien-ich/:id/khung-gio`, `GET /api/thang-may/dang-ky`, `/api/dang-ky-dich-vu`, `/api/khach-tham`, `PATCH .../duyet`, `.../tu-choi` |
 | Thông báo: đã gửi (số người nhận), gửi đến toàn khu / một tòa / một căn có xác nhận | `GET/POST /api/thong-bao` |
-| Báo cáo: doanh thu 6 tháng, tỉ lệ thu tháng này, sự cố theo trạng thái, đăng ký thang máy / dịch vụ / khách thăm, tiện ích được đặt nhiều nhất (top 5, theo các khung giờ sắp tới) | `GET /api/bao-cao/doanh-thu`, `/cong-no?thang=`, `/su-co`, `/dich-vu`, `GET /api/tien-ich` |
+| Báo cáo: doanh thu 6 tháng, tỉ lệ thu tháng này, sự cố theo trạng thái, đăng ký thang máy / dịch vụ / khách thăm, tiện ích được đặt nhiều nhất (top 5, theo các khung giờ sắp tới), thời gian xử lý sự cố trung bình | `GET /api/bao-cao/doanh-thu`, `/cong-no?thang=`, `/su-co`, `/dich-vu`, `GET /api/tien-ich`, `GET /api/su-co` |
 
 Sức chứa khung giờ được backend kiểm tra trong transaction khi cư dân đặt chỗ (app cư dân); app này tạo khung giờ
 (không vượt sức chứa tiện ích, phải ở tương lai, gửi kèm múi giờ thiết bị) và theo dõi số chỗ đã đặt.
@@ -108,7 +108,7 @@ Bản debug cho phép `http`; bản release chỉ cho `https` (form chọn máy 
 - `TinhPhiTest`: cách tính tiền khớp backend.
 - `KiemTraTest`: địa chỉ máy chủ, đơn giá, diện tích, email, số điện thoại, mật khẩu, ngày kết thúc, sức chứa, khung giờ.
 - `CongNoTest`: gộp công nợ theo căn hộ, ngưỡng nợ trên 2 tháng.
-- `BaoCaoTest`: gộp doanh thu / công nợ theo tháng qua năm mới, đếm sự cố theo trạng thái, đăng ký theo loại, xếp tiện ích theo số chỗ đã đặt.
+- `BaoCaoTest`: gộp doanh thu / công nợ theo tháng qua năm mới, đếm sự cố theo trạng thái, đăng ký theo loại, xếp tiện ích theo số chỗ đã đặt, thời gian xử lý sự cố trung bình (bỏ sự cố chưa xong).
 - `SuCoTest`: nút nào hiện cho vai trò nào ở trạng thái nào (khớp `incidents.js`).
 - `KhungGioIsoTest`: giờ khung tiện ích gửi kèm múi giờ thiết bị.
 - `ChuCaiDauTest`: chữ cái avatar lấy từ tên gọi (từ cuối).

@@ -93,6 +93,27 @@ public class BaoCaoTest {
     }
 
     @Test
+    public void thoiGianXuLyTrungBinhChiTinhSuCoDaHoanTat() {
+        List<SuCo> list = Arrays.asList(
+                suCo("2026-12-01T08:00:00.000Z", "2026-12-01T10:00:00.000Z"),  // 2 h
+                suCo("2026-12-31T22:00:00.000Z", "2027-01-01T02:00:00.000Z"),  // 4 h, across the new year
+                suCo("2026-12-02T08:00:00.000Z", null),                        // not finished
+                suCo("2026-12-03T08:00:00.000Z", "sai-dinh-dang"));             // malformed
+        BaoCao.ThoiGianXuLy result = BaoCao.thoiGianXuLyTrungBinh(list);
+
+        assertEquals(2, result.soSuCo);
+        assertEquals(180, result.trungBinhPhut);
+        assertEquals(0, BaoCao.thoiGianXuLyTrungBinh(new ArrayList<>()).soSuCo);
+    }
+
+    private static SuCo suCo(String taoLuc, String hoanTatLuc) {
+        SuCo sc = new SuCo();
+        sc.taoLuc = taoLuc;
+        sc.hoanTatLuc = hoanTatLuc;
+        return sc;
+    }
+
+    @Test
     public void suCoGomTheoTrangThaiTheoThuTuQuyTrinh() {
         BaoCaoDong a = new BaoCaoDong();
         a.trangThai = SuCo.MOI;
