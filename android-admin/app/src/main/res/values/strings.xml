@@ -11,7 +11,7 @@
     <string name="xin_chao">Xin chào, %1$s</string>
 
     <string name="tab_can_ho">Căn hộ</string>
-    <string name="tab_hoa_don">Thu phí tháng</string>
+    <string name="tab_hoa_don">Hóa đơn</string>
     <!-- Navigation label: must fit the 80dp navigation rail without truncation. -->
     <string name="tab_hoa_don_ngan">Hóa đơn</string>
     <string name="tab_bao_cao">Báo cáo</string>
@@ -50,7 +50,7 @@
     <string name="quay_lai">Quay lại</string>
 
     <string name="chua_co_can_ho">Chưa có căn hộ nào</string>
-    <string name="thang">Tháng thu phí</string>
+    <string name="thang">Tháng</string>
     <string name="han_nop">Hạn nộp</string>
     <string name="chot_hoa_don">Gửi yêu cầu thu phí</string>
     <string name="huy">Hủy</string>
