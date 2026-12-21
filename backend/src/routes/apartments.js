@@ -68,7 +68,21 @@ router.get('/', async (req, res, next) => {
         } else if (req.nguoiDung.vaiTro !== 'QUAN_LY') {
             return res.status(403).json({ thanhCong: false, loi: 'Không có quyền thực hiện' });
         }
-        const result = await truyVan(`${apartmentSelect} ${where} ORDER BY c.id`, params);
+        // Current residents come along so the admin list can show who lives where and filter by name.
+        const result = await truyVan(`
+            SELECT a.*, COALESCE((
+                SELECT json_agg(json_build_object(
+                    'id', nd.id, 'hoTen', nd.ho_ten, 'email', nd.email, 'sdt', nd.sdt,
+                    'vaiTroCuDan', cd.vai_tro_cu_dan
+                ) ORDER BY cd.vai_tro_cu_dan, nd.ho_ten)
+                FROM cu_dan cd
+                JOIN nguoi_dung nd ON nd.id = cd.nguoi_dung_id
+                WHERE cd.can_ho_id = a.id
+                  AND cd.bat_dau <= CURRENT_DATE
+                  AND (cd.ket_thuc IS NULL OR cd.ket_thuc >= CURRENT_DATE)
+            ), '[]'::json) AS cu_dan
+            FROM (${apartmentSelect} ${where}) a
+            ORDER BY a.id`, params);
         const apartments = result.rows.map((row) => mapCanHo(row));
         res.json({ thanhCong: true, duLieu: apartments });
     } catch (error) {

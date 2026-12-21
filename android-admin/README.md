@@ -21,7 +21,7 @@ Backend vẫn kiểm tra quyền ở mọi API; app chỉ ẩn những gì vai t
 | Đăng nhập (tự đăng xuất khi token hết hạn / 401) | `POST /api/auth/dang-nhap` |
 | Trang chủ: lời chào, thẻ tổng quan (thanh toán chờ duyệt, sự cố mới, tổng công nợ), lưới 8 chức năng, danh sách việc cần xử lý | `GET /api/thanh-toan?trangThai=CHO_DUYET`, `/api/su-co?trangThai=MOI`, `/api/cong-no`, `/api/thang-may/dang-ky`, `/api/dang-ky-dich-vu` |
 | Tôi: thông tin người đăng nhập, tạo tài khoản kỹ thuật, đăng xuất có xác nhận | `POST /api/nguoi-dung` |
-| Căn hộ: danh sách, bấm vào xem chi tiết | `GET /api/can-ho` |
+| Căn hộ: danh sách kèm chủ hộ và người thuê đang ở; ô tìm theo mã căn, tòa nhà, tên / email / SĐT cư dân (không cần gõ dấu); chip lọc theo tòa nhà; bấm vào xem chi tiết | `GET /api/can-ho` (trả kèm `cuDan` đang ở) |
 | Chi tiết căn hộ – tab Cư dân: thêm cư dân (tài khoản mới hoặc ID có sẵn), hủy gắn có xác nhận; nút sửa mã căn, diện tích, tòa nhà | `GET/PATCH /api/can-ho/:id`, `POST /api/nguoi-dung`, `POST/DELETE /api/can-ho/:id/cu-dan` |
 | Chi tiết căn hộ – tab Hóa đơn: các hóa đơn của căn; bấm vào xem từng khoản phí và biên lai (khi đã thanh toán); nút **Chia sẻ** gửi tóm tắt hóa đơn qua Zalo, Gmail… (`ACTION_SEND`) | `GET /api/hoa-don`, `GET /api/hoa-don/:id`, `GET /api/hoa-don/:id/bien-lai` |
 | Chốt hóa đơn: chọn tháng, hạn nộp, xem trước tiền từng căn, phát hành | `GET /api/hoa-don?thang=`, `POST /api/hoa-don/phat-hanh` |
@@ -109,6 +109,7 @@ Bản debug cho phép `http`; bản release chỉ cho `https` (form chọn máy 
 - `KiemTraTest`: địa chỉ máy chủ, đơn giá, diện tích, email, số điện thoại, mật khẩu, ngày kết thúc, sức chứa, khung giờ.
 - `CongNoTest`: gộp công nợ theo căn hộ, ngưỡng nợ trên 2 tháng.
 - `BaoCaoTest`: gộp doanh thu / công nợ theo tháng qua năm mới, đếm sự cố theo trạng thái, đăng ký theo loại, xếp tiện ích theo số chỗ đã đặt, thời gian xử lý sự cố trung bình (bỏ sự cố chưa xong).
+- `CanHoTest`: tìm căn hộ không phân biệt dấu / hoa thường, tách chủ hộ và người thuê.
 - `SuCoTest`: nút nào hiện cho vai trò nào ở trạng thái nào (khớp `incidents.js`).
 - `KhungGioIsoTest`: giờ khung tiện ích gửi kèm múi giờ thiết bị.
 - `ChuCaiDauTest`: chữ cái avatar lấy từ tên gọi (từ cuối).

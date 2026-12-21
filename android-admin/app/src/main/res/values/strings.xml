@@ -206,6 +206,12 @@
     <string name="toa_dien_tich">%1$s · %2$s m²</string>
 
     <string name="tong_can_ho">%1$d căn hộ · %2$d tòa nhà</string>
+    <string name="tong_can_ho_loc">Đang hiện %1$d/%2$d căn hộ</string>
+    <string name="tim_can_ho">Tìm mã căn, tòa nhà hoặc tên cư dân</string>
+    <string name="khong_co_can_ho_phu_hop">Không có căn hộ nào phù hợp</string>
+    <string name="can_ho_trong">Chưa có người ở</string>
+    <string name="cu_dan_chu_ho">Chủ hộ: %1$s</string>
+    <string name="cu_dan_thue">Người thuê: %1$s</string>
     <string name="da_them_cu_dan">Đã thêm cư dân vào căn hộ</string>
     <string name="da_cap_nhat_can_ho">Đã cập nhật căn hộ</string>
     <string name="huy_gan_hoi">%1$s sẽ không còn là cư dân của căn hộ này từ hôm nay. Lịch sử cư trú vẫn được giữ lại.</string>

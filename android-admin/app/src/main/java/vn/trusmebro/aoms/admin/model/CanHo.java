@@ -1,8 +1,10 @@
 package vn.trusmebro.aoms.admin.model;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** GET /api/can-ho(/:id). Gson maps NUMERIC strings such as "75.50" straight into BigDecimal. */
 public class CanHo {
@@ -11,7 +13,7 @@ public class CanHo {
     public String tenToaNha;
     public String maCanHo;
     public BigDecimal dienTich;
-    /** Only filled by GET /api/can-ho/:id (currently active residents). */
+    /** Currently active residents, owners first (both the list and GET /api/can-ho/:id fill it). */
     public List<CuDan> cuDan = new ArrayList<>();
 
     public CanHo() {
@@ -23,6 +25,46 @@ public class CanHo {
         this.maCanHo = maCanHo;
         this.tenToaNha = tenToaNha;
         this.dienTich = dienTich;
+    }
+
+    /** Names of current residents with this role (CHU_SO_HUU / NGUOI_THUE), or of everyone when null. */
+    public List<String> hoTen(String vaiTroCuDan) {
+        List<String> ten = new ArrayList<>();
+        for (CuDan c : cuDan) {
+            if (vaiTroCuDan == null || vaiTroCuDan.equals(c.vaiTroCuDan)) {
+                ten.add(c.hoTen);
+            }
+        }
+        return ten;
+    }
+
+    /**
+     * Search box match on apartment code, building, or a resident's name, email or phone.
+     * Accents and case are ignored, so "binh minh" finds "Bình Minh".
+     */
+    public boolean khop(String tuKhoa) {
+        String q = boDau(tuKhoa).trim();
+        if (q.isEmpty()) {
+            return true;
+        }
+        if (boDau(maCanHo).contains(q) || boDau(tenToaNha).contains(q)) {
+            return true;
+        }
+        for (CuDan c : cuDan) {
+            if (boDau(c.hoTen).contains(q) || boDau(c.email).contains(q) || boDau(c.sdt).contains(q)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static String boDau(String s) {
+        if (s == null) {
+            return "";
+        }
+        // NFD splits "ì" into "i" + a combining mark; "đ" has no decomposition so it is mapped by hand.
+        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .replace('đ', 'd').replace('Đ', 'D').toLowerCase(Locale.ROOT);
     }
 
     public static class CuDan {
