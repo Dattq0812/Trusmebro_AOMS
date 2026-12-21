@@ -88,7 +88,7 @@
             android:layout_weight="1" />
     </LinearLayout>
 
-    <!-- 3. Fee schedule, one chip per fee -->
+    <!-- 3. Fee schedule, one chip per fee; picking one shows only that fee's building below -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -108,11 +108,14 @@
             android:id="@+id/chipsPhi"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:singleLine="true" />
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true" />
     </HorizontalScrollView>
 
     <!-- 4. Per-apartment preview -->
     <TextView
+        android:id="@+id/txtDanhSach"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="16dp"
