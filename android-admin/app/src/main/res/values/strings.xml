@@ -253,6 +253,12 @@
     <string name="thang_chua_dong">%1$d tháng chưa đóng: %2$s</string>
     <string name="no_tren_nguong">Nợ trên %1$d tháng</string>
     <string name="qua_han">Quá hạn</string>
+    <string name="nhac_no">Nhắc nợ</string>
+    <string name="nhac_no_hoi">Gửi nhắc nợ cho căn %1$s?</string>
+    <string name="nhac_no_tieu_de">Nhắc nộp phí dịch vụ</string>
+    <string name="nhac_no_noi_dung">Căn hộ %1$s còn %2$d tháng phí chưa thanh toán (%3$s), tổng %4$s. Vui lòng thanh toán sớm để tránh phát sinh quá hạn. Nếu đã thanh toán, vui lòng bỏ qua thông báo này.</string>
+    <string name="da_gui_nhac_no">Đã gửi nhắc nợ căn %1$s đến %2$d cư dân</string>
+    <string name="can_chua_co_cu_dan">Căn %1$s chưa có cư dân nào để nhận nhắc nợ</string>
     <string name="trong_han">Trong hạn</string>
 
     <string name="viec_thanh_toan">%1$d thanh toán chờ duyệt</string>

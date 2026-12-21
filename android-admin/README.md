@@ -25,7 +25,7 @@ Backend vẫn kiểm tra quyền ở mọi API; app chỉ ẩn những gì vai t
 | Chi tiết căn hộ – tab Cư dân: thêm cư dân (tài khoản mới hoặc ID có sẵn), hủy gắn có xác nhận; nút sửa mã căn, diện tích, tòa nhà | `GET/PATCH /api/can-ho/:id`, `POST /api/nguoi-dung`, `POST/DELETE /api/can-ho/:id/cu-dan` |
 | Chi tiết căn hộ – tab Hóa đơn: các hóa đơn của căn; bấm vào xem từng khoản phí và biên lai (khi đã thanh toán); nút **Chia sẻ** gửi tóm tắt hóa đơn qua Zalo, Gmail… (`ACTION_SEND`) | `GET /api/hoa-don`, `GET /api/hoa-don/:id`, `GET /api/hoa-don/:id/bien-lai` |
 | Chốt hóa đơn: chọn tháng, hạn nộp, xem trước tiền từng căn, phát hành | `GET /api/hoa-don?thang=`, `POST /api/hoa-don/phat-hanh` |
-| Thu phí – Chờ duyệt / Công nợ (đánh dấu căn nợ trên 2 tháng, quá hạn) | `GET /api/thanh-toan`, `PATCH .../duyet`, `.../tu-choi`, `GET /api/cong-no` |
+| Thu phí – Chờ duyệt / Công nợ (đánh dấu căn nợ trên 2 tháng, quá hạn; nút **Nhắc nợ** gửi thông báo tới cư dân của căn) | `GET /api/thanh-toan`, `PATCH .../duyet`, `.../tu-choi`, `GET /api/cong-no`, `POST /api/thong-bao` (phạm vi `CAN_HO`) |
 | Sự cố: lọc theo trạng thái; chi tiết có lịch sử xử lý. Quản lý tiếp nhận → phân công (lại); kỹ thuật bắt đầu → hoàn tất kèm ghi chú | `GET /api/su-co`, `GET /api/su-co/:id`, `PATCH .../tiep-nhan`, `.../phan-cong`, `.../trang-thai` |
 | Khoản phí: danh sách, thêm/sửa có kiểm tra hợp lệ | `GET/POST /api/khoan-phi`, `PATCH /api/khoan-phi/:id` |
 | Tiện ích & dịch vụ: tiện ích + khung giờ (số đã đặt / sức chứa), thêm tiện ích, thêm khung giờ; duyệt đăng ký thang máy và dịch vụ; xem khách thăm | `GET/POST /api/tien-ich`, `POST /api/tien-ich/:id/khung-gio`, `GET /api/thang-may/dang-ky`, `/api/dang-ky-dich-vu`, `/api/khach-tham`, `PATCH .../duyet`, `.../tu-choi` |

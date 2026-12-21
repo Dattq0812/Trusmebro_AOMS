@@ -29,15 +29,17 @@ import vn.trusmebro.aoms.admin.billing.CongNo;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.BillingRepository;
+import vn.trusmebro.aoms.admin.data.ServiceRepository;
 import vn.trusmebro.aoms.admin.databinding.FragmentPaymentsBinding;
 import vn.trusmebro.aoms.admin.databinding.ItemDebtBinding;
 import vn.trusmebro.aoms.admin.databinding.ItemPaymentBinding;
 import vn.trusmebro.aoms.admin.model.HoaDon;
 import vn.trusmebro.aoms.admin.model.ThanhToan;
+import vn.trusmebro.aoms.admin.model.ThongBao;
 
 /**
  * Fee collection: tab 1 approves/rejects residents' payment claims, tab 2 lists apartments that still
- * owe, most months first, flagging those owing more than 2 months.
+ * owe, most months first, flagging those owing more than 2 months, each with a "Nhắc nợ" button.
  */
 public class PaymentsFragment extends Fragment {
     private FragmentPaymentsBinding binding;
@@ -257,7 +259,51 @@ public class PaymentsFragment extends Fragment {
         }
     }
 
-    private static final class DebtAdapter extends RecyclerView.Adapter<DebtAdapter.Holder> {
+    /** Preview the reminder, then send it as a CAN_HO notification to that apartment's current residents. */
+    private void nhacNo(CongNo.CanHoNo row) {
+        List<String> thang = new ArrayList<>();
+        for (String t : row.thang) {
+            thang.add(Ui.thang(t));
+        }
+        String tieuDe = getString(R.string.nhac_no_tieu_de);
+        String noiDung = getString(R.string.nhac_no_noi_dung, row.maCanHo, row.thang.size(),
+                TextUtils.join(", ", thang), Ui.tien(row.tong));
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(getString(R.string.nhac_no_hoi, row.maCanHo))
+                .setMessage(noiDung)
+                .setNegativeButton(R.string.huy, null)
+                .setPositiveButton(R.string.gui, (d, w) -> guiNhacNo(row, tieuDe, noiDung))
+                .show();
+    }
+
+    private void guiNhacNo(CongNo.CanHoNo row, String tieuDe, String noiDung) {
+        binding.swipe.setRefreshing(true);
+        Async.run(() -> new ServiceRepository(requireContext())
+                        .guiThongBao(tieuDe, noiDung, ThongBao.CAN_HO, null, row.canHoId),
+                new Async.Callback<Integer>() {
+                    @Override
+                    public void onSuccess(Integer soNguoiNhan) {
+                        if (binding == null) {
+                            return;
+                        }
+                        binding.swipe.setRefreshing(false);
+                        Snackbar.make(binding.getRoot(), soNguoiNhan == 0
+                                ? getString(R.string.can_chua_co_cu_dan, row.maCanHo)
+                                : getString(R.string.da_gui_nhac_no, row.maCanHo, soNguoiNhan), Snackbar.LENGTH_LONG).show();
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        if (binding == null || Ui.hetPhien(requireActivity(), error)) {
+                            return;
+                        }
+                        binding.swipe.setRefreshing(false);
+                        Snackbar.make(binding.getRoot(), ApiException.thongBao(error), Snackbar.LENGTH_LONG).show();
+                    }
+                });
+    }
+
+    private final class DebtAdapter extends RecyclerView.Adapter<DebtAdapter.Holder> {
         private List<CongNo.CanHoNo> items = new ArrayList<>();
 
         @SuppressLint("NotifyDataSetChanged") // whole list reloaded from the server
@@ -287,6 +333,7 @@ public class PaymentsFragment extends Fragment {
             } else {
                 Ui.nhan(holder.b.txtNhan, c.getString(R.string.trong_han), R.color.status_muted_bg, R.color.status_muted_fg);
             }
+            holder.b.btnNhacNo.setOnClickListener(v -> nhacNo(row));
         }
 
         @Override
@@ -294,7 +341,7 @@ public class PaymentsFragment extends Fragment {
             return items.size();
         }
 
-        static final class Holder extends RecyclerView.ViewHolder {
+        final class Holder extends RecyclerView.ViewHolder {
             final ItemDebtBinding b;
 
             Holder(ItemDebtBinding b) {
