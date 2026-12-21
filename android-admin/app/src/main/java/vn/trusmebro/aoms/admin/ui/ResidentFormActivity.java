@@ -12,6 +12,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.snackbar.Snackbar;
 
+import java.util.Locale;
+
 import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.billing.KiemTra;
 import vn.trusmebro.aoms.admin.data.ApartmentRepository;
@@ -112,7 +114,7 @@ public class ResidentFormActivity extends AppCompatActivity {
     private void luu() {
         boolean taiKhoanMoi = binding.toggleLoai.getCheckedButtonId() == R.id.btnMoi;
         String hoTen = text(binding.edtHoTen);
-        String email = text(binding.edtEmail).toLowerCase();
+        String email = text(binding.edtEmail).toLowerCase(Locale.ROOT);
         String sdt = text(binding.edtSdt);
         String matKhau = String.valueOf(binding.edtMatKhau.getText());
         String idText = text(binding.edtIdNguoiDung);
