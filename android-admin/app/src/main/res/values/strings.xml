@@ -72,7 +72,6 @@
     <string name="tai_khoan">Tài khoản</string>
     <string name="xin_chao_ngan">Xin chào,</string>
     <string name="ban_quan_ly">Ban quản lý</string>
-    <string name="to_ky_thuat">Tổ kỹ thuật</string>
     <string name="cho_duyet_thanh_toan">Chờ duyệt</string>
     <string name="su_co_moi">Sự cố mới</string>
     <string name="tong_cong_no">Công nợ</string>
@@ -124,7 +123,6 @@
     <string name="tai_khoan_ky_thuat_mo_ta">Tạo tài khoản cho nhân viên tổ kỹ thuật</string>
     <string name="tao">Tạo</string>
     <string name="may_chu_backend">Địa chỉ máy chủ Backend</string>
-    <string name="may_chu">Máy chủ</string>
     <string name="may_chu_x">Máy chủ: %1$s</string>
     <string name="doi">Đổi</string>
     <string name="may_chu_emulator">Emulator</string>

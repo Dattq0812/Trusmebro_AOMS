@@ -177,6 +177,9 @@ public class ApartmentDetailActivity extends AppCompatActivity {
         Async.run(() -> repository.danhSach(), new Async.Callback<List<CanHo>>() {
             @Override
             public void onSuccess(List<CanHo> tatCa) {
+                if (isFinishing()) {
+                    return; // user left while loading; showing a dialog on a finished activity crashes
+                }
                 dangTai(false);
                 Map<String, Integer> toaNha = new LinkedHashMap<>();
                 for (CanHo item : tatCa) {

@@ -259,15 +259,20 @@ public class PaymentsFragment extends Fragment {
         }
     }
 
-    /** Preview the reminder, then send it as a CAN_HO notification to that apartment's current residents. */
-    private void nhacNo(CongNo.CanHoNo row) {
+    /** "2026-11", "2026-12" → "11/2026, 12/2026". TextUtils.join: String.join needs API 26, minSdk is 24. */
+    private static String danhSachThang(List<String> yyyyMm) {
         List<String> thang = new ArrayList<>();
-        for (String t : row.thang) {
+        for (String t : yyyyMm) {
             thang.add(Ui.thang(t));
         }
+        return TextUtils.join(", ", thang);
+    }
+
+    /** Preview the reminder, then send it as a CAN_HO notification to that apartment's current residents. */
+    private void nhacNo(CongNo.CanHoNo row) {
         String tieuDe = getString(R.string.nhac_no_tieu_de);
         String noiDung = getString(R.string.nhac_no_noi_dung, row.maCanHo, row.thang.size(),
-                TextUtils.join(", ", thang), Ui.tien(row.tong));
+                danhSachThang(row.thang), Ui.tien(row.tong));
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(getString(R.string.nhac_no_hoi, row.maCanHo))
                 .setMessage(noiDung)
@@ -323,8 +328,7 @@ public class PaymentsFragment extends Fragment {
             CongNo.CanHoNo row = items.get(position);
             Context c = holder.itemView.getContext();
             holder.b.txtCanHo.setText(Ui.cham(row.maCanHo, row.tenToaNha));
-            // TextUtils.join: String.join needs API 26, minSdk is 24.
-            holder.b.txtThang.setText(c.getString(R.string.thang_chua_dong, row.thang.size(), TextUtils.join(", ", row.thang)));
+            holder.b.txtThang.setText(c.getString(R.string.thang_chua_dong, row.thang.size(), danhSachThang(row.thang)));
             holder.b.txtTong.setText(Ui.tien(row.tong));
             if (row.noTrenNguong()) {
                 Ui.nhan(holder.b.txtNhan, c.getString(R.string.no_tren_nguong, CongNo.NGUONG_THANG), R.color.status_bad_bg, R.color.status_bad_fg);
