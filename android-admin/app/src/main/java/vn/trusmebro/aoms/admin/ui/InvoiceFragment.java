@@ -20,6 +20,7 @@ import com.google.android.material.snackbar.Snackbar;
 import java.math.BigDecimal;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
@@ -51,6 +52,8 @@ public class InvoiceFragment extends Fragment {
     private Map<Integer, BigDecimal> daPhatHanh = Collections.emptyMap();
     private String thang;   // yyyy-MM
     private String hanNop;  // yyyy-MM-dd
+    /** Fee chip picked in "Biểu phí" (0 = all); the list then shows only that fee's building. */
+    private int phiLoc;
 
     private static final class DuLieu {
         final String thang;
@@ -88,6 +91,13 @@ public class InvoiceFragment extends Fragment {
             nhan[i] = Ui.thang(months[i]);
         }
         chonThang(state == null ? months[0] : state.getString("thang", months[0]));
+        phiLoc = state == null ? 0 : state.getInt("phi");
+        binding.chipsPhi.setOnCheckedStateChangeListener((group, ids) -> {
+            if (!ids.isEmpty()) {
+                phiLoc = (int) group.findViewById(ids.get(0)).getTag();
+                apLoc();
+            }
+        });
         binding.edtThang.setSimpleItems(nhan);
         binding.edtThang.setText(Ui.thang(thang), false);
         binding.edtThang.setOnItemClickListener((parent, v, position, id) -> {
@@ -108,6 +118,7 @@ public class InvoiceFragment extends Fragment {
         if (thang != null) {
             outState.putString("thang", thang);
         }
+        outState.putInt("phi", phiLoc);
     }
 
     private void taiDuLieu() {
@@ -126,7 +137,7 @@ public class InvoiceFragment extends Fragment {
                         khoanPhi = result.khoanPhi;
                         daPhatHanh = result.daPhatHanh;
                         hienKhoanPhi();
-                        adapter.setData(canHo, khoanPhi, daPhatHanh);
+                        apLoc();
                         dangTai(false);
                         capNhatTongKet();
                         hienTrangThai(canHo.isEmpty() ? getString(R.string.chua_co_can_ho) : null);
@@ -138,7 +149,7 @@ public class InvoiceFragment extends Fragment {
                             return;
                         }
                         canHo = Collections.emptyList();
-                        adapter.setData(canHo, khoanPhi, daPhatHanh);
+                        apLoc();
                         dangTai(false);
                         capNhatTongKet();
                         hienTrangThai(getString(R.string.cham_thu_lai, ApiException.thongBao(error)));
@@ -238,13 +249,46 @@ public class InvoiceFragment extends Fragment {
             binding.chipsPhi.addView(chip);
             return;
         }
-        for (KhoanPhi phi : khoanPhi) {
-            Chip chip = new Chip(requireContext());
-            chip.setText(getString(KhoanPhi.THEO_M2.equals(phi.cachTinh) ? R.string.phi_theo_m2 : R.string.phi_theo_can,
-                    phi.tenToaNha, phi.ten, Ui.tien(phi.donGia)));
-            chip.setClickable(false);
-            binding.chipsPhi.addView(chip);
+        if (phiTheoId(phiLoc) == null) {
+            phiLoc = 0;
         }
+        themChipPhi(0, getString(R.string.tat_ca));
+        for (KhoanPhi phi : khoanPhi) {
+            themChipPhi(phi.id, getString(KhoanPhi.THEO_M2.equals(phi.cachTinh) ? R.string.phi_theo_m2 : R.string.phi_theo_can,
+                    phi.tenToaNha, phi.ten, Ui.tien(phi.donGia)));
+        }
+    }
+
+    private void themChipPhi(int phiId, String text) {
+        Chip chip = (Chip) getLayoutInflater().inflate(R.layout.chip_loc, binding.chipsPhi, false);
+        chip.setId(View.generateViewId());
+        chip.setTag(phiId);
+        chip.setText(text);
+        chip.setChecked(phiId == phiLoc);
+        binding.chipsPhi.addView(chip);
+    }
+
+    private KhoanPhi phiTheoId(int id) {
+        for (KhoanPhi phi : khoanPhi) {
+            if (phi.id == id) {
+                return phi;
+            }
+        }
+        return null;
+    }
+
+    /** List only the building of the picked fee; the totals and the issue button still cover the whole month. */
+    private void apLoc() {
+        KhoanPhi phi = phiTheoId(phiLoc);
+        List<CanHo> loc = new ArrayList<>();
+        for (CanHo item : canHo) {
+            if (phi == null || item.toaNhaId == phi.toaNhaId) {
+                loc.add(item);
+            }
+        }
+        adapter.setData(loc, khoanPhi, daPhatHanh);
+        binding.txtDanhSach.setText(phi == null ? getString(R.string.danh_sach_can_ho)
+                : getString(R.string.danh_sach_can_ho_loc, phi.tenToaNha, loc.size(), canHo.size()));
     }
 
     /** Apartments the backend will actually invoice: no invoice yet this month and the building has fees. */

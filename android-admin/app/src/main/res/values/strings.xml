@@ -56,6 +56,7 @@
     <string name="huy">Hủy</string>
     <string name="bieu_phi">Biểu phí</string>
     <string name="danh_sach_can_ho">Danh sách căn hộ</string>
+    <string name="danh_sach_can_ho_loc">Căn hộ %1$s (%2$d/%3$d)</string>
     <string name="se_phat_hanh">Cần thu</string>
     <string name="da_phat_hanh">Đã báo phí</string>
     <string name="bo_qua">Bỏ qua</string>
