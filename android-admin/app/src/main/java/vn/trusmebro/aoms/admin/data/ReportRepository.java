@@ -27,9 +27,11 @@ public final class ReportRepository {
         public final Map<String, int[]> dichVu;
         /** Facility name → places booked in its upcoming slots, most booked first (top 5). */
         public final Map<String, Integer> tienIch;
+        public final BaoCao.ThoiGianXuLy thoiGianXuLy;
 
         DuLieu(String thangNay, Map<String, BigDecimal> doanhThu6Thang, BigDecimal conNo, Map<String, Integer> suCo,
-               Map<String, int[]> dichVu, Map<String, Integer> tienIch) {
+               Map<String, int[]> dichVu, Map<String, Integer> tienIch, BaoCao.ThoiGianXuLy thoiGianXuLy) {
+            this.thoiGianXuLy = thoiGianXuLy;
             this.thangNay = thangNay;
             this.doanhThu6Thang = doanhThu6Thang;
             this.daThu = doanhThu6Thang.get(thangNay);
@@ -62,6 +64,8 @@ public final class ReportRepository {
                 BaoCao.theoThang(congNo, thangNay, 1, false).get(thangNay),
                 BaoCao.suCoTheoTrangThai(suCo, SuCo.TRANG_THAI),
                 BaoCao.dichVuTheoLoai(dichVu),
-                BaoCao.tienIchTheoLuotDat(tienIch, 5));
+                BaoCao.tienIchTheoLuotDat(tienIch, 5),
+                // GET /api/su-co (all incidents for QUAN_LY) carries taoLuc and hoanTatLuc.
+                BaoCao.thoiGianXuLyTrungBinh(ApiClient.goi(context, api.suCo(null)).duLieu));
     }
 }

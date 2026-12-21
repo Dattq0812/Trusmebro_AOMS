@@ -41,8 +41,8 @@ import vn.trusmebro.aoms.admin.databinding.FragmentReportBinding;
 import vn.trusmebro.aoms.admin.model.SuCo;
 
 /**
- * Revenue (6 months), this month's collection rate, incidents by status, registrations (from /api/bao-cao/*)
- * and the most booked facilities (from /api/tien-ich).
+ * Revenue (6 months), this month's collection rate, incidents by status, registrations (from /api/bao-cao/*),
+ * the most booked facilities (from /api/tien-ich) and the average incident handling time (from /api/su-co).
  */
 public class ReportFragment extends Fragment {
     private FragmentReportBinding binding;
@@ -111,6 +111,23 @@ public class ReportFragment extends Fragment {
         binding.statConNo.txtGiaTri.setText(Ui.tien(duLieu.conNo));
         binding.statConNo.txtGiaTri.setTextColor(ContextCompat.getColor(requireContext(), R.color.chart_debt));
         binding.statConNo.txtPhu.setText(getString(R.string.stat_chua_thanh_toan));
+
+        BaoCao.ThoiGianXuLy xuLy = duLieu.thoiGianXuLy;
+        binding.statXuLy.txtNhan.setText(R.string.xu_ly_su_co_tb);
+        binding.statXuLy.txtGiaTri.setText(xuLy.soSuCo == 0 ? "—" : thoiGian(xuLy.trungBinhPhut));
+        binding.statXuLy.txtPhu.setText(xuLy.soSuCo == 0 ? getString(R.string.chua_co_su_co_hoan_tat)
+                : getString(R.string.xu_ly_tren_x_su_co, xuLy.soSuCo));
+    }
+
+    /** 3010 → "2 ngày 2 giờ", 150 → "2 giờ 30 phút", 45 → "45 phút". */
+    private String thoiGian(long phut) {
+        int ngay = (int) (phut / 1440);
+        int gio = (int) (phut % 1440 / 60);
+        if (ngay > 0) {
+            return getString(R.string.thoi_gian_ngay_gio, ngay, gio);
+        }
+        return gio > 0 ? getString(R.string.thoi_gian_gio_phut, gio, (int) (phut % 60))
+                : getString(R.string.thoi_gian_phut, (int) phut);
     }
 
     private void veDoanhThu(BarChart chart, Map<String, BigDecimal> doanhThu) {

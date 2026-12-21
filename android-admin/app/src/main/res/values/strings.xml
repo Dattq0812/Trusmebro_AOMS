@@ -253,6 +253,12 @@
     <string name="thang_chua_dong">%1$d tháng chưa đóng: %2$s</string>
     <string name="no_tren_nguong">Nợ trên %1$d tháng</string>
     <string name="qua_han">Quá hạn</string>
+    <string name="xu_ly_su_co_tb">Thời gian xử lý sự cố trung bình</string>
+    <string name="xu_ly_tren_x_su_co">Từ lúc báo đến lúc hoàn tất · %1$d sự cố đã xong</string>
+    <string name="chua_co_su_co_hoan_tat">Chưa có sự cố nào hoàn tất</string>
+    <string name="thoi_gian_ngay_gio">%1$d ngày %2$d giờ</string>
+    <string name="thoi_gian_gio_phut">%1$d giờ %2$d phút</string>
+    <string name="thoi_gian_phut">%1$d phút</string>
     <string name="tien_ich_dung_nhieu_nhat">Tiện ích được đặt nhiều nhất</string>
     <string name="tien_ich_ghi_chu">Số chỗ đã đặt ở các khung giờ sắp tới · nhiều nhất: %1$s (%2$d chỗ)</string>
     <string name="tien_ich_chua_co_luot">Chưa có lượt đặt nào ở các khung giờ sắp tới</string>
