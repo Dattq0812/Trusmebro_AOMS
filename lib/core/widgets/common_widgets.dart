@@ -14,113 +14,118 @@ class StatusStyle {
   });
 }
 
-StatusStyle statusStyleFor(String code) {
+StatusStyle statusStyleFor(String code, {AppColors colors = AppColors.light}) {
   return switch (code) {
     // Invoice statuses
-    'CHUA_THANH_TOAN' => const StatusStyle(
+    'CHUA_THANH_TOAN' => StatusStyle(
         label: 'Chưa thanh toán',
-        foreground: AppTheme.warning,
-        background: AppTheme.warningSoft,
+        foreground: colors.warning,
+        background: colors.warningSoft,
       ),
-    'CHO_DUYET' => const StatusStyle(
+    'CHO_DUYET' => StatusStyle(
         label: 'Chờ duyệt',
-        foreground: AppTheme.info,
-        background: AppTheme.infoSoft,
+        foreground: colors.info,
+        background: colors.infoSoft,
       ),
-    'DA_THANH_TOAN' => const StatusStyle(
+    'DA_THANH_TOAN' => StatusStyle(
         label: 'Đã thanh toán',
-        foreground: AppTheme.success,
-        background: AppTheme.successSoft,
+        foreground: colors.success,
+        background: colors.successSoft,
       ),
-    'QUA_HAN' => const StatusStyle(
+    'QUA_HAN' => StatusStyle(
         label: 'Quá hạn',
-        foreground: AppTheme.danger,
-        background: AppTheme.dangerSoft,
+        foreground: colors.danger,
+        background: colors.dangerSoft,
+      ),
+    'SAP_DEN_HAN' => StatusStyle(
+        label: 'Sắp đến hạn',
+        foreground: colors.warning,
+        background: colors.warningSoft,
       ),
     // Payment & service approval statuses
-    'DA_DUYET' => const StatusStyle(
+    'DA_DUYET' => StatusStyle(
         label: 'Đã duyệt',
-        foreground: AppTheme.success,
-        background: AppTheme.successSoft,
+        foreground: colors.success,
+        background: colors.successSoft,
       ),
-    'TU_CHOI' => const StatusStyle(
+    'TU_CHOI' => StatusStyle(
         label: 'Từ chối',
-        foreground: AppTheme.danger,
-        background: AppTheme.dangerSoft,
+        foreground: colors.danger,
+        background: colors.dangerSoft,
       ),
-    'THAT_BAI' => const StatusStyle(
+    'THAT_BAI' => StatusStyle(
         label: 'Thất bại',
-        foreground: AppTheme.danger,
-        background: AppTheme.dangerSoft,
+        foreground: colors.danger,
+        background: colors.dangerSoft,
       ),
     // Incident statuses
-    'MOI' => const StatusStyle(
+    'MOI' => StatusStyle(
         label: 'Mới gửi',
-        foreground: AppTheme.info,
-        background: AppTheme.infoSoft,
+        foreground: colors.info,
+        background: colors.infoSoft,
       ),
-    'DA_TIEP_NHAN' => const StatusStyle(
+    'DA_TIEP_NHAN' => StatusStyle(
         label: 'Đã tiếp nhận',
-        foreground: AppTheme.primary,
-        background: AppTheme.primarySoft,
+        foreground: colors.primary,
+        background: colors.primarySoft,
       ),
-    'DANG_XU_LY' => const StatusStyle(
+    'DANG_XU_LY' => StatusStyle(
         label: 'Đang xử lý',
-        foreground: AppTheme.warning,
-        background: AppTheme.warningSoft,
+        foreground: colors.warning,
+        background: colors.warningSoft,
       ),
-    'DA_HOAN_TAT' => const StatusStyle(
+    'DA_HOAN_TAT' => StatusStyle(
         label: 'Đã hoàn tất',
-        foreground: AppTheme.success,
-        background: AppTheme.successSoft,
+        foreground: colors.success,
+        background: colors.successSoft,
       ),
-    'DA_DONG' => const StatusStyle(
+    'DA_DONG' => StatusStyle(
         label: 'Đã đóng',
-        foreground: AppTheme.textSecondary,
-        background: Color(0xFFE2E8F0),
+        foreground: colors.textSecondary,
+        background: colors.neutralSoft,
       ),
     // Facility booking statuses
-    'DA_DAT' => const StatusStyle(
+    'DA_DAT' => StatusStyle(
         label: 'Đã đặt',
-        foreground: AppTheme.success,
-        background: AppTheme.successSoft,
+        foreground: colors.success,
+        background: colors.successSoft,
       ),
-    'DA_HUY' => const StatusStyle(
+    'DA_HUY' => StatusStyle(
         label: 'Đã hủy',
-        foreground: AppTheme.textSecondary,
-        background: Color(0xFFE2E8F0),
+        foreground: colors.textSecondary,
+        background: colors.neutralSoft,
       ),
     // Resident roles
-    'CHU_SO_HUU' => const StatusStyle(
+    'CHU_SO_HUU' => StatusStyle(
         label: 'Chủ sở hữu',
-        foreground: AppTheme.primary,
-        background: AppTheme.primarySoft,
+        foreground: colors.primary,
+        background: colors.primarySoft,
       ),
-    'NGUOI_THUE' => const StatusStyle(
+    'NGUOI_THUE' => StatusStyle(
         label: 'Người thuê',
-        foreground: AppTheme.info,
-        background: AppTheme.infoSoft,
+        foreground: colors.info,
+        background: colors.infoSoft,
       ),
     // Notification scopes
-    'TOAN_KHU' => const StatusStyle(
+    'TOAN_KHU' => StatusStyle(
         label: 'Toàn khu',
-        foreground: AppTheme.primary,
-        background: AppTheme.primarySoft,
+        foreground: colors.primary,
+        background: colors.primarySoft,
       ),
-    'TOA_NHA' => const StatusStyle(
+    'TOA_NHA' => StatusStyle(
         label: 'Tòa nhà',
-        foreground: AppTheme.info,
-        background: AppTheme.infoSoft,
+        foreground: colors.info,
+        background: colors.infoSoft,
       ),
-    'CAN_HO' => const StatusStyle(
+    'CAN_HO' => StatusStyle(
         label: 'Căn hộ',
-        foreground: AppTheme.warning,
-        background: AppTheme.warningSoft,
+        foreground: colors.warning,
+        background: colors.warningSoft,
       ),
     _ => StatusStyle(
         label: code,
-        foreground: AppTheme.textSecondary,
-        background: const Color(0xFFE2E8F0),
+        foreground: colors.textSecondary,
+        background: colors.neutralSoft,
       ),
   };
 }
@@ -137,7 +142,7 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = statusStyleFor(code);
+    final style = statusStyleFor(code, colors: context.appColors);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -146,6 +151,8 @@ class StatusBadge extends StatelessWidget {
       ),
       child: Text(
         customLabel ?? style.label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           color: style.foreground,
           fontSize: 12,
@@ -170,15 +177,16 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Row(
       children: [
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AppTheme.navy,
+              color: colors.navy,
             ),
           ),
         ),
@@ -192,10 +200,10 @@ class SectionHeader extends StatelessWidget {
             ),
             child: Text(
               actionLabel!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.primary,
+                color: colors.primary,
               ),
             ),
           ),
@@ -218,6 +226,7 @@ class InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -227,8 +236,8 @@ class InfoRow extends StatelessWidget {
             flex: 2,
             child: Text(
               label,
-              style: const TextStyle(
-                color: AppTheme.textSecondary,
+              style: TextStyle(
+                color: colors.textSecondary,
                 fontSize: 13,
               ),
             ),
@@ -240,8 +249,8 @@ class InfoRow extends StatelessWidget {
               value,
               textAlign: TextAlign.right,
               style: valueStyle ??
-                  const TextStyle(
-                    color: AppTheme.textPrimary,
+                  TextStyle(
+                    color: colors.textPrimary,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -260,6 +269,7 @@ class LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -271,7 +281,8 @@ class LoadingView extends StatelessWidget {
               const SizedBox(height: 14),
               Text(
                 message!,
-                style: const TextStyle(color: AppTheme.textSecondary),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: colors.textSecondary),
               ),
             ],
           ],
@@ -297,6 +308,7 @@ class EmptyStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(28),
@@ -305,20 +317,20 @@ class EmptyStateView extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: const BoxDecoration(
-                color: AppTheme.primarySoft,
+              decoration: BoxDecoration(
+                color: colors.primarySoft,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 36, color: AppTheme.primary),
+              child: Icon(icon, size: 36, color: colors.primary),
             ),
             const SizedBox(height: 16),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.navy,
+                color: colors.navy,
               ),
             ),
             if (subtitle != null) ...[
@@ -326,9 +338,9 @@ class EmptyStateView extends StatelessWidget {
               Text(
                 subtitle!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppTheme.textSecondary,
+                  color: colors.textSecondary,
                   height: 1.5,
                 ),
               ),
@@ -356,6 +368,7 @@ class ErrorStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(28),
@@ -364,32 +377,32 @@ class ErrorStateView extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: const BoxDecoration(
-                color: AppTheme.dangerSoft,
+              decoration: BoxDecoration(
+                color: colors.dangerSoft,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.error_outline_rounded,
                 size: 36,
-                color: AppTheme.danger,
+                color: colors.danger,
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Không thể tải dữ liệu',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.navy,
+                color: colors.navy,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               error.toString(),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppTheme.textSecondary,
+                color: colors.textSecondary,
                 height: 1.5,
               ),
             ),
@@ -414,16 +427,22 @@ void showAppSnackBar(
   bool isError = false,
   bool isSuccess = false,
 }) {
+  final colors = context.appColors;
   final bg = isError
-      ? AppTheme.danger
+      ? const Color(0xFFDC2626)
       : isSuccess
-          ? AppTheme.success
-          : AppTheme.navy;
+          ? const Color(0xFF16A34A)
+          : colors.surface == AppColors.dark.surface
+              ? const Color(0xFF334155)
+              : AppColors.light.navy;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(
+          message,
+          style: const TextStyle(color: Colors.white),
+        ),
         backgroundColor: bg,
       ),
     );

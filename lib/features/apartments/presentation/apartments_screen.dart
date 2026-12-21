@@ -13,6 +13,7 @@ class ApartmentsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.appColors;
     final apartmentsAsync = ref.watch(apartmentsProvider);
     final feesAsync = ref.watch(buildingFeesProvider);
 
@@ -30,7 +31,8 @@ class ApartmentsScreen extends ConsumerWidget {
           ]);
         },
         child: apartmentsAsync.when(
-          loading: () => const LoadingView(message: 'Đang tải danh sách căn hộ...'),
+          loading: () =>
+              const LoadingView(message: 'Đang tải danh sách căn hộ...'),
           error: (error, _) => ErrorStateView(
             error: error,
             onRetry: () => ref.invalidate(apartmentsProvider),
@@ -78,18 +80,18 @@ class ApartmentsScreen extends ConsumerWidget {
                       padding: const EdgeInsets.all(16),
                       child: Text(
                         'Không tải được biểu phí: $error',
-                        style: const TextStyle(color: AppTheme.danger),
+                        style: TextStyle(color: colors.danger),
                       ),
                     ),
                   ),
                   data: (fees) {
                     if (fees.isEmpty) {
-                      return const Card(
+                      return Card(
                         child: Padding(
-                          padding: EdgeInsets.all(20),
+                          padding: const EdgeInsets.all(20),
                           child: Text(
                             'Chưa có biểu phí nào được cấu hình cho tòa nhà.',
-                            style: TextStyle(color: AppTheme.textSecondary),
+                            style: TextStyle(color: colors.textSecondary),
                           ),
                         ),
                       );
@@ -107,34 +109,34 @@ class ApartmentsScreen extends ConsumerWidget {
                               leading: Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.primarySoft,
+                                  color: colors.primarySoft,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.payments_outlined,
-                                  color: AppTheme.primary,
+                                  color: colors.primary,
                                   size: 20,
                                 ),
                               ),
                               title: Text(
                                 fees[i].ten,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.navy,
+                                  color: colors.navy,
                                 ),
                               ),
                               subtitle: Text(
                                 '${fees[i].tenToaNha} • ${fees[i].cachTinhLabel}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: AppTheme.textSecondary,
+                                  color: colors.textSecondary,
                                 ),
                               ),
                               trailing: Text(
                                 '${formatCurrency(fees[i].donGia)}${fees[i].unitSuffix}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  color: AppTheme.primary,
+                                  color: colors.primary,
                                   fontSize: 13,
                                 ),
                               ),
@@ -161,6 +163,7 @@ class _ApartmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -172,12 +175,12 @@ class _ApartmentCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppTheme.primarySoft,
+                  color: colors.primarySoft,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.home_work_rounded,
-                  color: AppTheme.primary,
+                  color: colors.primary,
                   size: 28,
                 ),
               ),
@@ -188,19 +191,19 @@ class _ApartmentCard extends StatelessWidget {
                   children: [
                     Text(
                       'Căn hộ ${apartment.maCanHo}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.navy,
+                        color: colors.navy,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       apartment.tenToaNha,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.textPrimary,
+                        color: colors.textPrimary,
                       ),
                     ),
                     if (apartment.diaChiToaNha != null &&
@@ -208,9 +211,9 @@ class _ApartmentCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         apartment.diaChiToaNha!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppTheme.textSecondary,
+                          color: colors.textSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -223,24 +226,24 @@ class _ApartmentCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.background,
+                        color: colors.background,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         'Diện tích: ${formatArea(apartment.dienTich)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.textPrimary,
+                          color: colors.textPrimary,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppTheme.textSecondary,
+                color: colors.textSecondary,
               ),
             ],
           ),

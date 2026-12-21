@@ -27,6 +27,18 @@ final billingMonthFilterProvider =
   BillingMonthFilterNotifier.new,
 );
 
+class BillingStatusFilterNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void setStatus(String? status) => state = status;
+}
+
+final billingStatusFilterProvider =
+    NotifierProvider<BillingStatusFilterNotifier, String?>(
+  BillingStatusFilterNotifier.new,
+);
+
 final invoicesProvider = FutureProvider<List<InvoiceModel>>((ref) async {
   final userId = ref.watch(authProvider.select((s) => s.user?.id));
   if (userId == null) return [];

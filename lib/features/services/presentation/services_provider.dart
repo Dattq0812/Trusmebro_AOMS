@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:flutter_apt/core/network/providers.dart';
@@ -29,24 +31,100 @@ final serviceRegistrationsProvider =
   return ref.watch(serviceApiProvider).getServiceRegistrations();
 });
 
-class SessionFacilityBookingsNotifier
-    extends Notifier<List<FacilityBookingModel>> {
+/// Persists resident facility booking history per user in secure storage, and
+/// automatically merges with `GET /api/dat-tien-ich` whenever the backend
+/// exposes that endpoint.
+class MyFacilityBookingsNotifier extends Notifier<List<FacilityBookingModel>> {
+  int? _activeUserId;
+
   @override
   List<FacilityBookingModel> build() {
-    ref.watch(authProvider.select((s) => s.user?.id));
+    final userId = ref.watch(authProvider.select((s) => s.user?.id));
+    _activeUserId = userId;
+    if (userId != null) {
+      Future.microtask(() => _loadAndSync(userId));
+    }
     return [];
   }
 
-  void addBooking(FacilityBookingModel booking) {
-    state = [booking, ...state];
+  Future<void> _loadAndSync(int userId) async {
+    final storage = ref.read(tokenStorageProvider);
+    final raw = await storage.getFacilityBookingsJson(userId);
+    final localItems = _decodeBookings(raw);
+
+    if (_activeUserId != userId) return;
+    if (localItems.isNotEmpty) {
+      state = localItems;
+    }
+
+    try {
+      final remoteItems =
+          await ref.read(serviceApiProvider).tryGetMyFacilityBookings();
+      if (_activeUserId != userId || remoteItems == null) return;
+      state = remoteItems;
+      await _persist(userId, remoteItems);
+    } catch (_) {
+      // Keep locally persisted booking history if network fails.
+    }
   }
 
-  void removeBooking(int bookingId) {
-    state = state.where((item) => item.id != bookingId).toList();
+  Future<void> refresh() async {
+    final userId = _activeUserId;
+    if (userId == null) return;
+    await _loadAndSync(userId);
+  }
+
+  Future<void> addBooking(FacilityBookingModel booking) async {
+    final updated = [
+      booking,
+      ...state.where((item) => item.id != booking.id),
+    ];
+    state = updated;
+    final userId = _activeUserId;
+    if (userId != null) {
+      await _persist(userId, updated);
+    }
+  }
+
+  Future<void> markCancelled(int bookingId) async {
+    final now = DateTime.now();
+    final updated = state
+        .map(
+          (item) => item.id == bookingId
+              ? item.copyWith(trangThai: 'DA_HUY', huyLuc: now)
+              : item,
+        )
+        .toList();
+    state = updated;
+    final userId = _activeUserId;
+    if (userId != null) {
+      await _persist(userId, updated);
+    }
+  }
+
+  Future<void> _persist(int userId, List<FacilityBookingModel> items) async {
+    final encoded = jsonEncode(items.map((e) => e.toJson()).toList());
+    await ref
+        .read(tokenStorageProvider)
+        .saveFacilityBookingsJson(userId, encoded);
+  }
+
+  List<FacilityBookingModel> _decodeBookings(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(FacilityBookingModel.fromJson)
+          .toList();
+    } catch (_) {
+      return [];
+    }
   }
 }
 
-final sessionFacilityBookingsProvider = NotifierProvider<
-    SessionFacilityBookingsNotifier, List<FacilityBookingModel>>(
-  SessionFacilityBookingsNotifier.new,
+final myFacilityBookingsProvider =
+    NotifierProvider<MyFacilityBookingsNotifier, List<FacilityBookingModel>>(
+  MyFacilityBookingsNotifier.new,
 );

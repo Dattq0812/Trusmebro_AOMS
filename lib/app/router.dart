@@ -152,7 +152,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/incidents/create',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const IncidentCreateScreen(),
+        builder: (context, state) {
+          final aptId = int.tryParse(state.uri.queryParameters['canHoId'] ?? '');
+          return IncidentCreateScreen(initialApartmentId: aptId);
+        },
       ),
       GoRoute(
         path: '/incidents/:id',

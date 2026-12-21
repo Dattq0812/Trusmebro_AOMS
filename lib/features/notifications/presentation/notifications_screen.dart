@@ -33,6 +33,7 @@ class NotificationsScreen extends ConsumerWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
+        final colors = sheetContext.appColors;
         return Padding(
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
           child: SingleChildScrollView(
@@ -46,9 +47,9 @@ class NotificationsScreen extends ConsumerWidget {
                     const Spacer(),
                     Text(
                       formatDateTime(item.taoLuc),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -56,10 +57,10 @@ class NotificationsScreen extends ConsumerWidget {
                 const SizedBox(height: 14),
                 Text(
                   item.tieuDe,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.navy,
+                    color: colors.navy,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -67,9 +68,9 @@ class NotificationsScreen extends ConsumerWidget {
                 const SizedBox(height: 14),
                 Text(
                   item.noiDung,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
-                    color: AppTheme.textPrimary,
+                    color: colors.textPrimary,
                     height: 1.6,
                   ),
                 ),
@@ -91,6 +92,7 @@ class NotificationsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.appColors;
     final notificationsAsync = ref.watch(notificationsProvider);
 
     return Scaffold(
@@ -134,8 +136,8 @@ class NotificationsScreen extends ConsumerWidget {
                 final item = notifications[index];
                 return Card(
                   color: item.isRead
-                      ? AppTheme.surface
-                      : AppTheme.primarySoft.withValues(alpha: 0.45),
+                      ? colors.surface
+                      : colors.primarySoft.withValues(alpha: 0.45),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(18),
                     onTap: () => _openNotificationDetail(context, ref, item),
@@ -151,8 +153,8 @@ class NotificationsScreen extends ConsumerWidget {
                                   width: 8,
                                   height: 8,
                                   margin: const EdgeInsets.only(right: 8),
-                                  decoration: const BoxDecoration(
-                                    color: AppTheme.primary,
+                                  decoration: BoxDecoration(
+                                    color: colors.primary,
                                     shape: BoxShape.circle,
                                   ),
                                 ),
@@ -164,7 +166,7 @@ class NotificationsScreen extends ConsumerWidget {
                                     fontWeight: item.isRead
                                         ? FontWeight.w600
                                         : FontWeight.w800,
-                                    color: AppTheme.navy,
+                                    color: colors.navy,
                                   ),
                                 ),
                               ),
@@ -177,9 +179,9 @@ class NotificationsScreen extends ConsumerWidget {
                             item.noiDung,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppTheme.textSecondary,
+                              color: colors.textSecondary,
                               height: 1.4,
                             ),
                           ),
@@ -187,11 +189,13 @@ class NotificationsScreen extends ConsumerWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                formatDateTime(item.taoLuc),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: AppTheme.textSecondary,
+                              Expanded(
+                                child: Text(
+                                  formatDateTime(item.taoLuc),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: colors.textSecondary,
+                                  ),
                                 ),
                               ),
                               Text(
@@ -200,8 +204,8 @@ class NotificationsScreen extends ConsumerWidget {
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: item.isRead
-                                      ? AppTheme.textSecondary
-                                      : AppTheme.primary,
+                                      ? colors.textSecondary
+                                      : colors.primary,
                                 ),
                               ),
                             ],

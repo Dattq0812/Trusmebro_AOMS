@@ -54,14 +54,70 @@ class InvoiceModel {
     this.chiTiet = const [],
   });
 
+  /// Unified status rule shared across Invoices, Debts, Detail, and Dashboard.
+  /// - `DA_THANH_TOAN` stays paid.
+  /// - `CHO_DUYET` stays pending approval (never flagged overdue while awaiting
+  ///   management verification).
+  /// - `CHUA_THANH_TOAN` becomes `QUA_HAN` once `hanNop` date is before today.
+  String effectiveStatusAt(DateTime referenceDate) {
+    if (trangThai == 'DA_THANH_TOAN') return 'DA_THANH_TOAN';
+    if (trangThai == 'CHO_DUYET') return 'CHO_DUYET';
+    if (trangThai == 'QUA_HAN') return 'QUA_HAN';
+
+    final due = hanNop;
+    if (trangThai == 'CHUA_THANH_TOAN' && due != null) {
+      final todayDate =
+          DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
+      final dueDate = DateTime(due.year, due.month, due.day);
+      if (dueDate.isBefore(todayDate)) {
+        return 'QUA_HAN';
+      }
+    }
+    return trangThai;
+  }
+
+  String get effectiveStatus => effectiveStatusAt(DateTime.now());
+
+  int overdueDaysAt(DateTime referenceDate) {
+    if (effectiveStatusAt(referenceDate) != 'QUA_HAN') return 0;
+    final due = hanNop;
+    if (due == null) return 0;
+    final todayDate =
+        DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
+    final dueDate = DateTime(due.year, due.month, due.day);
+    final diff = todayDate.difference(dueDate).inDays;
+    return diff > 0 ? diff : 0;
+  }
+
+  int get overdueDays => overdueDaysAt(DateTime.now());
+
+  int? daysUntilDueAt(DateTime referenceDate) {
+    if (effectiveStatusAt(referenceDate) != 'CHUA_THANH_TOAN') return null;
+    final due = hanNop;
+    if (due == null) return null;
+    final todayDate =
+        DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
+    final dueDate = DateTime(due.year, due.month, due.day);
+    return dueDate.difference(todayDate).inDays;
+  }
+
+  int? get daysUntilDue => daysUntilDueAt(DateTime.now());
+
+  bool isDueSoonAt(DateTime referenceDate, {int withinDays = 5}) {
+    final days = daysUntilDueAt(referenceDate);
+    return days != null && days >= 0 && days <= withinDays;
+  }
+
+  bool get isDueSoon => isDueSoonAt(DateTime.now());
+
   bool get canSubmitPayment =>
-      trangThai == 'CHUA_THANH_TOAN' || trangThai == 'QUA_HAN';
+      effectiveStatus == 'CHUA_THANH_TOAN' || effectiveStatus == 'QUA_HAN';
 
-  bool get isPaid => trangThai == 'DA_THANH_TOAN';
+  bool get isPaid => effectiveStatus == 'DA_THANH_TOAN';
 
-  bool get isPendingApproval => trangThai == 'CHO_DUYET';
+  bool get isPendingApproval => effectiveStatus == 'CHO_DUYET';
 
-  bool get isOverdue => trangThai == 'QUA_HAN';
+  bool get isOverdue => effectiveStatus == 'QUA_HAN';
 
   factory InvoiceModel.fromJson(Map<String, dynamic> json) {
     final rawLines = json['chiTiet'];

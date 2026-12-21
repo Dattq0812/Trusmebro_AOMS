@@ -51,14 +51,15 @@ class _BillingScreenState extends ConsumerState<BillingScreen>
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Hóa đơn & Thanh toán'),
         bottom: TabBar(
           controller: _tabController,
-          labelColor: AppTheme.primary,
-          unselectedLabelColor: AppTheme.textSecondary,
-          indicatorColor: AppTheme.primary,
+          labelColor: colors.primary,
+          unselectedLabelColor: colors.textSecondary,
+          indicatorColor: colors.primary,
           labelStyle: const TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 13,
@@ -85,6 +86,15 @@ class _BillingScreenState extends ConsumerState<BillingScreen>
 class _InvoicesTab extends ConsumerWidget {
   const _InvoicesTab();
 
+  static const _statusFilters = <(String?, String)>[
+    (null, 'Tất cả'),
+    ('QUA_HAN', 'Quá hạn'),
+    ('SAP_DEN_HAN', 'Sắp đến hạn'),
+    ('CHUA_THANH_TOAN', 'Chưa thanh toán'),
+    ('CHO_DUYET', 'Chờ duyệt'),
+    ('DA_THANH_TOAN', 'Đã thanh toán'),
+  ];
+
   Future<void> _pickMonth(BuildContext context, WidgetRef ref) async {
     final now = DateTime.now();
     final currentFilter = ref.read(billingMonthFilterProvider);
@@ -104,6 +114,7 @@ class _InvoicesTab extends ConsumerWidget {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            final colors = context.appColors;
             return AlertDialog(
               title: const Text('Lọc hóa đơn theo tháng'),
               content: Column(
@@ -119,10 +130,10 @@ class _InvoicesTab extends ConsumerWidget {
                       ),
                       Text(
                         'Năm $selectedYear',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.navy,
+                          color: colors.navy,
                         ),
                       ),
                       IconButton(
@@ -174,9 +185,22 @@ class _InvoicesTab extends ConsumerWidget {
         .setMonth(result.isEmpty ? null : result);
   }
 
+  List<InvoiceModel> _applyStatusFilter(
+    List<InvoiceModel> items,
+    String? statusFilter,
+  ) {
+    if (statusFilter == null) return items;
+    if (statusFilter == 'SAP_DEN_HAN') {
+      return items.where((inv) => inv.isDueSoon).toList();
+    }
+    return items.where((inv) => inv.effectiveStatus == statusFilter).toList();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.appColors;
     final selectedMonth = ref.watch(billingMonthFilterProvider);
+    final selectedStatus = ref.watch(billingStatusFilterProvider);
     final invoicesAsync = ref.watch(invoicesProvider);
 
     return Column(
@@ -188,12 +212,14 @@ class _InvoicesTab extends ConsumerWidget {
               Expanded(
                 child: Text(
                   selectedMonth == null
-                      ? 'Hiển thị tất cả hóa đơn'
-                      : 'Bộ lọc: ${formatMonthLabel(selectedMonth)}',
-                  style: const TextStyle(
+                      ? 'Hiển thị tất cả kỳ hóa đơn'
+                      : 'Kỳ: ${formatMonthLabel(selectedMonth)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.textSecondary,
+                    color: colors.textSecondary,
                   ),
                 ),
               ),
@@ -216,6 +242,25 @@ class _InvoicesTab extends ConsumerWidget {
             ],
           ),
         ),
+        SizedBox(
+          height: 48,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            itemCount: _statusFilters.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final (code, label) = _statusFilters[index];
+              return ChoiceChip(
+                label: Text(label),
+                selected: selectedStatus == code,
+                onSelected: (_) => ref
+                    .read(billingStatusFilterProvider.notifier)
+                    .setStatus(code),
+              );
+            },
+          ),
+        ),
         Expanded(
           child: RefreshIndicator(
             onRefresh: () async {
@@ -229,7 +274,9 @@ class _InvoicesTab extends ConsumerWidget {
                 error: error,
                 onRetry: () => ref.invalidate(invoicesProvider),
               ),
-              data: (invoices) {
+              data: (allInvoices) {
+                final invoices =
+                    _applyStatusFilter(allInvoices, selectedStatus);
                 if (invoices.isEmpty) {
                   return ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -237,10 +284,12 @@ class _InvoicesTab extends ConsumerWidget {
                       const SizedBox(height: 60),
                       EmptyStateView(
                         icon: Icons.receipt_long_outlined,
-                        title: 'Chưa có hóa đơn nào',
-                        subtitle: selectedMonth == null
-                            ? 'Các hóa đơn phí hàng tháng của căn hộ sẽ hiển thị tại đây.'
-                            : 'Không có hóa đơn nào trong ${formatMonthLabel(selectedMonth)}.',
+                        title: 'Không có hóa đơn phù hợp',
+                        subtitle: selectedStatus != null
+                            ? 'Không tìm thấy hóa đơn ở trạng thái đang lọc.'
+                            : selectedMonth == null
+                                ? 'Các hóa đơn phí hàng tháng của căn hộ sẽ hiển thị tại đây.'
+                                : 'Không có hóa đơn nào trong ${formatMonthLabel(selectedMonth)}.',
                       ),
                     ],
                   );
@@ -252,7 +301,7 @@ class _InvoicesTab extends ConsumerWidget {
                   itemCount: invoices.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
-                    return _InvoiceCard(invoice: invoices[index]);
+                    return InvoiceSummaryCard(invoice: invoices[index]);
                   },
                 );
               },
@@ -300,6 +349,9 @@ class _DebtsTab extends ConsumerWidget {
           final totalDebt =
               debts.fold<double>(0, (sum, item) => sum + item.tongTien);
           final overdueCount = debts.where((item) => item.isOverdue).length;
+          final dueSoonCount = debts.where((item) => item.isDueSoon).length;
+          final pendingCount =
+              debts.where((item) => item.isPendingApproval).length;
 
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -308,8 +360,10 @@ class _DebtsTab extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppTheme.navy, Color(0xFF1D4ED8)],
+                  gradient: LinearGradient(
+                    colors: overdueCount > 0
+                        ? const [Color(0xFF991B1B), Color(0xFFDC2626)]
+                        : const [AppTheme.navy, Color(0xFF1D4ED8)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -335,13 +389,18 @@ class _DebtsTab extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Text(
-                      '${debts.length} hóa đơn chưa hoàn tất'
-                      '${overdueCount > 0 ? ' • $overdueCount hóa đơn quá hạn' : ''}',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                      ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        _DebtSummaryPill(label: '${debts.length} hóa đơn'),
+                        if (overdueCount > 0)
+                          _DebtSummaryPill(label: '$overdueCount quá hạn'),
+                        if (dueSoonCount > 0)
+                          _DebtSummaryPill(label: '$dueSoonCount sắp đến hạn'),
+                        if (pendingCount > 0)
+                          _DebtSummaryPill(label: '$pendingCount chờ duyệt'),
+                      ],
                     ),
                   ],
                 ),
@@ -350,12 +409,37 @@ class _DebtsTab extends ConsumerWidget {
               ...debts.map(
                 (invoice) => Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: _InvoiceCard(invoice: invoice),
+                  child: InvoiceSummaryCard(invoice: invoice),
                 ),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _DebtSummaryPill extends StatelessWidget {
+  final String label;
+
+  const _DebtSummaryPill({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -410,13 +494,17 @@ class _PaymentsTab extends ConsumerWidget {
   }
 }
 
-class _InvoiceCard extends StatelessWidget {
+class InvoiceSummaryCard extends StatelessWidget {
   final InvoiceModel invoice;
 
-  const _InvoiceCard({required this.invoice});
+  const InvoiceSummaryCard({super.key, required this.invoice});
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final overdueDays = invoice.overdueDays;
+    final daysLeft = invoice.daysUntilDue;
+
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -427,28 +515,75 @@ class _InvoiceCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Text(
                       formatMonthLabel(invoice.thang),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.navy,
+                        color: colors.navy,
                       ),
                     ),
                   ),
-                  StatusBadge(code: invoice.trangThai),
+                  const SizedBox(width: 8),
+                  StatusBadge(code: invoice.effectiveStatus),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
                 'Căn hộ ${invoice.maCanHo} • ${invoice.tenToaNha}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppTheme.textSecondary,
+                  color: colors.textSecondary,
                 ),
               ),
+              if (overdueDays > 0 || invoice.isDueSoon) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: overdueDays > 0
+                        ? colors.dangerSoft
+                        : colors.warningSoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        overdueDays > 0
+                            ? Icons.warning_amber_rounded
+                            : Icons.schedule_rounded,
+                        size: 15,
+                        color:
+                            overdueDays > 0 ? colors.danger : colors.warning,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          overdueDays > 0
+                              ? 'Quá hạn $overdueDays ngày'
+                              : daysLeft == 0
+                                  ? 'Đến hạn thanh toán hôm nay'
+                                  : 'Còn $daysLeft ngày đến hạn',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: overdueDays > 0
+                                ? colors.danger
+                                : colors.warning,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               const Divider(),
               const SizedBox(height: 10),
@@ -458,11 +593,11 @@ class _InvoiceCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Hạn nộp',
                           style: TextStyle(
                             fontSize: 11,
-                            color: AppTheme.textSecondary,
+                            color: colors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -472,8 +607,8 @@ class _InvoiceCard extends StatelessWidget {
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: invoice.isOverdue
-                                ? AppTheme.danger
-                                : AppTheme.textPrimary,
+                                ? colors.danger
+                                : colors.textPrimary,
                           ),
                         ),
                       ],
@@ -482,20 +617,20 @@ class _InvoiceCard extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      const Text(
+                      Text(
                         'Tổng tiền',
                         style: TextStyle(
                           fontSize: 11,
-                          color: AppTheme.textSecondary,
+                          color: colors.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         formatCurrency(invoice.tongTien),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.primary,
+                          color: colors.primary,
                         ),
                       ),
                     ],
@@ -517,6 +652,7 @@ class _PaymentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -527,17 +663,19 @@ class _PaymentCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Text(
                       payment.maGiaoDich,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.navy,
+                        color: colors.navy,
                         fontSize: 15,
                       ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   StatusBadge(code: payment.trangThai),
                 ],
               ),
@@ -549,9 +687,9 @@ class _PaymentCard extends StatelessWidget {
               InfoRow(
                 label: 'Số tiền',
                 value: formatCurrency(payment.soTien),
-                valueStyle: const TextStyle(
+                valueStyle: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.primary,
+                  color: colors.primary,
                   fontSize: 14,
                 ),
               ),
@@ -572,9 +710,9 @@ class _PaymentCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   'Ghi chú: ${payment.ghiChu}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.textSecondary,
+                    color: colors.textSecondary,
                   ),
                 ),
               ],

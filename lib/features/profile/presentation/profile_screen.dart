@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_apt/core/config/api_config.dart';
 import 'package:flutter_apt/core/network/providers.dart';
 import 'package:flutter_apt/core/theme/app_theme.dart';
+import 'package:flutter_apt/core/theme/theme_provider.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
 import 'package:flutter_apt/features/auth/presentation/auth_provider.dart';
 
@@ -121,7 +122,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.danger),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.appColors.danger,
+            ),
             child: const Text('Đăng xuất'),
           ),
         ],
@@ -135,8 +138,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final user = ref.watch(authProvider).user;
     final serverUrl = ref.watch(serverUrlProvider);
+    final themeMode = ref.watch(themeModeProvider);
+    final uiScale = ref.watch(uiScaleProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -155,8 +161,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   children: [
                     CircleAvatar(
                       radius: 34,
-                      backgroundColor: AppTheme.primarySoft,
-                      foregroundColor: AppTheme.primary,
+                      backgroundColor: colors.primarySoft,
+                      foregroundColor: colors.primary,
                       child: Text(
                         (user?.hoTen.isNotEmpty ?? false)
                             ? user!.hoTen[0].toUpperCase()
@@ -170,10 +176,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     const SizedBox(height: 12),
                     Text(
                       user?.hoTen ?? 'Cư dân',
-                      style: const TextStyle(
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.navy,
+                        color: colors.navy,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -183,15 +190,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.primarySoft,
+                        color: colors.primarySoft,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         user?.vaiTroLabel ?? 'Cư dân',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.primary,
+                          color: colors.primary,
                         ),
                       ),
                     ),
@@ -217,13 +224,124 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
             const SizedBox(height: 16),
+
+            // Appearance & Display Settings (Dark Mode + Font/Icon Scale)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.palette_outlined,
+                          color: colors.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Hiển thị & Giao diện',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: colors.navy,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Chế độ giao diện',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        ChoiceChip(
+                          avatar: const Icon(
+                            Icons.brightness_auto_rounded,
+                            size: 16,
+                          ),
+                          label: const Text('Hệ thống'),
+                          selected: themeMode == ThemeMode.system,
+                          onSelected: (_) => ref
+                              .read(themeModeProvider.notifier)
+                              .setThemeMode(ThemeMode.system),
+                        ),
+                        ChoiceChip(
+                          avatar: const Icon(
+                            Icons.light_mode_rounded,
+                            size: 16,
+                          ),
+                          label: const Text('Sáng'),
+                          selected: themeMode == ThemeMode.light,
+                          onSelected: (_) => ref
+                              .read(themeModeProvider.notifier)
+                              .setThemeMode(ThemeMode.light),
+                        ),
+                        ChoiceChip(
+                          avatar: const Icon(
+                            Icons.dark_mode_rounded,
+                            size: 16,
+                          ),
+                          label: const Text('Tối'),
+                          selected: themeMode == ThemeMode.dark,
+                          onSelected: (_) => ref
+                              .read(themeModeProvider.notifier)
+                              .setThemeMode(ThemeMode.dark),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Cỡ chữ & biểu tượng',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final option in const <(double?, String)>[
+                          (null, 'Theo hệ thống'),
+                          (0.9, 'Nhỏ'),
+                          (1.0, 'Chuẩn'),
+                          (1.15, 'Lớn'),
+                          (1.3, 'Rất lớn'),
+                        ])
+                          ChoiceChip(
+                            label: Text(option.$2),
+                            selected: uiScale == option.$1,
+                            onSelected: (_) => ref
+                                .read(uiScaleProvider.notifier)
+                                .setScale(option.$1),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
             Card(
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.home_work_outlined,
-                      color: AppTheme.primary,
+                      color: colors.primary,
                     ),
                     title: const Text(
                       'Căn hộ & Biểu phí',
@@ -234,9 +352,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   const Divider(indent: 16, endIndent: 16),
                   ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.notifications_none_rounded,
-                      color: AppTheme.primary,
+                      color: colors.primary,
                     ),
                     title: const Text(
                       'Hộp thư thông báo',
@@ -253,9 +371,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.dns_outlined,
-                      color: AppTheme.navy,
+                      color: colors.navy,
                     ),
                     title: const Text(
                       'Máy chủ Backend',
@@ -278,9 +396,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             height: 22,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(
+                        : Icon(
                             Icons.wifi_tethering_rounded,
-                            color: AppTheme.success,
+                            color: colors.success,
                           ),
                     title: const Text(
                       'Kiểm tra kết nối (/health)',
@@ -297,8 +415,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: OutlinedButton.icon(
                 onPressed: _confirmLogout,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.danger,
-                  side: const BorderSide(color: AppTheme.danger),
+                  foregroundColor: colors.danger,
+                  side: BorderSide(color: colors.danger),
                 ),
                 icon: const Icon(Icons.logout_rounded),
                 label: const Text('Đăng xuất'),

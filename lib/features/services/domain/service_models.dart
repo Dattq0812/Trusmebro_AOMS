@@ -82,6 +82,9 @@ class FacilityBookingModel {
   final int soLuong;
   final String trangThai;
   final DateTime? taoLuc;
+  final DateTime? huyLuc;
+  final DateTime? batDau;
+  final DateTime? ketThuc;
   final String? facilityName;
   final String? slotSummary;
 
@@ -92,15 +95,82 @@ class FacilityBookingModel {
     required this.soLuong,
     required this.trangThai,
     this.taoLuc,
+    this.huyLuc,
+    this.batDau,
+    this.ketThuc,
     this.facilityName,
     this.slotSummary,
   });
+
+  bool canCancelAt(DateTime now) {
+    if (trangThai != 'DA_DAT') return false;
+    if (batDau == null) return true;
+    return batDau!.isAfter(now);
+  }
+
+  bool get canCancel => canCancelAt(DateTime.now());
+
+  bool isUpcomingAt(DateTime now) {
+    if (trangThai != 'DA_DAT') return false;
+    if (ketThuc != null) return ketThuc!.isAfter(now);
+    if (batDau != null) return batDau!.isAfter(now);
+    return true;
+  }
+
+  bool get isUpcoming => isUpcomingAt(DateTime.now());
+
+  bool get isCancelled => trangThai == 'DA_HUY';
+
+  FacilityBookingModel copyWith({
+    String? trangThai,
+    DateTime? huyLuc,
+  }) {
+    return FacilityBookingModel(
+      id: id,
+      khungGioId: khungGioId,
+      nguoiDungId: nguoiDungId,
+      soLuong: soLuong,
+      trangThai: trangThai ?? this.trangThai,
+      taoLuc: taoLuc,
+      huyLuc: huyLuc ?? this.huyLuc,
+      batDau: batDau,
+      ketThuc: ketThuc,
+      facilityName: facilityName,
+      slotSummary: slotSummary,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'khungGioId': khungGioId,
+      'nguoiDungId': nguoiDungId,
+      'soLuong': soLuong,
+      'trangThai': trangThai,
+      'taoLuc': taoLuc?.toIso8601String(),
+      'huyLuc': huyLuc?.toIso8601String(),
+      'batDau': batDau?.toIso8601String(),
+      'ketThuc': ketThuc?.toIso8601String(),
+      'facilityName': facilityName,
+      'slotSummary': slotSummary,
+    };
+  }
 
   factory FacilityBookingModel.fromJson(
     Map<String, dynamic> json, {
     String? facilityName,
     String? slotSummary,
+    DateTime? batDau,
+    DateTime? ketThuc,
   }) {
+    final parsedStart = batDau ?? parseDateTime(json['batDau']);
+    final parsedEnd = ketThuc ?? parseDateTime(json['ketThuc']);
+    final resolvedSummary = slotSummary ??
+        json['slotSummary']?.toString() ??
+        (parsedStart != null && parsedEnd != null
+            ? formatTimeRange(parsedStart, parsedEnd)
+            : null);
+
     return FacilityBookingModel(
       id: parseInt(json['id']),
       khungGioId: parseInt(json['khungGioId']),
@@ -108,8 +178,13 @@ class FacilityBookingModel {
       soLuong: parseInt(json['soLuong'], fallback: 1),
       trangThai: (json['trangThai'] ?? 'DA_DAT').toString(),
       taoLuc: parseDateTime(json['taoLuc']),
-      facilityName: facilityName,
-      slotSummary: slotSummary,
+      huyLuc: parseDateTime(json['huyLuc']),
+      batDau: parsedStart,
+      ketThuc: parsedEnd,
+      facilityName: facilityName ??
+          json['facilityName']?.toString() ??
+          json['tenTienIch']?.toString(),
+      slotSummary: resolvedSummary,
     );
   }
 }

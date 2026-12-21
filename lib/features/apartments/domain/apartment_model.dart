@@ -44,6 +44,16 @@ class ApartmentModel {
   final double dienTich;
   final List<ApartmentResidentModel> cuDan;
 
+  // Optional extended dossier fields (rendered automatically when backend adds them)
+  final int? tang;
+  final int? soPhongNgu;
+  final int? soPhongTam;
+  final String? huong;
+  final String? trangThai;
+  final String? maCongToDien;
+  final String? maCongToNuoc;
+  final String? ghiChuBanGiao;
+
   const ApartmentModel({
     required this.id,
     required this.toaNhaId,
@@ -52,9 +62,27 @@ class ApartmentModel {
     required this.maCanHo,
     required this.dienTich,
     this.cuDan = const [],
+    this.tang,
+    this.soPhongNgu,
+    this.soPhongTam,
+    this.huong,
+    this.trangThai,
+    this.maCongToDien,
+    this.maCongToNuoc,
+    this.ghiChuBanGiao,
   });
 
   String get displayLabel => '$maCanHo • $tenToaNha';
+
+  bool get hasExtendedInfo =>
+      tang != null ||
+      soPhongNgu != null ||
+      soPhongTam != null ||
+      (huong?.isNotEmpty ?? false) ||
+      (trangThai?.isNotEmpty ?? false) ||
+      (maCongToDien?.isNotEmpty ?? false) ||
+      (maCongToNuoc?.isNotEmpty ?? false) ||
+      (ghiChuBanGiao?.isNotEmpty ?? false);
 
   factory ApartmentModel.fromJson(Map<String, dynamic> json) {
     final rawResidents = json['cuDan'];
@@ -75,6 +103,14 @@ class ApartmentModel {
       maCanHo: (json['maCanHo'] ?? '').toString(),
       dienTich: parseDouble(json['dienTich']),
       cuDan: residents,
+      tang: parseNullableInt(json['tang']),
+      soPhongNgu: parseNullableInt(json['soPhongNgu']),
+      soPhongTam: parseNullableInt(json['soPhongTam']),
+      huong: json['huong']?.toString(),
+      trangThai: json['trangThai']?.toString(),
+      maCongToDien: json['maCongToDien']?.toString(),
+      maCongToNuoc: json['maCongToNuoc']?.toString(),
+      ghiChuBanGiao: json['ghiChuBanGiao']?.toString(),
     );
   }
 }

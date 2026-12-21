@@ -6,6 +6,7 @@ import 'package:flutter_apt/core/theme/app_theme.dart';
 import 'package:flutter_apt/core/utils/formatters.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
 import 'package:flutter_apt/features/apartments/domain/apartment_model.dart';
+import 'package:flutter_apt/features/apartments/presentation/apartment_dropdown.dart';
 import 'package:flutter_apt/features/apartments/presentation/apartments_provider.dart';
 import 'package:flutter_apt/features/services/domain/service_models.dart';
 import 'package:flutter_apt/features/services/presentation/services_provider.dart';
@@ -57,24 +58,25 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
   }
 
   Widget? _buildFab() {
+    final colors = context.appColors;
     return switch (_tabController.index) {
       1 => FloatingActionButton.extended(
           onPressed: () => _showCreateElevatorSheet(context, ref),
-          backgroundColor: AppTheme.primary,
+          backgroundColor: colors.primary,
           foregroundColor: Colors.white,
           icon: const Icon(Icons.elevator_outlined),
           label: const Text('Đăng ký thang máy'),
         ),
       2 => FloatingActionButton.extended(
           onPressed: () => showCreateVisitorSheet(context, ref),
-          backgroundColor: AppTheme.primary,
+          backgroundColor: colors.primary,
           foregroundColor: Colors.white,
           icon: const Icon(Icons.person_add_alt_1_rounded),
           label: const Text('Khai báo khách'),
         ),
       3 => FloatingActionButton.extended(
           onPressed: () => _showCreateServiceSheet(context, ref),
-          backgroundColor: AppTheme.primary,
+          backgroundColor: colors.primary,
           foregroundColor: Colors.white,
           icon: const Icon(Icons.add_rounded),
           label: const Text('Đăng ký dịch vụ'),
@@ -85,6 +87,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Tiện ích & Dịch vụ'),
@@ -92,9 +95,9 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
           controller: _tabController,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
-          labelColor: AppTheme.primary,
-          unselectedLabelColor: AppTheme.textSecondary,
-          indicatorColor: AppTheme.primary,
+          labelColor: colors.primary,
+          unselectedLabelColor: colors.textSecondary,
+          indicatorColor: colors.primary,
           labelStyle: const TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 13,
@@ -121,12 +124,18 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
   }
 }
 
-class _FacilitiesTab extends ConsumerWidget {
+class _FacilitiesTab extends ConsumerStatefulWidget {
   const _FacilitiesTab();
+
+  @override
+  ConsumerState<_FacilitiesTab> createState() => _FacilitiesTabState();
+}
+
+class _FacilitiesTabState extends ConsumerState<_FacilitiesTab> {
+  String _bookingFilter = 'ALL'; // ALL | UPCOMING | CANCELLED
 
   Future<void> _showBookDialog(
     BuildContext context,
-    WidgetRef ref,
     FacilityModel facility,
     FacilitySlotModel slot,
   ) async {
@@ -138,6 +147,7 @@ class _FacilitiesTab extends ConsumerWidget {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            final colors = context.appColors;
             return AlertDialog(
               title: Text('Đặt ${facility.ten}'),
               content: Column(
@@ -146,28 +156,31 @@ class _FacilitiesTab extends ConsumerWidget {
                 children: [
                   Text(
                     formatTimeRange(slot.batDau, slot.ketThuc),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.navy,
+                      color: colors.navy,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Còn trống: ${slot.conTrong}/${slot.sucChua} chỗ',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppTheme.textSecondary,
+                      color: colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Số lượng chỗ:',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                      const Expanded(
+                        child: Text(
+                          'Số lượng chỗ:',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
                       ),
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
                             onPressed: (!isSubmitting && quantity > 1)
@@ -217,35 +230,37 @@ class _FacilitiesTab extends ConsumerWidget {
                                   facilityName: facility.ten,
                                   slotSummary:
                                       formatTimeRange(slot.batDau, slot.ketThuc),
+                                  batDau: slot.batDau,
+                                  ketThuc: slot.ketThuc,
                                 );
-                            ref
-                                .read(sessionFacilityBookingsProvider.notifier)
+                            await ref
+                                .read(myFacilityBookingsProvider.notifier)
                                 .addBooking(booking);
                             ref.invalidate(facilitiesProvider);
                             if (dialogContext.mounted) {
                               Navigator.of(dialogContext).pop();
                             }
-                            if (context.mounted) {
+                            if (mounted) {
                               showAppSnackBar(
-                                context,
+                                this.context,
                                 'Đặt chỗ thành công! Mã lượt đặt #${booking.id}.',
                                 isSuccess: true,
                               );
                             }
                           } on ApiException catch (e) {
                             setDialogState(() => isSubmitting = false);
-                            if (context.mounted) {
+                            if (mounted) {
                               showAppSnackBar(
-                                context,
+                                this.context,
                                 e.displayMessage,
                                 isError: true,
                               );
                             }
                           } catch (e) {
                             setDialogState(() => isSubmitting = false);
-                            if (context.mounted) {
+                            if (mounted) {
                               showAppSnackBar(
-                                context,
+                                this.context,
                                 e.toString(),
                                 isError: true,
                               );
@@ -271,18 +286,39 @@ class _FacilitiesTab extends ConsumerWidget {
     );
   }
 
-  Future<void> _cancelBooking(
-    BuildContext context,
-    WidgetRef ref,
-    int bookingId,
-  ) async {
+  Future<void> _confirmAndCancelBooking(int bookingId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hủy lượt đặt tiện ích'),
+        content: Text('Bạn có chắc muốn hủy lượt đặt #$bookingId?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Giữ lại'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.appColors.danger,
+            ),
+            child: const Text('Hủy đặt'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _cancelBooking(bookingId);
+  }
+
+  Future<void> _cancelBooking(int bookingId) async {
     try {
       await ref.read(serviceApiProvider).cancelFacilityBooking(bookingId);
-      ref
-          .read(sessionFacilityBookingsProvider.notifier)
-          .removeBooking(bookingId);
+      await ref
+          .read(myFacilityBookingsProvider.notifier)
+          .markCancelled(bookingId);
       ref.invalidate(facilitiesProvider);
-      if (context.mounted) {
+      if (mounted) {
         showAppSnackBar(
           context,
           'Đã hủy lượt đặt #$bookingId thành công.',
@@ -290,20 +326,17 @@ class _FacilitiesTab extends ConsumerWidget {
         );
       }
     } on ApiException catch (e) {
-      if (context.mounted) {
+      if (mounted) {
         showAppSnackBar(context, e.displayMessage, isError: true);
       }
     } catch (e) {
-      if (context.mounted) {
+      if (mounted) {
         showAppSnackBar(context, e.toString(), isError: true);
       }
     }
   }
 
-  Future<void> _showCancelByIdDialog(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
+  Future<void> _showCancelByIdDialog() async {
     final controller = TextEditingController();
     await showDialog<void>(
       context: context,
@@ -335,7 +368,7 @@ class _FacilitiesTab extends ConsumerWidget {
                   return;
                 }
                 Navigator.of(dialogContext).pop();
-                await _cancelBooking(context, ref, id);
+                await _cancelBooking(id);
               },
               child: const Text('Hủy lượt đặt'),
             ),
@@ -347,14 +380,24 @@ class _FacilitiesTab extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
     final facilitiesAsync = ref.watch(facilitiesProvider);
-    final recentBookings = ref.watch(sessionFacilityBookingsProvider);
+    final allBookings = ref.watch(myFacilityBookingsProvider);
+
+    final filteredBookings = switch (_bookingFilter) {
+      'UPCOMING' => allBookings.where((b) => b.isUpcoming).toList(),
+      'CANCELLED' => allBookings.where((b) => b.isCancelled).toList(),
+      _ => allBookings,
+    };
 
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(facilitiesProvider);
-        await ref.read(facilitiesProvider.future);
+        await Future.wait([
+          ref.read(facilitiesProvider.future),
+          ref.read(myFacilityBookingsProvider.notifier).refresh(),
+        ]);
       },
       child: facilitiesAsync.when(
         loading: () =>
@@ -368,70 +411,153 @@ class _FacilitiesTab extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(20),
             children: [
+              // Persistent "Lịch đặt của tôi" section
               Row(
                 children: [
-                  const Expanded(
-                    child: SectionHeader(title: 'Tiện ích trong tòa nhà'),
+                  Expanded(
+                    child: SectionHeader(
+                      title: 'Lịch đặt của tôi (${allBookings.length})',
+                    ),
                   ),
                   TextButton.icon(
-                    onPressed: () => _showCancelByIdDialog(context, ref),
+                    onPressed: _showCancelByIdDialog,
                     icon: const Icon(Icons.cancel_outlined, size: 17),
                     label: const Text('Hủy theo mã'),
                   ),
                 ],
               ),
-              if (recentBookings.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Card(
-                  color: AppTheme.primarySoft.withValues(alpha: 0.5),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Lượt đặt vừa tạo trong phiên',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.navy,
-                            fontSize: 13,
-                          ),
+              if (allBookings.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Tất cả'),
+                      selected: _bookingFilter == 'ALL',
+                      onSelected: (_) =>
+                          setState(() => _bookingFilter = 'ALL'),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Sắp tới'),
+                      selected: _bookingFilter == 'UPCOMING',
+                      onSelected: (_) =>
+                          setState(() => _bookingFilter = 'UPCOMING'),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Đã hủy'),
+                      selected: _bookingFilter == 'CANCELLED',
+                      onSelected: (_) =>
+                          setState(() => _bookingFilter = 'CANCELLED'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (filteredBookings.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Text(
+                        'Không có lượt đặt nào trong bộ lọc này.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colors.textSecondary,
                         ),
-                        const SizedBox(height: 8),
-                        ...recentBookings.map(
-                          (b) => Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    '#${b.id} • ${b.facilityName ?? 'Tiện ích'} (${b.soLuong} chỗ)'
-                                    '${b.slotSummary != null ? '\n${b.slotSummary}' : ''}',
-                                    style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  )
+                else
+                  ...filteredBookings.map(
+                    (b) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Card(
+                        color: b.isCancelled
+                            ? colors.surface
+                            : colors.primarySoft.withValues(alpha: 0.45),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '#${b.id} • ${b.facilityName ?? 'Tiện ích'}',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: colors.navy,
+                                        fontSize: 14,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                TextButton(
-                                  onPressed: () =>
-                                      _cancelBooking(context, ref, b.id),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppTheme.danger,
+                                  const SizedBox(width: 8),
+                                  StatusBadge(code: b.trangThai),
+                                ],
+                              ),
+                              if (b.slotSummary != null) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  b.slotSummary!,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: colors.textPrimary,
                                   ),
-                                  child: const Text('Hủy'),
                                 ),
                               ],
-                            ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Số lượng: ${b.soLuong} chỗ'
+                                      '${b.taoLuc != null ? ' • Đặt lúc ${formatDateTime(b.taoLuc)}' : ''}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: colors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  if (b.canCancel)
+                                    TextButton(
+                                      onPressed: () =>
+                                          _confirmAndCancelBooking(b.id),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: colors.danger,
+                                      ),
+                                      child: const Text('Hủy đặt'),
+                                    ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 14),
+              ] else
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 16),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Text(
+                        'Chưa có lượt đặt nào được lưu. Khi bạn đặt chỗ tiện ích bên dưới, lịch đặt sẽ được lưu lại tại đây kể cả khi mở lại ứng dụng.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colors.textSecondary,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
-              ] else
-                const SizedBox(height: 10),
+              const SectionHeader(title: 'Tiện ích trong tòa nhà'),
+              const SizedBox(height: 10),
               if (facilities.isEmpty)
                 const Padding(
-                  padding: EdgeInsets.only(top: 48),
+                  padding: EdgeInsets.only(top: 32),
                   child: EmptyStateView(
                     icon: Icons.pool_outlined,
                     title: 'Chưa có tiện ích khả dụng',
@@ -454,12 +580,12 @@ class _FacilitiesTab extends ConsumerWidget {
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.primarySoft,
+                                    color: colors.primarySoft,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.sports_tennis_rounded,
-                                    color: AppTheme.primary,
+                                    color: colors.primary,
                                     size: 22,
                                   ),
                                 ),
@@ -471,17 +597,17 @@ class _FacilitiesTab extends ConsumerWidget {
                                     children: [
                                       Text(
                                         facility.ten,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.w700,
-                                          color: AppTheme.navy,
+                                          color: colors.navy,
                                         ),
                                       ),
                                       Text(
                                         'Sức chứa tối đa: ${facility.sucChua} người',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
-                                          color: AppTheme.textSecondary,
+                                          color: colors.textSecondary,
                                         ),
                                       ),
                                     ],
@@ -494,9 +620,9 @@ class _FacilitiesTab extends ConsumerWidget {
                               const SizedBox(height: 10),
                               Text(
                                 facility.moTa!,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
-                                  color: AppTheme.textSecondary,
+                                  color: colors.textSecondary,
                                 ),
                               ),
                             ],
@@ -504,11 +630,11 @@ class _FacilitiesTab extends ConsumerWidget {
                             const Divider(),
                             const SizedBox(height: 10),
                             if (facility.khungGio.isEmpty)
-                              const Text(
+                              Text(
                                 'Hiện chưa có khung giờ mở đặt sắp tới.',
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: AppTheme.textSecondary,
+                                  color: colors.textSecondary,
                                 ),
                               )
                             else
@@ -521,7 +647,7 @@ class _FacilitiesTab extends ConsumerWidget {
                                       vertical: 10,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppTheme.background,
+                                      color: colors.background,
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Row(
@@ -536,10 +662,10 @@ class _FacilitiesTab extends ConsumerWidget {
                                                   slot.batDau,
                                                   slot.ketThuc,
                                                 ),
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 13,
                                                   fontWeight: FontWeight.w600,
-                                                  color: AppTheme.navy,
+                                                  color: colors.navy,
                                                 ),
                                               ),
                                               const SizedBox(height: 2),
@@ -550,19 +676,19 @@ class _FacilitiesTab extends ConsumerWidget {
                                                 style: TextStyle(
                                                   fontSize: 12,
                                                   color: slot.isAvailable
-                                                      ? AppTheme.success
-                                                      : AppTheme.danger,
+                                                      ? colors.success
+                                                      : colors.danger,
                                                   fontWeight: FontWeight.w600,
                                                 ),
                                               ),
                                             ],
                                           ),
                                         ),
+                                        const SizedBox(width: 8),
                                         ElevatedButton(
                                           onPressed: slot.isAvailable
                                               ? () => _showBookDialog(
                                                     context,
-                                                    ref,
                                                     facility,
                                                     slot,
                                                   )
@@ -599,6 +725,7 @@ class _ElevatorTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.appColors;
     final elevatorsAsync = ref.watch(elevatorRegistrationsProvider);
 
     return RefreshIndicator(
@@ -652,13 +779,14 @@ class _ElevatorTab extends ConsumerWidget {
                           Expanded(
                             child: Text(
                               'Ngày ${formatDate(item.ngayChuyen)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
-                                color: AppTheme.navy,
+                                color: colors.navy,
                               ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           StatusBadge(code: item.trangThai),
                         ],
                       ),
@@ -693,6 +821,7 @@ class _ServiceRegistrationsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.appColors;
     final servicesAsync = ref.watch(serviceRegistrationsProvider);
 
     return RefreshIndicator(
@@ -742,17 +871,19 @@ class _ServiceRegistrationsTab extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
                             child: Text(
                               item.tenDichVu,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
-                                color: AppTheme.navy,
+                                color: colors.navy,
                               ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           StatusBadge(code: item.trangThai),
                         ],
                       ),
@@ -760,9 +891,9 @@ class _ServiceRegistrationsTab extends ConsumerWidget {
                         const SizedBox(height: 8),
                         Text(
                           item.moTa!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: AppTheme.textSecondary,
+                            color: colors.textSecondary,
                           ),
                         ),
                       ],
@@ -880,6 +1011,7 @@ class _CreateElevatorSheetState extends ConsumerState<_CreateElevatorSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final apartments = ref.watch(apartmentsProvider).value ?? [];
     if (apartments.isNotEmpty) {
       _apartmentId ??= apartments.first.id;
@@ -897,47 +1029,37 @@ class _CreateElevatorSheetState extends ConsumerState<_CreateElevatorSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Đăng ký thang máy chuyển đồ',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: AppTheme.navy,
+                color: colors.navy,
               ),
             ),
             const SizedBox(height: 16),
-            DropdownButtonFormField<int>(
-              initialValue: _apartmentId,
-              items: apartments
-                  .map(
-                    (apt) => DropdownMenuItem<int>(
-                      value: apt.id,
-                      child: Text(apt.displayLabel),
-                    ),
-                  )
-                  .toList(),
+            ApartmentDropdownField(
+              apartments: apartments,
+              selectedId: _apartmentId,
+              labelText: 'Căn hộ',
               onChanged: _isSubmitting
                   ? null
                   : (val) => setState(() => _apartmentId = val),
-              decoration: const InputDecoration(
-                labelText: 'Căn hộ',
-                prefixIcon: Icon(Icons.home_work_outlined),
-              ),
             ),
             const SizedBox(height: 12),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppTheme.border),
+                side: BorderSide(color: colors.border),
               ),
               leading: const Icon(Icons.calendar_today_outlined),
               title: const Text('Ngày chuyển', style: TextStyle(fontSize: 12)),
               subtitle: Text(
                 formatDate(_selectedDate),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.navy,
+                  color: colors.navy,
                 ),
               ),
               onTap: _isSubmitting
@@ -963,14 +1085,14 @@ class _CreateElevatorSheetState extends ConsumerState<_CreateElevatorSheet> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
-                      side: const BorderSide(color: AppTheme.border),
+                      side: BorderSide(color: colors.border),
                     ),
                     title: const Text('Từ giờ', style: TextStyle(fontSize: 12)),
                     subtitle: Text(
                       formatTimeOfDay(_startTime),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.navy,
+                        color: colors.navy,
                       ),
                     ),
                     onTap: _isSubmitting
@@ -992,14 +1114,15 @@ class _CreateElevatorSheetState extends ConsumerState<_CreateElevatorSheet> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
-                      side: const BorderSide(color: AppTheme.border),
+                      side: BorderSide(color: colors.border),
                     ),
-                    title: const Text('Đến giờ', style: TextStyle(fontSize: 12)),
+                    title:
+                        const Text('Đến giờ', style: TextStyle(fontSize: 12)),
                     subtitle: Text(
                       formatTimeOfDay(_endTime),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.navy,
+                        color: colors.navy,
                       ),
                     ),
                     onTap: _isSubmitting
@@ -1141,6 +1264,7 @@ class _CreateServiceSheetState extends ConsumerState<_CreateServiceSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final apartments = ref.watch(apartmentsProvider).value ?? [];
     if (apartments.isNotEmpty) {
       _apartmentId ??= apartments.first.id;
@@ -1160,32 +1284,22 @@ class _CreateServiceSheetState extends ConsumerState<_CreateServiceSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Đăng ký dịch vụ chung cư',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.navy,
+                  color: colors.navy,
                 ),
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<int>(
-                initialValue: _apartmentId,
-                items: apartments
-                    .map(
-                      (apt) => DropdownMenuItem<int>(
-                        value: apt.id,
-                        child: Text(apt.displayLabel),
-                      ),
-                    )
-                    .toList(),
+              ApartmentDropdownField(
+                apartments: apartments,
+                selectedId: _apartmentId,
+                labelText: 'Căn hộ',
                 onChanged: _isSubmitting
                     ? null
                     : (val) => setState(() => _apartmentId = val),
-                decoration: const InputDecoration(
-                  labelText: 'Căn hộ',
-                  prefixIcon: Icon(Icons.home_work_outlined),
-                ),
               ),
               const SizedBox(height: 12),
               Wrap(

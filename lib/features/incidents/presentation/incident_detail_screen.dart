@@ -64,6 +64,7 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final detailAsync = ref.watch(incidentDetailProvider(widget.incidentId));
 
     return Scaffold(
@@ -100,10 +101,10 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
                             Expanded(
                               child: Text(
                                 incident.tieuDe,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w800,
-                                  color: AppTheme.navy,
+                                  color: colors.navy,
                                 ),
                               ),
                             ),
@@ -114,9 +115,9 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
                         const SizedBox(height: 12),
                         Text(
                           incident.moTa,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
-                            color: AppTheme.textPrimary,
+                            color: colors.textPrimary,
                             height: 1.5,
                           ),
                         ),
@@ -165,12 +166,12 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
                 ),
                 const SizedBox(height: 12),
                 if (incident.lichSu.isEmpty)
-                  const Card(
+                  Card(
                     child: Padding(
-                      padding: EdgeInsets.all(18),
+                      padding: const EdgeInsets.all(18),
                       child: Text(
                         'Chưa có cập nhật lịch sử.',
-                        style: TextStyle(color: AppTheme.textSecondary),
+                        style: TextStyle(color: colors.textSecondary),
                       ),
                     ),
                   )
@@ -198,27 +199,28 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
   }
 
   Widget _buildRatingFormCard() {
+    final colors = context.appColors;
     return Card(
-      color: AppTheme.primarySoft.withValues(alpha: 0.6),
+      color: colors.primarySoft.withValues(alpha: 0.6),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Đánh giá chất lượng xử lý',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.navy,
+                color: colors.navy,
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Sự cố đã hoàn tất. Đánh giá của bạn sẽ đóng yêu cầu này.',
               style: TextStyle(
                 fontSize: 13,
-                color: AppTheme.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
             const SizedBox(height: 12),
@@ -230,12 +232,12 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
                   onPressed: _isSubmittingRating
                       ? null
                       : () => setState(() => _selectedStars = star),
-                  iconSize: 34,
+                  iconSize: 32,
                   icon: Icon(
                     star <= _selectedStars
                         ? Icons.star_rounded
                         : Icons.star_outline_rounded,
-                    color: AppTheme.warning,
+                    color: colors.warning,
                   ),
                 );
               }),
@@ -274,8 +276,9 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
   }
 
   Widget _buildSubmittedRatingCard(IncidentRatingModel rating) {
+    final colors = context.appColors;
     return Card(
-      color: AppTheme.successSoft.withValues(alpha: 0.45),
+      color: colors.successSoft.withValues(alpha: 0.5),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -283,15 +286,16 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
           children: [
             Row(
               children: [
-                const Text(
-                  'Đánh giá của bạn',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.navy,
-                    fontSize: 15,
+                Expanded(
+                  child: Text(
+                    'Đánh giá của bạn',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: colors.navy,
+                      fontSize: 15,
+                    ),
                   ),
                 ),
-                const Spacer(),
                 Row(
                   children: List.generate(5, (index) {
                     return Icon(
@@ -299,7 +303,7 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
                           ? Icons.star_rounded
                           : Icons.star_outline_rounded,
                       size: 18,
-                      color: AppTheme.warning,
+                      color: colors.warning,
                     );
                   }),
                 ),
@@ -309,18 +313,18 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
               const SizedBox(height: 8),
               Text(
                 rating.nhanXet!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppTheme.textPrimary,
+                  color: colors.textPrimary,
                 ),
               ),
             ],
             const SizedBox(height: 6),
             Text(
               'Đánh giá lúc: ${formatDateTime(rating.taoLuc)}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppTheme.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
           ],
@@ -341,6 +345,7 @@ class _TimelineTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,8 +356,8 @@ class _TimelineTile extends StatelessWidget {
                 width: 12,
                 height: 12,
                 margin: const EdgeInsets.only(top: 4),
-                decoration: const BoxDecoration(
-                  color: AppTheme.primary,
+                decoration: BoxDecoration(
+                  color: colors.primary,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -360,7 +365,7 @@ class _TimelineTile extends StatelessWidget {
                 Expanded(
                   child: Container(
                     width: 2,
-                    color: AppTheme.border,
+                    color: colors.border,
                     margin: const EdgeInsets.symmetric(vertical: 4),
                   ),
                 ),
@@ -375,27 +380,27 @@ class _TimelineTile extends StatelessWidget {
                 children: [
                   Text(
                     item.hanhDongLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.navy,
+                      color: colors.navy,
                       fontSize: 14,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '${item.nguoiDung} • ${formatDateTime(item.taoLuc)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppTheme.textSecondary,
+                      color: colors.textSecondary,
                     ),
                   ),
                   if (item.ghiChu != null && item.ghiChu!.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
                       item.ghiChu!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: AppTheme.textPrimary,
+                        color: colors.textPrimary,
                       ),
                     ),
                   ],

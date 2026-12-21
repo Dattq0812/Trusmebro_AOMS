@@ -94,6 +94,7 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final invoiceAsync = ref.watch(invoiceDetailProvider(widget.invoiceId));
 
     return Scaffold(
@@ -101,7 +102,8 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
         title: const Text('Yêu cầu thanh toán'),
       ),
       body: invoiceAsync.when(
-        loading: () => const LoadingView(message: 'Đang tải thông tin hóa đơn...'),
+        loading: () =>
+            const LoadingView(message: 'Đang tải thông tin hóa đơn...'),
         error: (error, _) => ErrorStateView(
           error: error,
           onRetry: () => ref.invalidate(invoiceDetailProvider(widget.invoiceId)),
@@ -122,10 +124,10 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                         children: [
                           Text(
                             'Hóa đơn ${formatMonthLabel(invoice.thang)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: AppTheme.navy,
+                              color: colors.navy,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -141,10 +143,10 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                           InfoRow(
                             label: 'Số tiền cần thanh toán',
                             value: formatCurrency(invoice.tongTien),
-                            valueStyle: const TextStyle(
+                            valueStyle: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
-                              color: AppTheme.primary,
+                              color: colors.primary,
                             ),
                           ),
                         ],
@@ -152,11 +154,11 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
+                  Text(
                     'Phương thức thanh toán',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.navy,
+                      color: colors.navy,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -177,13 +179,11 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: selected
-                                ? AppTheme.primarySoft
-                                : AppTheme.surface,
+                                ? colors.primarySoft
+                                : colors.surface,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: selected
-                                  ? AppTheme.primary
-                                  : AppTheme.border,
+                              color: selected ? colors.primary : colors.border,
                               width: selected ? 1.5 : 1,
                             ),
                           ),
@@ -192,8 +192,8 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                               Icon(
                                 icon,
                                 color: selected
-                                    ? AppTheme.primary
-                                    : AppTheme.textSecondary,
+                                    ? colors.primary
+                                    : colors.textSecondary,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -202,8 +202,8 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                                   style: TextStyle(
                                     fontWeight: FontWeight.w600,
                                     color: selected
-                                        ? AppTheme.primary
-                                        : AppTheme.textPrimary,
+                                        ? colors.primary
+                                        : colors.textPrimary,
                                   ),
                                 ),
                               ),
@@ -212,8 +212,8 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                                     ? Icons.radio_button_checked_rounded
                                     : Icons.radio_button_off_rounded,
                                 color: selected
-                                    ? AppTheme.primary
-                                    : AppTheme.textSecondary,
+                                    ? colors.primary
+                                    : colors.textSecondary,
                               ),
                             ],
                           ),
@@ -222,11 +222,11 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                     );
                   }),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Mã giao dịch / Mã tham chiếu',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.navy,
+                      color: colors.navy,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -258,11 +258,11 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Ghi chú (tùy chọn)',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.navy,
+                      color: colors.navy,
                     ),
                   ),
                   const SizedBox(height: 8),

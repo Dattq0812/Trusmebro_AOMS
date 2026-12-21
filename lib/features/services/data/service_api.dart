@@ -17,12 +17,32 @@ class ServiceApi {
         .toList();
   }
 
+  /// Attempts to fetch resident booking history if the backend supports
+  /// `GET /api/dat-tien-ich`. Returns `null` cleanly if the endpoint is not
+  /// yet deployed on the backend (404), allowing local persisted fallback.
+  Future<List<FacilityBookingModel>?> tryGetMyFacilityBookings() async {
+    try {
+      final json = await _client.getJson('/api/dat-tien-ich');
+      final data = json['duLieu'];
+      if (data is! List) return [];
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map(FacilityBookingModel.fromJson)
+          .toList();
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
   Future<FacilityBookingModel> bookFacility({
     required int facilityId,
     required int khungGioId,
     required int soLuong,
     String? facilityName,
     String? slotSummary,
+    DateTime? batDau,
+    DateTime? ketThuc,
   }) async {
     final json = await _client.postJson(
       '/api/tien-ich/$facilityId/dat-cho',
@@ -39,6 +59,8 @@ class ServiceApi {
       data,
       facilityName: facilityName,
       slotSummary: slotSummary,
+      batDau: batDau,
+      ketThuc: ketThuc,
     );
   }
 

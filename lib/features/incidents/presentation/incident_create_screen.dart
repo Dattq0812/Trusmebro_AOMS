@@ -5,11 +5,17 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_apt/core/network/api_exception.dart';
 import 'package:flutter_apt/core/theme/app_theme.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
+import 'package:flutter_apt/features/apartments/presentation/apartment_dropdown.dart';
 import 'package:flutter_apt/features/apartments/presentation/apartments_provider.dart';
 import 'package:flutter_apt/features/incidents/presentation/incidents_provider.dart';
 
 class IncidentCreateScreen extends ConsumerStatefulWidget {
-  const IncidentCreateScreen({super.key});
+  final int? initialApartmentId;
+
+  const IncidentCreateScreen({
+    super.key,
+    this.initialApartmentId,
+  });
 
   @override
   ConsumerState<IncidentCreateScreen> createState() =>
@@ -35,6 +41,12 @@ class _IncidentCreateScreenState extends ConsumerState<IncidentCreateScreen> {
     'Vệ sinh',
     'Khác',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedApartmentId = widget.initialApartmentId;
+  }
 
   @override
   void dispose() {
@@ -90,6 +102,7 @@ class _IncidentCreateScreenState extends ConsumerState<IncidentCreateScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final apartmentsAsync = ref.watch(apartmentsProvider);
 
     return Scaffold(
@@ -97,7 +110,8 @@ class _IncidentCreateScreenState extends ConsumerState<IncidentCreateScreen> {
         title: const Text('Gửi báo cáo sự cố'),
       ),
       body: apartmentsAsync.when(
-        loading: () => const LoadingView(message: 'Đang tải danh sách căn hộ...'),
+        loading: () =>
+            const LoadingView(message: 'Đang tải danh sách căn hộ...'),
         error: (error, _) => ErrorStateView(
           error: error,
           onRetry: () => ref.invalidate(apartmentsProvider),
@@ -112,7 +126,10 @@ class _IncidentCreateScreenState extends ConsumerState<IncidentCreateScreen> {
             );
           }
 
-          _selectedApartmentId ??= apartments.first.id;
+          if (_selectedApartmentId == null ||
+              !apartments.any((a) => a.id == _selectedApartmentId)) {
+            _selectedApartmentId = apartments.first.id;
+          }
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(20),
@@ -121,37 +138,27 @@ class _IncidentCreateScreenState extends ConsumerState<IncidentCreateScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Căn hộ gặp sự cố',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.navy,
+                      color: colors.navy,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  DropdownButtonFormField<int>(
-                    initialValue: _selectedApartmentId,
-                    items: apartments
-                        .map(
-                          (apt) => DropdownMenuItem<int>(
-                            value: apt.id,
-                            child: Text(apt.displayLabel),
-                          ),
-                        )
-                        .toList(),
+                  ApartmentDropdownField(
+                    apartments: apartments,
+                    selectedId: _selectedApartmentId,
                     onChanged: _isSubmitting
                         ? null
                         : (val) => setState(() => _selectedApartmentId = val),
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.home_work_outlined),
-                    ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'Danh mục (tùy chọn)',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.navy,
+                      color: colors.navy,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -183,11 +190,11 @@ class _IncidentCreateScreenState extends ConsumerState<IncidentCreateScreen> {
                     ),
                   ],
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'Tiêu đề sự cố',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.navy,
+                      color: colors.navy,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -210,11 +217,11 @@ class _IncidentCreateScreenState extends ConsumerState<IncidentCreateScreen> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Mô tả chi tiết',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.navy,
+                      color: colors.navy,
                     ),
                   ),
                   const SizedBox(height: 8),
