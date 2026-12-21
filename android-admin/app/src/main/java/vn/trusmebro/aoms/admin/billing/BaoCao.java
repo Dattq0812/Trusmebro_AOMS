@@ -1,11 +1,14 @@
 package vn.trusmebro.aoms.admin.billing;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import vn.trusmebro.aoms.admin.model.BaoCaoDong;
+import vn.trusmebro.aoms.admin.model.TienIch;
 
 /** Folds the backend's month × building report rows into what the charts show. */
 public final class BaoCao {
@@ -51,6 +54,31 @@ public final class BaoCao {
             if ("CHO_DUYET".equals(row.trangThai)) {
                 dem[1] += row.soLuong;
             }
+        }
+        return result;
+    }
+
+    /**
+     * Booked places per facility (sum of {@code daDat} over its slots), most booked first, at most {@code toiDa}
+     * rows. Facilities with no bookings are left out. Two facilities with the same name get " #id" so neither hides.
+     */
+    public static Map<String, Integer> tienIchTheoLuotDat(List<TienIch> tienIch, int toiDa) {
+        List<TienIch> coDat = new ArrayList<>();
+        Map<TienIch, Integer> luot = new HashMap<>();
+        for (TienIch ti : tienIch) {
+            int tong = 0;
+            for (TienIch.KhungGio kg : ti.khungGio) {
+                tong += kg.daDat;
+            }
+            if (tong > 0) {
+                coDat.add(ti);
+                luot.put(ti, tong);
+            }
+        }
+        coDat.sort((a, b) -> luot.get(b) - luot.get(a));
+        Map<String, Integer> result = new LinkedHashMap<>();
+        for (TienIch ti : coDat.subList(0, Math.min(toiDa, coDat.size()))) {
+            result.put(result.containsKey(ti.ten) ? ti.ten + " #" + ti.id : ti.ten, luot.get(ti));
         }
         return result;
     }

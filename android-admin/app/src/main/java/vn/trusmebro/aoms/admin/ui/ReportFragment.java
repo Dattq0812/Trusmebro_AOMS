@@ -40,7 +40,10 @@ import vn.trusmebro.aoms.admin.data.ReportRepository;
 import vn.trusmebro.aoms.admin.databinding.FragmentReportBinding;
 import vn.trusmebro.aoms.admin.model.SuCo;
 
-/** Revenue (6 months), this month's collection rate, incidents by status and registrations, from /api/bao-cao/*. */
+/**
+ * Revenue (6 months), this month's collection rate, incidents by status, registrations (from /api/bao-cao/*)
+ * and the most booked facilities (from /api/tien-ich).
+ */
 public class ReportFragment extends Fragment {
     private FragmentReportBinding binding;
 
@@ -73,6 +76,7 @@ public class ReportFragment extends Fragment {
                         veCongNo(binding.chartCongNo, result.daThu, result.conNo);
                         veSuCo(binding.chartSuCo, result.suCo);
                         veDichVu(result.dichVu);
+                        veTienIch(result.tienIch);
                     }
 
                     @Override
@@ -202,6 +206,19 @@ public class ReportFragment extends Fragment {
         }
         binding.txtDichVuCho.setText(getString(R.string.dang_cho_duyet_dv, thangMayCho, dichVuCho));
         veNgang(binding.chartDichVu, tong, getString(R.string.dang_ky_dich_vu_bao_cao));
+    }
+
+    /** Top facilities by booked places; the most booked one is also named in the line above the chart. */
+    private void veTienIch(Map<String, Integer> tienIch) {
+        if (tienIch.isEmpty()) {
+            binding.txtTienIch.setText(R.string.tien_ich_chua_co_luot);
+            binding.chartTienIch.setVisibility(View.GONE);
+            return;
+        }
+        Map.Entry<String, Integer> dauBang = tienIch.entrySet().iterator().next();
+        binding.txtTienIch.setText(getString(R.string.tien_ich_ghi_chu, dauBang.getKey(), dauBang.getValue()));
+        binding.chartTienIch.setVisibility(View.VISIBLE);
+        veNgang(binding.chartTienIch, tienIch, getString(R.string.tien_ich_dung_nhieu_nhat));
     }
 
     /** Horizontal bars, first map entry drawn on top; values are counts. */
