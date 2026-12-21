@@ -6,6 +6,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.View;
 import android.widget.TextView;
@@ -26,7 +27,9 @@ import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -79,7 +82,7 @@ final class Ui {
             return false;
         }
         new Session(activity).clear();
-        Toast.makeText(activity, "Phiên đăng nhập đã hết hạn", Toast.LENGTH_LONG).show();
+        Toast.makeText(activity, R.string.het_phien, Toast.LENGTH_LONG).show();
         activity.startActivity(new Intent(activity, LoginActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         activity.finish();
@@ -112,11 +115,11 @@ final class Ui {
     static void nhanHoaDon(TextView pill, String trangThai) {
         pill.setVisibility(View.VISIBLE);
         if ("DA_THANH_TOAN".equals(trangThai)) {
-            nhan(pill, "Đã thanh toán", R.color.status_ok_bg, R.color.status_ok_fg);
+            nhan(pill, pill.getContext().getString(R.string.da_thanh_toan), R.color.status_ok_bg, R.color.status_ok_fg);
         } else if ("CHO_DUYET".equals(trangThai)) {
-            nhan(pill, "Chờ duyệt", R.color.status_warn_bg, R.color.status_warn_fg);
+            nhan(pill, pill.getContext().getString(R.string.cho_duyet), R.color.status_warn_bg, R.color.status_warn_fg);
         } else {
-            nhan(pill, "Chưa thanh toán", R.color.status_bad_bg, R.color.status_bad_fg);
+            nhan(pill, pill.getContext().getString(R.string.chua_thanh_toan), R.color.status_bad_bg, R.color.status_bad_fg);
         }
     }
 
@@ -124,11 +127,11 @@ final class Ui {
     static void nhanDuyet(TextView pill, String trangThai) {
         pill.setVisibility(View.VISIBLE);
         if ("CHO_DUYET".equals(trangThai)) {
-            nhan(pill, "Chờ duyệt", R.color.status_warn_bg, R.color.status_warn_fg);
+            nhan(pill, pill.getContext().getString(R.string.cho_duyet), R.color.status_warn_bg, R.color.status_warn_fg);
         } else if ("DA_DUYET".equals(trangThai)) {
-            nhan(pill, "Đã duyệt", R.color.status_ok_bg, R.color.status_ok_fg);
+            nhan(pill, pill.getContext().getString(R.string.da_duyet), R.color.status_ok_bg, R.color.status_ok_fg);
         } else {
-            nhan(pill, "Từ chối", R.color.status_bad_bg, R.color.status_bad_fg);
+            nhan(pill, pill.getContext().getString(R.string.tu_choi), R.color.status_bad_bg, R.color.status_bad_fg);
         }
     }
 
@@ -161,6 +164,24 @@ final class Ui {
             }
         }
         return true;
+    }
+
+    /** Joins the non-empty parts with " · " (data only, so no string resource needed). */
+    static String cham(String... phan) {
+        return noi(" · ", phan);
+    }
+
+    /** Joins the non-empty parts one per line. */
+    static String dong(String... phan) {
+        return noi("\n", phan);
+    }
+
+    private static String noi(String giua, String[] phan) {
+        List<String> co = new ArrayList<>();
+        for (String p : phan) {
+            if (p != null && !p.isEmpty()) co.add(p);
+        }
+        return TextUtils.join(giua, co);
     }
 
     static String chu(TextInputLayout layout) {
@@ -234,6 +255,11 @@ final class Ui {
         } catch (ParseException e) {
             return value;
         }
+    }
+
+    /** "2026-10" → "10/2026". */
+    static String thang(String yyyyMm) {
+        return yyyyMm == null || yyyyMm.length() < 7 ? "" : yyyyMm.substring(5, 7) + "/" + yyyyMm.substring(0, 4);
     }
 
     /** "08:00:00" → "08:00". */

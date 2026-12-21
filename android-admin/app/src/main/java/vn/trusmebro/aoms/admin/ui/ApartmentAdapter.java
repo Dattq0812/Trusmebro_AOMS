@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.databinding.ItemApartmentBinding;
 import vn.trusmebro.aoms.admin.model.CanHo;
 
@@ -48,7 +49,7 @@ final class ApartmentAdapter extends ListAdapter<CanHo, ApartmentAdapter.Holder>
         CanHo canHo = getItem(position);
         holder.binding.txtMaCanHo.setText(canHo.maCanHo);
         holder.binding.txtToaNha.setText(canHo.tenToaNha);
-        holder.binding.txtDienTich.setText(Ui.so(canHo.dienTich) + " m²");
+        holder.binding.txtDienTich.setText(holder.itemView.getContext().getString(R.string.dien_tich_m2, Ui.so(canHo.dienTich)));
         holder.binding.getRoot().setOnClickListener(v -> onClick.onClick(canHo));
     }
 

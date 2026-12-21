@@ -54,17 +54,17 @@ public class ApartmentDetailActivity extends AppCompatActivity {
     private final Adapter adapter = new Adapter();
 
     private final CardAdapter<HoaDon> hoaDonAdapter = new CardAdapter<>((b, hd) -> {
-        b.txtTieuDe.setText("Tháng " + hd.thang.substring(5) + "/" + hd.thang.substring(0, 4));
+        b.txtTieuDe.setText(getString(R.string.thang_x, Ui.thang(hd.thang)));
         Ui.nhanHoaDon(b.txtNhan, hd.trangThai);
         b.txtChiTiet.setText(Ui.tien(hd.tongTien));
-        b.txtPhu.setText("Hạn nộp " + Ui.ngayTuServer(hd.hanNop));
+        b.txtPhu.setText(getString(R.string.han_nop_x, Ui.ngayTuServer(hd.hanNop)));
         b.getRoot().setOnClickListener(v -> startActivity(InvoiceDetailActivity.intent(this, hd.id)));
     });
 
     private final ActivityResultLauncher<Intent> moForm = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK) {
-                    Snackbar.make(binding.getRoot(), "Đã thêm cư dân vào căn hộ", Snackbar.LENGTH_SHORT)
+                    Snackbar.make(binding.getRoot(), R.string.da_them_cu_dan, Snackbar.LENGTH_SHORT)
                             .setAnchorView(binding.fabThem).show();
                     tai();
                 }
@@ -143,9 +143,9 @@ public class ApartmentDetailActivity extends AppCompatActivity {
                         dangTai(false);
                         canHo = result.canHo;
                         binding.txtMaCanHo.setText(canHo.maCanHo);
-                        binding.txtThongTin.setText(canHo.tenToaNha + " · " + Ui.so(canHo.dienTich) + " m²");
-                        binding.tabs.getTabAt(0).setText(getString(R.string.tab_cu_dan) + " (" + canHo.cuDan.size() + ")");
-                        binding.tabs.getTabAt(1).setText(getString(R.string.tab_hoa_don_ngan) + " (" + result.hoaDon.size() + ")");
+                        binding.txtThongTin.setText(getString(R.string.toa_dien_tich, canHo.tenToaNha, Ui.so(canHo.dienTich)));
+                        binding.tabs.getTabAt(0).setText(getString(R.string.tab_dem, getString(R.string.tab_cu_dan), canHo.cuDan.size()));
+                        binding.tabs.getTabAt(1).setText(getString(R.string.tab_dem, getString(R.string.tab_hoa_don_ngan), result.hoaDon.size()));
                         adapter.setData(canHo.cuDan);
                         hoaDonAdapter.setData(result.hoaDon);
                         hienTab();
@@ -206,7 +206,7 @@ public class ApartmentDetailActivity extends AppCompatActivity {
             String ma = Ui.chu(form.layoutMaCanHo);
             String dienTichText = Ui.chu(form.layoutDienTich);
             Integer toaNhaId = toaNha.get(String.valueOf(form.edtToaNha.getText()));
-            form.layoutMaCanHo.setError(KiemTra.batBuoc(ma, "Mã căn hộ", 20));
+            form.layoutMaCanHo.setError(KiemTra.batBuoc(ma, getString(R.string.ma_can_ho), 20));
             form.layoutDienTich.setError(KiemTra.dienTich(dienTichText));
             if (!Ui.hopLe(form.layoutMaCanHo, form.layoutDienTich)) {
                 return false;
@@ -230,7 +230,7 @@ public class ApartmentDetailActivity extends AppCompatActivity {
             public void onSuccess(CanHo result) {
                 dialog.dismiss();
                 setResult(RESULT_OK);
-                Snackbar.make(binding.getRoot(), "Đã cập nhật căn hộ", Snackbar.LENGTH_SHORT)
+                Snackbar.make(binding.getRoot(), R.string.da_cap_nhat_can_ho, Snackbar.LENGTH_SHORT)
                         .setAnchorView(binding.fabThem.getVisibility() == View.VISIBLE ? binding.fabThem : null).show();
                 tai();
             }
@@ -251,8 +251,7 @@ public class ApartmentDetailActivity extends AppCompatActivity {
     private void xacNhanHuyGan(CanHo.CuDan cuDan) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.huy_gan)
-                .setMessage(cuDan.hoTen + " sẽ không còn là cư dân của căn hộ này từ hôm nay. "
-                        + "Lịch sử cư trú vẫn được giữ lại.")
+                .setMessage(getString(R.string.huy_gan_hoi, cuDan.hoTen))
                 .setNegativeButton(R.string.huy, null)
                 .setPositiveButton(R.string.huy_gan, (d, w) -> huyGan(cuDan))
                 .show();
@@ -266,7 +265,7 @@ public class ApartmentDetailActivity extends AppCompatActivity {
         }, new Async.Callback<Boolean>() {
             @Override
             public void onSuccess(Boolean ok) {
-                Snackbar.make(binding.getRoot(), "Đã hủy gắn " + cuDan.hoTen, Snackbar.LENGTH_LONG)
+                Snackbar.make(binding.getRoot(), getString(R.string.da_huy_gan, cuDan.hoTen), Snackbar.LENGTH_LONG)
                         .setAnchorView(binding.fabThem).show();
                 tai();
             }
@@ -311,12 +310,12 @@ public class ApartmentDetailActivity extends AppCompatActivity {
             CanHo.CuDan cuDan = items.get(position);
             holder.b.txtHoTen.setText(cuDan.hoTen);
             boolean chuSoHuu = "CHU_SO_HUU".equals(cuDan.vaiTroCuDan);
-            Ui.nhan(holder.b.txtVaiTro, chuSoHuu ? "Chủ sở hữu" : "Người thuê",
+            Ui.nhan(holder.b.txtVaiTro, getString(chuSoHuu ? R.string.chu_so_huu : R.string.nguoi_thue),
                     chuSoHuu ? R.color.status_ok_bg : R.color.status_muted_bg,
                     chuSoHuu ? R.color.status_ok_fg : R.color.status_muted_fg);
-            holder.b.txtLienHe.setText(cuDan.email + (cuDan.sdt == null ? "" : " · " + cuDan.sdt));
-            holder.b.txtThoiHan.setText("Từ " + Ui.ngayTuServer(cuDan.batDau)
-                    + (cuDan.ketThuc == null ? "" : " đến hết " + Ui.ngayTuServer(cuDan.ketThuc)));
+            holder.b.txtLienHe.setText(Ui.cham(cuDan.email, cuDan.sdt));
+            holder.b.txtThoiHan.setText(cuDan.ketThuc == null ? getString(R.string.tu_ngay, Ui.ngayTuServer(cuDan.batDau))
+                    : getString(R.string.tu_ngay_den, Ui.ngayTuServer(cuDan.batDau), Ui.ngayTuServer(cuDan.ketThuc)));
             // Backend keeps a resident active through their end date, and DELETE only ends open-ended
             // stays, so the button is offered only when there is no end date yet.
             holder.b.btnHuyGan.setVisibility(cuDan.ketThuc == null ? View.VISIBLE : View.GONE);

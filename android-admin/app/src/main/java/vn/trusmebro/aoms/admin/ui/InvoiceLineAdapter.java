@@ -51,15 +51,15 @@ final class InvoiceLineAdapter extends RecyclerView.Adapter<InvoiceLineAdapter.H
         b.txtCanHo.setText(item.maCanHo);
         BigDecimal daCo = daPhatHanh.get(item.id);
         if (daCo != null) {
-            b.txtChiTiet.setText(item.tenToaNha + " · " + Ui.so(item.dienTich) + " m²");
+            b.txtChiTiet.setText(context.getString(R.string.toa_dien_tich, item.tenToaNha, Ui.so(item.dienTich)));
             b.txtTongTien.setText(Ui.tien(daCo));
             trangThai(b, R.string.da_phat_hanh, R.color.status_ok_bg, R.color.status_ok_fg);
         } else if (!TinhPhi.coKhoanPhi(khoanPhi, item)) {
-            b.txtChiTiet.setText(item.tenToaNha + " chưa có khoản phí");
+            b.txtChiTiet.setText(context.getString(R.string.toa_chua_co_phi, item.tenToaNha));
             b.txtTongTien.setText("—");
             trangThai(b, R.string.bo_qua, R.color.status_muted_bg, R.color.status_muted_fg);
         } else {
-            b.txtChiTiet.setText(item.tenToaNha + " · " + Ui.so(item.dienTich) + " m²");
+            b.txtChiTiet.setText(context.getString(R.string.toa_dien_tich, item.tenToaNha, Ui.so(item.dienTich)));
             b.txtTongTien.setText(Ui.tien(TinhPhi.tongTien(khoanPhi, item)));
             b.txtTrangThaiDong.setText(R.string.se_phat_hanh);
             b.txtTrangThaiDong.setBackgroundTintList(ColorStateList.valueOf(

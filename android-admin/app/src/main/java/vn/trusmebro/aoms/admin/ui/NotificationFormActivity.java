@@ -32,7 +32,7 @@ import vn.trusmebro.aoms.admin.model.ThongBao;
 public class NotificationFormActivity extends AppCompatActivity {
     static final String KET_QUA = "soNguoiNhan";
     private static final String[] PHAM_VI = {ThongBao.TOAN_KHU, ThongBao.TOA_NHA, ThongBao.CAN_HO};
-    private static final String[] NHAN_PHAM_VI = {"Toàn khu", "Một tòa nhà", "Một căn hộ"};
+    private String[] nhanPhamVi;
 
     private ActivityNotificationFormBinding binding;
     /** Label → id for the building and apartment dropdowns. */
@@ -48,9 +48,10 @@ public class NotificationFormActivity extends AppCompatActivity {
         Ui.padSystemBars(binding.getRoot());
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
-        binding.edtPhamVi.setSimpleItems(NHAN_PHAM_VI);
+        nhanPhamVi = getResources().getStringArray(R.array.pham_vi_thong_bao);
+        binding.edtPhamVi.setSimpleItems(nhanPhamVi);
         if (savedInstanceState == null) {
-            binding.edtPhamVi.setText(NHAN_PHAM_VI[0], false);
+            binding.edtPhamVi.setText(nhanPhamVi[0], false);
         }
         binding.edtPhamVi.setOnItemClickListener((p, v, pos, id) -> {
             binding.edtDoiTuong.setText("", false);
@@ -64,8 +65,8 @@ public class NotificationFormActivity extends AppCompatActivity {
 
     private int phamVi() {
         String text = String.valueOf(binding.edtPhamVi.getText());
-        for (int i = 0; i < NHAN_PHAM_VI.length; i++) {
-            if (NHAN_PHAM_VI[i].equals(text)) return i;
+        for (int i = 0; i < nhanPhamVi.length; i++) {
+            if (nhanPhamVi[i].equals(text)) return i;
         }
         return 0;
     }
@@ -109,16 +110,16 @@ public class NotificationFormActivity extends AppCompatActivity {
         String doiTuong = String.valueOf(binding.edtDoiTuong.getText());
         Integer id = phamVi == 1 ? toaNha.get(doiTuong) : phamVi == 2 ? canHo.get(doiTuong) : null;
 
-        binding.layoutDoiTuong.setError(phamVi != 0 && id == null ? (phamVi == 1 ? "Chọn tòa nhà" : "Chọn căn hộ") : null);
-        binding.layoutTieuDe.setError(KiemTra.batBuoc(tieuDe, "Tiêu đề", 150));
-        binding.layoutNoiDung.setError(KiemTra.batBuoc(noiDung, "Nội dung", 10000));
+        binding.layoutDoiTuong.setError(phamVi != 0 && id == null ? (phamVi == 1 ? getString(R.string.chon_toa_nha) : getString(R.string.chon_can_ho)) : null);
+        binding.layoutTieuDe.setError(KiemTra.batBuoc(tieuDe, getString(R.string.tieu_de), 150));
+        binding.layoutNoiDung.setError(KiemTra.batBuoc(noiDung, getString(R.string.noi_dung), 10000));
         if (!Ui.hopLe(binding.layoutDoiTuong, binding.layoutTieuDe, binding.layoutNoiDung)) {
             return;
         }
-        String nguoiNhan = phamVi == 0 ? "toàn bộ cư dân" : "cư dân " + doiTuong;
+        String nguoiNhan = phamVi == 0 ? getString(R.string.toan_bo_cu_dan) : getString(R.string.cu_dan_x, doiTuong);
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Gửi thông báo?")
-                .setMessage("\"" + tieuDe + "\" sẽ được gửi đến " + nguoiNhan + ". Thông báo đã gửi không thu hồi được.")
+                .setTitle(R.string.gui_thong_bao_hoi)
+                .setMessage(getString(R.string.gui_thong_bao_mo_ta, tieuDe, nguoiNhan))
                 .setNegativeButton(R.string.huy, null)
                 .setPositiveButton(R.string.gui, (d, w) -> guiThat(PHAM_VI[phamVi], tieuDe, noiDung,
                         phamVi == 1 ? id : null, phamVi == 2 ? id : null))

@@ -54,7 +54,7 @@ public class LoginActivity extends AppCompatActivity {
         String email = String.valueOf(binding.edtEmail.getText()).trim();
         String matKhau = String.valueOf(binding.edtMatKhau.getText());
         if (email.isEmpty() || matKhau.isEmpty()) {
-            hienLoi("Vui lòng nhập email và mật khẩu");
+            hienLoi(getString(R.string.nhap_email_mat_khau));
             return;
         }
         dangTai(true);
@@ -76,7 +76,7 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void hienMayChu() {
-        binding.txtMayChu.setText(getString(R.string.may_chu) + ": " + MayChu.hienTai(this));
+        binding.txtMayChu.setText(getString(R.string.may_chu_x, MayChu.hienTai(this)));
     }
 
     private void dangTai(boolean loading) {

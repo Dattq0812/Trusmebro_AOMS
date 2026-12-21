@@ -19,6 +19,15 @@
         <item name="colorSurfaceContainerHigh">@color/m3_surface_container_high</item>
         <item name="colorError">@color/m3_error</item>
         <item name="materialCardViewStyle">@style/Widget.AomsAdmin.Card</item>
+        <item name="android:windowAnimationStyle">@style/AomsAdmin.SlideAnimation</item>
+    </style>
+
+    <!-- Lab A5 NC3, applied app-wide: a new screen slides in from the right, Back slides it out. -->
+    <style name="AomsAdmin.SlideAnimation" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/slide_in_right</item>
+        <item name="android:activityOpenExitAnimation">@anim/slide_out_left</item>
+        <item name="android:activityCloseEnterAnimation">@anim/slide_in_left</item>
+        <item name="android:activityCloseExitAnimation">@anim/slide_out_right</item>
     </style>
 
     <!-- Flat outlined cards: clearer separation than shadows on large tablet screens. -->
@@ -32,8 +41,11 @@
     <style name="Widget.AomsAdmin.HomeStat" parent="">
         <item name="android:orientation">vertical</item>
         <item name="android:gravity">center_horizontal</item>
-        <item name="android:paddingVertical">10dp</item>
-        <item name="android:paddingHorizontal">4dp</item>
+        <!-- paddingVertical/Horizontal need API 26; minSdk is 24. -->
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:background">?attr/selectableItemBackground</item>
