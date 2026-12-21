@@ -83,20 +83,16 @@ public class InvoiceFragment extends Fragment {
         binding.statBoQua.txtNhan.setText(R.string.bo_qua);
 
         String[] months = thangGanDay(6);
-        chonThang(state == null ? months[0] : state.getString("thang", months[0]));
-        for (String month : months) {
-            Chip chip = (Chip) getLayoutInflater().inflate(R.layout.chip_loc, binding.chipThang, false);
-            chip.setId(View.generateViewId());
-            chip.setTag(month);
-            chip.setText(Ui.thang(month));
-            chip.setChecked(month.equals(thang));
-            binding.chipThang.addView(chip);
+        String[] nhan = new String[months.length];
+        for (int i = 0; i < months.length; i++) {
+            nhan[i] = Ui.thang(months[i]);
         }
-        binding.chipThang.setOnCheckedStateChangeListener((group, ids) -> {
-            if (!ids.isEmpty()) {
-                chonThang((String) group.findViewById(ids.get(0)).getTag());
-                taiDuLieu();
-            }
+        chonThang(state == null ? months[0] : state.getString("thang", months[0]));
+        binding.edtThang.setSimpleItems(nhan);
+        binding.edtThang.setText(Ui.thang(thang), false);
+        binding.edtThang.setOnItemClickListener((parent, v, position, id) -> {
+            chonThang(months[position]);
+            taiDuLieu();
         });
 
         binding.edtHanNop.setOnClickListener(v -> chonHanNop());
