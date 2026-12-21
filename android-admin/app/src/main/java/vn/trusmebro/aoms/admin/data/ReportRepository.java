@@ -12,8 +12,9 @@ import java.util.Map;
 import vn.trusmebro.aoms.admin.billing.BaoCao;
 import vn.trusmebro.aoms.admin.model.BaoCaoDong;
 import vn.trusmebro.aoms.admin.model.SuCo;
+import vn.trusmebro.aoms.admin.model.TienIch;
 
-/** Reports (backend Phase 6: GET /api/bao-cao/doanh-thu, /cong-no, /su-co, /dich-vu). */
+/** Reports (backend Phase 6: GET /api/bao-cao/doanh-thu, /cong-no, /su-co, /dich-vu; plus GET /api/tien-ich). */
 public final class ReportRepository {
     /** Revenue is grouped by invoice month: money collected for that month's invoices. */
     public static final class DuLieu {
@@ -24,15 +25,18 @@ public final class ReportRepository {
         public final Map<String, Integer> suCo;
         /** Kind → {total, pending}; see BaoCao.dichVuTheoLoai. */
         public final Map<String, int[]> dichVu;
+        /** Facility name → places booked in its upcoming slots, most booked first (top 5). */
+        public final Map<String, Integer> tienIch;
 
         DuLieu(String thangNay, Map<String, BigDecimal> doanhThu6Thang, BigDecimal conNo, Map<String, Integer> suCo,
-               Map<String, int[]> dichVu) {
+               Map<String, int[]> dichVu, Map<String, Integer> tienIch) {
             this.thangNay = thangNay;
             this.doanhThu6Thang = doanhThu6Thang;
             this.daThu = doanhThu6Thang.get(thangNay);
             this.conNo = conNo;
             this.suCo = suCo;
             this.dichVu = dichVu;
+            this.tienIch = tienIch;
         }
     }
 
@@ -50,10 +54,14 @@ public final class ReportRepository {
         List<BaoCaoDong> congNo = ApiClient.goi(context, api.baoCao("cong-no", thangNay)).duLieu;
         List<BaoCaoDong> suCo = ApiClient.goi(context, api.baoCao("su-co", null)).duLieu;
         List<BaoCaoDong> dichVu = ApiClient.goi(context, api.baoCao("dich-vu", null)).duLieu;
+        // ponytail: no /bao-cao for facilities yet, so this counts bookings of upcoming slots only
+        // (GET /api/tien-ich returns slots after now). Switch to a backend report once one exists.
+        List<TienIch> tienIch = ApiClient.goi(context, api.tienIch()).duLieu;
         return new DuLieu(thangNay,
                 BaoCao.theoThang(doanhThu, thangNay, 6, true),
                 BaoCao.theoThang(congNo, thangNay, 1, false).get(thangNay),
                 BaoCao.suCoTheoTrangThai(suCo, SuCo.TRANG_THAI),
-                BaoCao.dichVuTheoLoai(dichVu));
+                BaoCao.dichVuTheoLoai(dichVu),
+                BaoCao.tienIchTheoLuotDat(tienIch, 5));
     }
 }

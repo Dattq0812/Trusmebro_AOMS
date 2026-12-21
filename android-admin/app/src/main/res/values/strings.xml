@@ -253,6 +253,9 @@
     <string name="thang_chua_dong">%1$d tháng chưa đóng: %2$s</string>
     <string name="no_tren_nguong">Nợ trên %1$d tháng</string>
     <string name="qua_han">Quá hạn</string>
+    <string name="tien_ich_dung_nhieu_nhat">Tiện ích được đặt nhiều nhất</string>
+    <string name="tien_ich_ghi_chu">Số chỗ đã đặt ở các khung giờ sắp tới · nhiều nhất: %1$s (%2$d chỗ)</string>
+    <string name="tien_ich_chua_co_luot">Chưa có lượt đặt nào ở các khung giờ sắp tới</string>
     <string name="nhac_no">Nhắc nợ</string>
     <string name="nhac_no_hoi">Gửi nhắc nợ cho căn %1$s?</string>
     <string name="nhac_no_tieu_de">Nhắc nộp phí dịch vụ</string>

@@ -12,6 +12,7 @@ import java.util.Map;
 
 import vn.trusmebro.aoms.admin.model.BaoCaoDong;
 import vn.trusmebro.aoms.admin.model.SuCo;
+import vn.trusmebro.aoms.admin.model.TienIch;
 
 public class BaoCaoTest {
     @Test
@@ -28,6 +29,34 @@ public class BaoCaoTest {
         assertEquals(new BigDecimal("300.50"), result.get("2026-01"));
         assertEquals(new BigDecimal("50"), result.get("2025-09"));
         assertEquals(BigDecimal.ZERO, result.get("2025-12"));
+    }
+
+    @Test
+    public void tienIchDatNhieuNhatDungDauBoTienIchChuaAiDat() {
+        List<TienIch> list = Arrays.asList(
+                tienIch(1, "Phòng gym", 3, 2),
+                tienIch(2, "Hồ bơi", 10, 4),
+                tienIch(3, "Sân tennis"),          // no slots
+                tienIch(4, "Phòng sinh hoạt", 0),  // slot nobody booked
+                tienIch(5, "Hồ bơi", 1));          // same name in another building
+        Map<String, Integer> result = BaoCao.tienIchTheoLuotDat(list, 5);
+
+        assertEquals(Arrays.asList("Hồ bơi", "Phòng gym", "Hồ bơi #5"), new ArrayList<>(result.keySet()));
+        assertEquals(Integer.valueOf(14), result.get("Hồ bơi"));
+        assertEquals(Integer.valueOf(5), result.get("Phòng gym"));
+        assertEquals(1, BaoCao.tienIchTheoLuotDat(list, 1).size());
+    }
+
+    private static TienIch tienIch(int id, String ten, int... daDat) {
+        TienIch ti = new TienIch();
+        ti.id = id;
+        ti.ten = ten;
+        for (int d : daDat) {
+            TienIch.KhungGio kg = new TienIch.KhungGio();
+            kg.daDat = d;
+            ti.khungGio.add(kg);
+        }
+        return ti;
     }
 
     @Test
