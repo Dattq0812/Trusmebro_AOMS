@@ -11,7 +11,7 @@
     <string name="xin_chao">Xin chào, %1$s</string>
 
     <string name="tab_can_ho">Căn hộ</string>
-    <string name="tab_hoa_don">Chốt hóa đơn</string>
+    <string name="tab_hoa_don">Thu phí tháng</string>
     <!-- Navigation label: must fit the 80dp navigation rail without truncation. -->
     <string name="tab_hoa_don_ngan">Hóa đơn</string>
     <string name="tab_bao_cao">Báo cáo</string>
@@ -50,16 +50,16 @@
     <string name="quay_lai">Quay lại</string>
 
     <string name="chua_co_can_ho">Chưa có căn hộ nào</string>
-    <string name="thang">Tháng</string>
+    <string name="thang">Tháng thu phí</string>
     <string name="han_nop">Hạn nộp</string>
-    <string name="chot_hoa_don">Chốt hóa đơn</string>
+    <string name="chot_hoa_don">Gửi yêu cầu thu phí</string>
     <string name="huy">Hủy</string>
     <string name="bieu_phi">Biểu phí</string>
     <string name="danh_sach_can_ho">Danh sách căn hộ</string>
-    <string name="se_phat_hanh">Sẽ phát hành</string>
-    <string name="da_phat_hanh">Đã phát hành</string>
+    <string name="se_phat_hanh">Cần thu</string>
+    <string name="da_phat_hanh">Đã báo phí</string>
     <string name="bo_qua">Bỏ qua</string>
-    <string name="tong_phat_hanh">Tổng tiền sẽ phát hành</string>
+    <string name="tong_phat_hanh">Tổng tiền cần thu</string>
     <string name="mo_ta_dong_hoa_don">Căn %1$s, %2$s, %3$s, %4$s</string>
     <string name="doanh_thu_6_thang">Doanh thu 6 tháng (triệu đồng)</string>
     <string name="cong_no">Tình trạng thu phí tháng này</string>
@@ -137,7 +137,7 @@
     <string name="sua_can_ho">Sửa căn hộ</string>
     <string name="ma_can_ho">Mã căn hộ</string>
     <string name="dien_tich">Diện tích</string>
-    <string name="dien_tich_goi_y">Chỉ áp dụng cho hóa đơn phát hành sau khi sửa</string>
+    <string name="dien_tich_goi_y">Chỉ áp dụng cho hóa đơn tạo sau khi sửa</string>
     <string name="tab_cu_dan">Cư dân</string>
     <string name="chua_co_hoa_don">Căn hộ chưa có hóa đơn</string>
     <string name="chi_tiet_hoa_don">Chi tiết hóa đơn</string>
@@ -227,14 +227,14 @@
     <string name="hoa_don_so">Hóa đơn #%1$d</string>
     <string name="toa_han_nop">%1$s · Hạn nộp %2$s</string>
     <string name="so_nhan_don_gia">%1$s × %2$s</string>
-    <string name="bien_lai_noi_dung">Số biên lai: %1$s\nSố tiền: %2$s\nPhát hành lúc: %3$s</string>
-    <string name="chot_hoa_don_hoi">Chốt hóa đơn tháng %1$s?</string>
-    <string name="chot_hoa_don_mo_ta">Phát hành %1$d hóa đơn, tổng %2$s, hạn nộp %3$s.\nCăn đã có hóa đơn tháng này hoặc tòa chưa có khoản phí sẽ được bỏ qua.</string>
-    <string name="da_phat_hanh_x">Đã phát hành %1$d hóa đơn tháng %2$s</string>
-    <string name="khong_co_hoa_don_moi">Không có hóa đơn mới cho tháng %1$s</string>
+    <string name="bien_lai_noi_dung">Số biên lai: %1$s\nSố tiền: %2$s\nLập lúc: %3$s</string>
+    <string name="chot_hoa_don_hoi">Gửi yêu cầu thu phí tháng %1$s?</string>
+    <string name="chot_hoa_don_mo_ta">Tạo hóa đơn cho %1$d căn, tổng %2$s, hạn nộp %3$s. Cư dân sẽ thấy khoản phải nộp trong app.\nCăn đã báo phí tháng này hoặc tòa chưa có khoản phí sẽ được bỏ qua.</string>
+    <string name="da_phat_hanh_x">Đã gửi yêu cầu thu phí tháng %2$s cho %1$d căn</string>
+    <string name="khong_co_hoa_don_moi">Không còn căn nào cần thu phí tháng %1$s</string>
     <string name="stat_trong_thang">trong tháng</string>
     <string name="stat_thieu_phi">thiếu phí</string>
-    <string name="chua_co_phi_chot">Chưa có khoản phí nào. Cần tạo khoản phí cho tòa nhà trước khi chốt.</string>
+    <string name="chua_co_phi_chot">Chưa có khoản phí nào. Cần tạo khoản phí cho tòa nhà trước khi thu phí.</string>
     <string name="phi_theo_m2">%1$s · %2$s %3$s/m²</string>
     <string name="phi_theo_can">%1$s · %2$s %3$s/căn</string>
     <string name="toa_chua_co_phi">%1$s chưa có khoản phí</string>
@@ -249,9 +249,9 @@
     <string name="duyet_thanh_toan_hoi">Duyệt thanh toán?</string>
     <string name="tu_choi_thanh_toan_hoi">Từ chối thanh toán?</string>
     <string name="xac_nhan_thanh_toan">%1$s\nSố tiền %2$s, mã giao dịch %3$s.\n%4$s</string>
-    <string name="duyet_thanh_toan_mo_ta">Hóa đơn sẽ chuyển sang đã thanh toán và hệ thống phát hành biên lai.</string>
+    <string name="duyet_thanh_toan_mo_ta">Hóa đơn sẽ chuyển sang đã thanh toán và hệ thống lập biên lai.</string>
     <string name="tu_choi_thanh_toan_mo_ta">Hóa đơn trở lại trạng thái chưa thanh toán.</string>
-    <string name="da_duyet_thanh_toan">Đã duyệt, biên lai đã được phát hành</string>
+    <string name="da_duyet_thanh_toan">Đã duyệt và lập biên lai</string>
     <string name="da_tu_choi_giao_dich">Đã từ chối giao dịch</string>
     <string name="thanh_toan_chi_tiet">%1$s · Mã GD %2$s\nGửi ngày %3$s</string>
     <string name="thang_chua_dong">%1$d tháng chưa đóng: %2$s</string>
