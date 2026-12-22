@@ -51,7 +51,7 @@ public class InvoiceFragment extends Fragment {
     private List<KhoanPhi> khoanPhi = Collections.emptyList();
     private Map<Integer, BigDecimal> daPhatHanh = Collections.emptyMap();
     private String thang;   // yyyy-MM
-    private String hanNop;  // yyyy-MM-dd
+    String hanNop;          // yyyy-MM-dd
     /** Fee chip picked in "Biểu phí" (0 = all); the list then shows only that fee's building. */
     private int phiLoc;
 
@@ -91,6 +91,9 @@ public class InvoiceFragment extends Fragment {
             nhan[i] = Ui.thang(months[i]);
         }
         chonThang(state == null ? months[0] : state.getString("thang", months[0]));
+        if (state != null && state.getString("hanNop") != null) {
+            datHanNop(parseUtc(state.getString("hanNop"))); // keep the picked date, not the month's default
+        }
         phiLoc = state == null ? 0 : state.getInt("phi");
         binding.chipsPhi.setOnCheckedStateChangeListener((group, ids) -> {
             if (!ids.isEmpty()) {
@@ -98,7 +101,7 @@ public class InvoiceFragment extends Fragment {
                 apLoc();
             }
         });
-        binding.edtThang.setSimpleItems(nhan);
+        Ui.danhSachChon(binding.edtThang, nhan);
         binding.edtThang.setText(Ui.thang(thang), false);
         binding.edtThang.setOnItemClickListener((parent, v, position, id) -> {
             chonThang(months[position]);
@@ -117,6 +120,7 @@ public class InvoiceFragment extends Fragment {
         super.onSaveInstanceState(outState);
         if (thang != null) {
             outState.putString("thang", thang);
+            outState.putString("hanNop", hanNop);
         }
         outState.putInt("phi", phiLoc);
     }
@@ -196,10 +200,19 @@ public class InvoiceFragment extends Fragment {
 
     private void chonThang(String value) {
         thang = value;
-        Calendar due = batDauThangUtc(value);
+        datHanNop(hanMacDinh(value, MaterialDatePicker.todayInUtcMilliseconds()));
+    }
+
+    /** The 10th of the next month; for an old month whose 10th has passed, 10 days from today, so new invoices never start overdue. */
+    static long hanMacDinh(String yyyyMm, long homNayUtc) {
+        Calendar due = batDauThangUtc(yyyyMm);
         due.add(Calendar.MONTH, 1);
         due.set(Calendar.DAY_OF_MONTH, 10);
-        datHanNop(due.getTimeInMillis());
+        if (due.getTimeInMillis() < homNayUtc) {
+            due.setTimeInMillis(homNayUtc);
+            due.add(Calendar.DAY_OF_MONTH, 10);
+        }
+        return due.getTimeInMillis();
     }
 
     private void chonHanNop() {
@@ -216,7 +229,7 @@ public class InvoiceFragment extends Fragment {
     }
 
     /** MaterialDatePicker works in UTC millis; keep every date conversion in UTC to avoid off-by-one days. */
-    private void datHanNop(long utcMillis) {
+    void datHanNop(long utcMillis) {
         hanNop = format("yyyy-MM-dd").format(utcMillis);
         binding.edtHanNop.setText(format("dd/MM/yyyy").format(utcMillis));
     }

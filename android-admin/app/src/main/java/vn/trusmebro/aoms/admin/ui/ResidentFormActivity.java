@@ -27,6 +27,8 @@ import vn.trusmebro.aoms.admin.databinding.ActivityResidentFormBinding;
  */
 public class ResidentFormActivity extends AppCompatActivity {
     private static final String EXTRA_CAN_HO_ID = "canHoId";
+    /** Result: the start date (yyyy-MM-dd) of the resident just added. */
+    static final String KET_QUA_BAT_DAU = "batDau";
     private static final String[] VAI_TRO = {"CHU_SO_HUU", "NGUOI_THUE"};
     private String[] nhanVaiTro;
 
@@ -56,7 +58,7 @@ public class ResidentFormActivity extends AppCompatActivity {
         binding.edtBatDau.setText(Ui.hienNgay(batDau));
 
         nhanVaiTro = getResources().getStringArray(R.array.vai_tro_cu_dan);
-        binding.edtVaiTro.setSimpleItems(nhanVaiTro);
+        Ui.danhSachChon(binding.edtVaiTro, nhanVaiTro);
         binding.toggleLoai.addOnButtonCheckedListener((group, id, checked) -> {
             if (checked) {
                 hienLoai(id == R.id.btnMoi);
@@ -157,7 +159,7 @@ public class ResidentFormActivity extends AppCompatActivity {
         }, new Async.Callback<Boolean>() {
             @Override
             public void onSuccess(Boolean ok) {
-                setResult(RESULT_OK);
+                setResult(RESULT_OK, new Intent().putExtra(KET_QUA_BAT_DAU, batDauGui));
                 finish();
             }
 

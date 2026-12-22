@@ -112,6 +112,7 @@ Bản debug cho phép `http`; bản release chỉ cho `https` (form chọn máy 
 - `CanHoTest`: tìm căn hộ không phân biệt dấu / hoa thường, tách chủ hộ và người thuê.
 - `SuCoTest`: nút nào hiện cho vai trò nào ở trạng thái nào (khớp `incidents.js`).
 - `KhungGioIsoTest`: giờ khung tiện ích gửi kèm múi giờ thiết bị.
+- `HanNopTest`: hạn nộp mặc định là ngày 10 tháng sau, tháng cũ đã qua hạn thì lùi 10 ngày từ hôm nay.
 - `ChuCaiDauTest`: chữ cái avatar lấy từ tên gọi (từ cuối).
 
 Test giao diện (Espresso) chạy trên emulator đang mở, không cần backend:
@@ -120,6 +121,7 @@ Test giao diện (Espresso) chạy trên emulator đang mở, không cần backe
 ./gradlew connectedDebugAndroidTest
 ```
 
+- `InvoiceFragmentTest`: xoay màn hình vẫn giữ hạn nộp đã chọn và đủ 6 tháng trong ô chọn tháng.
 - `LoginActivityTest`: màn đăng nhập báo lỗi khi bỏ trống email/mật khẩu; hộp chọn máy chủ lưu Render khi bấm Lưu,
   báo lỗi và không lưu khi địa chỉ sai, giữ nguyên máy chủ khi bấm Hủy.
 - Test xóa phiên đăng nhập và máy chủ đã lưu của app trên máy chạy test.

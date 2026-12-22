@@ -64,7 +64,12 @@ public class ApartmentDetailActivity extends AppCompatActivity {
     private final ActivityResultLauncher<Intent> moForm = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK) {
-                    Snackbar.make(binding.getRoot(), R.string.da_them_cu_dan, Snackbar.LENGTH_SHORT)
+                    // The backend lists only current residents, so say when a future one will show up.
+                    String batDau = result.getData() == null ? null
+                            : result.getData().getStringExtra(ResidentFormActivity.KET_QUA_BAT_DAU);
+                    Snackbar.make(binding.getRoot(), batDau != null && batDau.compareTo(Ui.homNayIso()) > 0
+                                    ? getString(R.string.da_them_cu_dan_tu_ngay, Ui.hienNgay(batDau))
+                                    : getString(R.string.da_them_cu_dan), Snackbar.LENGTH_LONG)
                             .setAnchorView(binding.fabThem).show();
                     tai();
                 }

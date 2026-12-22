@@ -49,7 +49,7 @@ public class NotificationFormActivity extends AppCompatActivity {
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
         nhanPhamVi = getResources().getStringArray(R.array.pham_vi_thong_bao);
-        binding.edtPhamVi.setSimpleItems(nhanPhamVi);
+        Ui.danhSachChon(binding.edtPhamVi, nhanPhamVi);
         if (savedInstanceState == null) {
             binding.edtPhamVi.setText(nhanPhamVi[0], false);
         }

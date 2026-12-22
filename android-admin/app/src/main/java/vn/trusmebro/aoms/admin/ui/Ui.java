@@ -21,6 +21,7 @@ import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.math.BigDecimal;
@@ -133,6 +134,12 @@ final class Ui {
         } else {
             nhan(pill, pill.getContext().getString(R.string.tu_choi), R.color.status_bad_bg, R.color.status_bad_fg);
         }
+    }
+
+    /** Fills a dropdown. The threshold turns off type-to-filter: restoring the text after a rotation would hide every other option. */
+    static void danhSachChon(MaterialAutoCompleteTextView view, String[] muc) {
+        view.setThreshold(Integer.MAX_VALUE);
+        view.setSimpleItems(muc);
     }
 
     /** Clear a field's error as soon as the user edits it. */

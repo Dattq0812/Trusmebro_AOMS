@@ -213,6 +213,7 @@
     <string name="cu_dan_chu_ho">Chủ hộ: %1$s</string>
     <string name="cu_dan_thue">Người thuê: %1$s</string>
     <string name="da_them_cu_dan">Đã thêm cư dân vào căn hộ</string>
+    <string name="da_them_cu_dan_tu_ngay">Đã thêm. Cư dân sẽ hiện trong danh sách từ ngày %1$s</string>
     <string name="da_cap_nhat_can_ho">Đã cập nhật căn hộ</string>
     <string name="huy_gan_hoi">%1$s sẽ không còn là cư dân của căn hộ này từ hôm nay. Lịch sử cư trú vẫn được giữ lại.</string>
     <string name="da_huy_gan">Đã hủy gắn %1$s</string>
@@ -319,7 +320,7 @@
     <string name="hoa_don_thang_x">Hóa đơn tháng %1$s</string>
     <string name="stat_tren_tong">trên tổng phải thu</string>
     <string name="stat_thang_nay">tháng này</string>
-    <string name="stat_chua_thanh_toan">chưa thanh toán</string>
+    <string name="stat_chua_thanh_toan">chưa thu tháng này</string>
     <string name="phan_tram_da_thu">%1$d%%\nđã thu</string>
     <string name="mo_ta_bieu_do_thu">Đã thu %1$s, còn nợ %2$s</string>
     <string name="chua_co_hoa_don_thang">Chưa có hóa đơn tháng này</string>
