@@ -62,7 +62,7 @@ final class ApartmentAdapter extends ListAdapter<CanHo, ApartmentAdapter.Holder>
     }
 
     /** "Chủ hộ: A" and "Người thuê: B, C" on separate lines, or "Chưa có người ở". */
-    private static String cuDan(Context c, CanHo canHo) {
+    static String cuDan(Context c, CanHo canHo) {
         List<String> dong = new ArrayList<>();
         List<String> chuHo = canHo.hoTen("CHU_SO_HUU");
         List<String> thue = canHo.hoTen("NGUOI_THUE");

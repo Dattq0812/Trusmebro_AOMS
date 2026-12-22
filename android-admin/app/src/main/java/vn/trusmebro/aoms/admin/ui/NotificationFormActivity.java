@@ -1,5 +1,6 @@
 package vn.trusmebro.aoms.admin.ui;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -10,6 +11,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +34,7 @@ import vn.trusmebro.aoms.admin.model.ThongBao;
  */
 public class NotificationFormActivity extends AppCompatActivity {
     static final String KET_QUA = "soNguoiNhan";
+    private static final String EXTRA_CAN_HO_ID = "canHoId";
     private static final String[] PHAM_VI = {ThongBao.TOAN_KHU, ThongBao.TOA_NHA, ThongBao.CAN_HO};
     private String[] nhanPhamVi;
 
@@ -38,6 +42,12 @@ public class NotificationFormActivity extends AppCompatActivity {
     /** Label → id for the building and apartment dropdowns. */
     private final Map<String, Integer> toaNha = new LinkedHashMap<>();
     private final Map<String, Integer> canHo = new LinkedHashMap<>();
+    private List<CanHo> tatCa = Collections.emptyList();
+
+    /** Opens the form with this apartment already chosen. */
+    static Intent choCanHo(Context context, int canHoId) {
+        return new Intent(context, NotificationFormActivity.class).putExtra(EXTRA_CAN_HO_ID, canHoId);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,13 +61,17 @@ public class NotificationFormActivity extends AppCompatActivity {
         nhanPhamVi = getResources().getStringArray(R.array.pham_vi_thong_bao);
         Ui.danhSachChon(binding.edtPhamVi, nhanPhamVi);
         if (savedInstanceState == null) {
-            binding.edtPhamVi.setText(nhanPhamVi[0], false);
+            binding.edtPhamVi.setText(nhanPhamVi[getIntent().hasExtra(EXTRA_CAN_HO_ID) ? 2 : 0], false);
         }
         binding.edtPhamVi.setOnItemClickListener((p, v, pos, id) -> {
             binding.edtDoiTuong.setText("", false);
+            binding.layoutDoiTuong.setError(null);
             capNhatDoiTuong();
         });
-        binding.edtDoiTuong.setOnItemClickListener((p, v, pos, id) -> binding.layoutDoiTuong.setError(null));
+        binding.edtDoiTuong.setOnItemClickListener((p, v, pos, id) -> {
+            binding.layoutDoiTuong.setError(null);
+            hienNguoiNhan();
+        });
         Ui.xoaLoiKhiSua(binding.layoutTieuDe, binding.layoutNoiDung);
         binding.btnGui.setOnClickListener(v -> gui());
         taiDanhSach();
@@ -77,6 +91,40 @@ public class NotificationFormActivity extends AppCompatActivity {
         binding.layoutDoiTuong.setHint(phamVi == 1 ? R.string.toa_nha : R.string.can_ho);
         Map<String, Integer> nguon = phamVi == 1 ? toaNha : canHo;
         binding.edtDoiTuong.setSimpleItems(nguon.keySet().toArray(new String[0]));
+        hienNguoiNhan();
+    }
+
+    /** Shows under the last dropdown who would receive it: names for one apartment, a head count otherwise. */
+    private void hienNguoiNhan() {
+        int phamVi = phamVi();
+        String nguoiNhan = nguoiNhan(phamVi, String.valueOf(binding.edtDoiTuong.getText()));
+        binding.layoutPhamVi.setHelperText(phamVi == 0 ? nguoiNhan : null);
+        binding.layoutDoiTuong.setHelperText(phamVi == 0 ? null : nguoiNhan);
+    }
+
+    private String nguoiNhan(int phamVi, String doiTuong) {
+        List<CanHo> nhan = canNhan(phamVi, doiTuong);
+        return nhan == null ? null
+                : phamVi == 2 ? ApartmentAdapter.cuDan(this, nhan.get(0))
+                : getString(R.string.so_cu_dan_nhan, CanHo.soCuDan(nhan));
+    }
+
+    /**
+     * Apartments in the chosen scope. Null when nothing is chosen, or when no apartment has residents:
+     * the list is not loaded yet, or the backend is too old to send cuDan, so who receives it is unknown.
+     */
+    private List<CanHo> canNhan(int phamVi, String doiTuong) {
+        Integer id = phamVi == 1 ? toaNha.get(doiTuong) : phamVi == 2 ? canHo.get(doiTuong) : null;
+        if (CanHo.soCuDan(tatCa) == 0 || (phamVi != 0 && id == null)) {
+            return null;
+        }
+        List<CanHo> trong = new ArrayList<>();
+        for (CanHo item : tatCa) {
+            if (phamVi == 0 || id == (phamVi == 1 ? item.toaNhaId : item.id)) {
+                trong.add(item);
+            }
+        }
+        return trong;
     }
 
     private void taiDanhSach() {
@@ -85,9 +133,15 @@ public class NotificationFormActivity extends AppCompatActivity {
             @Override
             public void onSuccess(List<CanHo> rows) {
                 dangTai(false);
+                tatCa = rows;
+                int chonSan = getIntent().getIntExtra(EXTRA_CAN_HO_ID, 0);
                 for (CanHo item : rows) {
+                    String nhan = item.maCanHo + " · " + item.tenToaNha;
                     toaNha.put(item.tenToaNha, item.toaNhaId);
-                    canHo.put(item.maCanHo + " · " + item.tenToaNha, item.id);
+                    canHo.put(nhan, item.id);
+                    if (item.id == chonSan && phamVi() == 2 && binding.edtDoiTuong.length() == 0) {
+                        binding.edtDoiTuong.setText(nhan, false);
+                    }
                 }
                 capNhatDoiTuong();
             }
@@ -110,16 +164,18 @@ public class NotificationFormActivity extends AppCompatActivity {
         String doiTuong = String.valueOf(binding.edtDoiTuong.getText());
         Integer id = phamVi == 1 ? toaNha.get(doiTuong) : phamVi == 2 ? canHo.get(doiTuong) : null;
 
-        binding.layoutDoiTuong.setError(phamVi != 0 && id == null ? (phamVi == 1 ? getString(R.string.chon_toa_nha) : getString(R.string.chon_can_ho)) : null);
+        List<CanHo> nhan = canNhan(phamVi, doiTuong);
+        binding.layoutDoiTuong.setError(phamVi != 0 && id == null ? (phamVi == 1 ? getString(R.string.chon_toa_nha) : getString(R.string.chon_can_ho))
+                : nhan != null && CanHo.soCuDan(nhan) == 0 ? getString(R.string.khong_co_nguoi_nhan) : null);
         binding.layoutTieuDe.setError(KiemTra.batBuoc(tieuDe, getString(R.string.tieu_de), 150));
         binding.layoutNoiDung.setError(KiemTra.batBuoc(noiDung, getString(R.string.noi_dung), 10000));
         if (!Ui.hopLe(binding.layoutDoiTuong, binding.layoutTieuDe, binding.layoutNoiDung)) {
             return;
         }
-        String nguoiNhan = phamVi == 0 ? getString(R.string.toan_bo_cu_dan) : getString(R.string.cu_dan_x, doiTuong);
+        String den = phamVi == 0 ? getString(R.string.toan_bo_cu_dan) : getString(R.string.cu_dan_x, doiTuong);
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.gui_thong_bao_hoi)
-                .setMessage(getString(R.string.gui_thong_bao_mo_ta, tieuDe, nguoiNhan))
+                .setMessage(Ui.dong(getString(R.string.gui_thong_bao_mo_ta, tieuDe, den), nguoiNhan(phamVi, doiTuong)))
                 .setNegativeButton(R.string.huy, null)
                 .setPositiveButton(R.string.gui, (d, w) -> guiThat(PHAM_VI[phamVi], tieuDe, noiDung,
                         phamVi == 1 ? id : null, phamVi == 2 ? id : null))

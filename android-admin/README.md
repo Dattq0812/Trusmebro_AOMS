@@ -29,7 +29,7 @@ Backend vẫn kiểm tra quyền ở mọi API; app chỉ ẩn những gì vai t
 | Sự cố: lọc theo trạng thái; chi tiết có lịch sử xử lý. Quản lý tiếp nhận → phân công (lại); kỹ thuật bắt đầu → hoàn tất kèm ghi chú | `GET /api/su-co`, `GET /api/su-co/:id`, `PATCH .../tiep-nhan`, `.../phan-cong`, `.../trang-thai` |
 | Khoản phí: danh sách, thêm/sửa có kiểm tra hợp lệ | `GET/POST /api/khoan-phi`, `PATCH /api/khoan-phi/:id` |
 | Tiện ích & dịch vụ: tiện ích + khung giờ (số đã đặt / sức chứa), thêm tiện ích, thêm khung giờ; duyệt đăng ký thang máy và dịch vụ; xem khách thăm | `GET/POST /api/tien-ich`, `POST /api/tien-ich/:id/khung-gio`, `GET /api/thang-may/dang-ky`, `/api/dang-ky-dich-vu`, `/api/khach-tham`, `PATCH .../duyet`, `.../tu-choi` |
-| Thông báo: đã gửi (số người nhận), gửi đến toàn khu / một tòa / một căn có xác nhận | `GET/POST /api/thong-bao` |
+| Thông báo: đã gửi (số người nhận), gửi đến toàn khu / một tòa / một căn có xác nhận, xem trước ai sẽ nhận; gửi nhanh từ màn chi tiết căn hộ bằng nút chuông | `GET/POST /api/thong-bao` |
 | Báo cáo: doanh thu 6 tháng, tỉ lệ thu tháng này, sự cố theo trạng thái, đăng ký thang máy / dịch vụ / khách thăm, tiện ích được đặt nhiều nhất (top 5, theo các khung giờ sắp tới), thời gian xử lý sự cố trung bình | `GET /api/bao-cao/doanh-thu`, `/cong-no?thang=`, `/su-co`, `/dich-vu`, `GET /api/tien-ich`, `GET /api/su-co` |
 
 Sức chứa khung giờ được backend kiểm tra trong transaction khi cư dân đặt chỗ (app cư dân); app này tạo khung giờ
