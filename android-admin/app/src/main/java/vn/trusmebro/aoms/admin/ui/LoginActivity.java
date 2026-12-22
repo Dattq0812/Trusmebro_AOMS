@@ -94,7 +94,9 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void moManHinhChinh() {
-        startActivity(new Intent(this, MainActivity.class));
+        // Clear the task: after a rotation during login, finish() would close only the old copy of this screen.
+        startActivity(new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         finish();
     }
 }

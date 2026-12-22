@@ -75,7 +75,7 @@ public class FeeFormActivity extends AppCompatActivity {
         for (int i = 0; i < nhan.length; i++) {
             nhan[i] = KhoanPhi.nhanCachTinh(KhoanPhi.CACH_TINH[i]);
         }
-        binding.edtCachTinh.setSimpleItems(nhan);
+        Ui.danhSachChon(binding.edtCachTinh, nhan);
 
         if (savedInstanceState == null && khoanPhiId != 0) {
             binding.edtTen.setText(getIntent().getStringExtra(EXTRA_TEN));

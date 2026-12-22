@@ -63,7 +63,7 @@ public class HomeFragment extends Fragment {
 
         binding.btnThongBao.setOnClickListener(v -> mo(HostActivity.THONG_BAO));
         binding.oChoDuyet.setOnClickListener(v -> mo(HostActivity.THU_PHI));
-        binding.oCongNo.setOnClickListener(v -> mo(HostActivity.THU_PHI));
+        binding.oCongNo.setOnClickListener(v -> mo(HostActivity.CONG_NO));
         binding.oSuCo.setOnClickListener(v -> tab(R.id.nav_su_co));
         binding.oBaoCao.setOnClickListener(v -> mo(HostActivity.BAO_CAO));
 
@@ -188,7 +188,7 @@ public class HomeFragment extends Fragment {
         }
         if (tq.noTrenNguong > 0) {
             viec(R.drawable.ic_receipt, getString(R.string.viec_no, tq.noTrenNguong, CongNo.NGUONG_THANG),
-                    getString(R.string.viec_no_mo_ta, tq.canHoNo, Ui.tien(tq.tongNo)), v -> mo(HostActivity.THU_PHI));
+                    getString(R.string.viec_no_mo_ta, tq.canHoNo, Ui.tien(tq.tongNo)), v -> mo(HostActivity.CONG_NO));
         }
         if (binding.dsViec.getChildCount() == 0) {
             viec(R.drawable.ic_home, getString(R.string.khong_co_viec), getString(R.string.khong_co_viec_mo_ta), null);

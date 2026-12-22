@@ -48,6 +48,14 @@ public class PaymentsFragment extends Fragment {
     private final DebtAdapter debtAdapter = new DebtAdapter();
     private int tab;
 
+    static PaymentsFragment moTab(int tab) {
+        Bundle args = new Bundle();
+        args.putInt("tab", tab);
+        PaymentsFragment fragment = new PaymentsFragment();
+        fragment.setArguments(args);
+        return fragment;
+    }
+
     private static final class ChoDuyet {
         final List<ThanhToan> thanhToan;
         final Map<Integer, HoaDon> hoaDon;
@@ -68,7 +76,8 @@ public class PaymentsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         billing = new BillingRepository(requireContext());
         binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), Ui.soCot(view)));
-        tab = state == null ? 0 : state.getInt("tab");
+        Bundle nguon = state != null ? state : getArguments();
+        tab = nguon == null ? 0 : nguon.getInt("tab");
         TabLayout.Tab selected = binding.tabs.getTabAt(tab);
         if (selected != null) {
             selected.select();
