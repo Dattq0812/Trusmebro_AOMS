@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
-const { port, allowedOrigins } = require('./config/env');
+const { port, allowedOrigins, invoiceSchedulerEnabled, invoiceSchedulerIntervalMs } = require('./config/env');
 const { pool, truyVan } = require('./db');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const { xacThuc } = require('./middleware/auth');
@@ -36,6 +36,9 @@ const userRoutes = require('./routes/users');
 const billingRoutes = require('./routes/billing');
 const incidentRoutes = require('./routes/incidents');
 const serviceRoutes = require('./routes/services');
+const serviceBookingRoutes = require('./routes/service-bookings');
+const contractRoutes = require('./routes/contracts');
+const staffRoutes = require('./routes/staff');
 const notificationReportRoutes = require('./routes/notifications-reports');
 const demoRoutes = require('./routes/demo');
 app.use('/api/auth/dang-nhap', loginLimiter);
@@ -46,6 +49,9 @@ app.use('/api/nguoi-dung', userRoutes);
 app.use('/api', billingRoutes);
 app.use('/api/su-co', incidentRoutes);
 app.use('/api', serviceRoutes);
+app.use('/api', serviceBookingRoutes);
+app.use('/api/hop-dong', contractRoutes);
+app.use('/api/nhan-vien', staffRoutes);
 app.use('/api', notificationReportRoutes);
 
 app.get('/api/me', xacThuc, async (req, res, next) => {
@@ -86,15 +92,24 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 let server;
+let stopInvoiceScheduler;
 function startServer() {
     server = app.listen(port, () => {
         console.log(`Server đang chạy tại port ${port}`);
     });
+    if (invoiceSchedulerEnabled) {
+        stopInvoiceScheduler = require('./jobs/invoiceScheduler')
+            .startInvoiceScheduler(invoiceSchedulerIntervalMs);
+    }
     return server;
 }
 
 async function shutdown(signal) {
     console.log(`Nhận ${signal}, đang dừng server...`);
+    if (stopInvoiceScheduler) {
+        stopInvoiceScheduler();
+        stopInvoiceScheduler = null;
+    }
     if (server) {
         await new Promise((resolve) => server.close(resolve));
     }

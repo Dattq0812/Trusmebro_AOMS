@@ -18,6 +18,18 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('PORT phải là số nguyên trong khoảng 1-65535');
 }
 
+if (process.env.INVOICE_SCHEDULER_ENABLED !== undefined
+    && !['true', 'false'].includes(process.env.INVOICE_SCHEDULER_ENABLED)) {
+    throw new Error('INVOICE_SCHEDULER_ENABLED phải là true hoặc false');
+}
+
+const invoiceSchedulerIntervalMs = process.env.INVOICE_SCHEDULER_INTERVAL_MS === undefined
+    ? 60 * 60 * 1000
+    : Number(process.env.INVOICE_SCHEDULER_INTERVAL_MS);
+if (!Number.isInteger(invoiceSchedulerIntervalMs) || invoiceSchedulerIntervalMs < 60 * 1000) {
+    throw new Error('INVOICE_SCHEDULER_INTERVAL_MS phải là số nguyên ít nhất 60000');
+}
+
 module.exports = {
     port,
     allowedOrigins: (process.env.ALLOWED_ORIGINS || 'http://localhost:3000')
@@ -25,4 +37,6 @@ module.exports = {
         .map((origin) => origin.trim())
         .filter(Boolean),
     nodeEnv: process.env.NODE_ENV || 'development',
+    invoiceSchedulerEnabled: process.env.INVOICE_SCHEDULER_ENABLED !== 'false',
+    invoiceSchedulerIntervalMs,
 };

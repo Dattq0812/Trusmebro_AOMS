@@ -120,6 +120,7 @@ router.get('/tien-ich', async (req, res, next) => {
             const ids = result.map((facility) => facility.id);
             const slots = await truyVan(
                 `SELECT kg.id, kg.tien_ich_id, kg.bat_dau, kg.ket_thuc, kg.suc_chua,
+                        kg.gioi_han_moi_nguoi,
                         COALESCE(SUM(dti.so_luong) FILTER (WHERE dti.trang_thai = 'DA_DAT'), 0)::int AS da_dat
                  FROM khung_gio_tien_ich kg
                  LEFT JOIN dat_tien_ich dti ON dti.khung_gio_id = kg.id
@@ -135,6 +136,7 @@ router.get('/tien-ich', async (req, res, next) => {
                     batDau: slot.bat_dau,
                     ketThuc: slot.ket_thuc,
                     sucChua: slot.suc_chua,
+                    gioiHanMoiNguoi: slot.gioi_han_moi_nguoi,
                     daDat: slot.da_dat,
                     conTrong: slot.suc_chua - slot.da_dat,
                 });
@@ -164,37 +166,65 @@ router.post('/tien-ich', choPhep('QUAN_LY'), validateBody(validateFacility), asy
 });
 
 router.post('/tien-ich/:id/khung-gio', choPhep('QUAN_LY'), validateId, validateBody(validateFacilitySlot), async (req, res, next) => {
+    const client = await pool.connect();
     try {
         if (Date.parse(req.body.batDau) <= Date.now()) {
             return res.status(400).json({ thanhCong: false, loi: 'Khung giờ phải bắt đầu trong tương lai' });
         }
-        const result = await truyVan(
-            `INSERT INTO khung_gio_tien_ich (tien_ich_id, bat_dau, ket_thuc, suc_chua)
-             SELECT id, $2, $3, $4 FROM tien_ich
-             WHERE id = $1 AND dang_hoat_dong = TRUE AND suc_chua >= $4
-             RETURNING id, tien_ich_id, bat_dau, ket_thuc, suc_chua`,
-            [req.params.id, req.body.batDau, req.body.ketThuc, req.body.sucChua],
+        await client.query('BEGIN');
+        const facility = await client.query(
+            'SELECT id, suc_chua FROM tien_ich WHERE id = $1 AND dang_hoat_dong = TRUE FOR UPDATE',
+            [req.params.id],
         );
-        if (result.rows.length === 0) {
-            const facility = await truyVan(
-                'SELECT suc_chua, dang_hoat_dong FROM tien_ich WHERE id = $1',
-                [req.params.id],
-            );
-            if (facility.rows.length === 0 || !facility.rows[0].dang_hoat_dong) {
-                return res.status(404).json({ thanhCong: false, loi: 'Không tìm thấy tiện ích đang hoạt động' });
-            }
+        if (facility.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ thanhCong: false, loi: 'Không tìm thấy tiện ích đang hoạt động' });
+        }
+        if (req.body.sucChua > facility.rows[0].suc_chua) {
+            await client.query('ROLLBACK');
             return res.status(400).json({ thanhCong: false, loi: 'Sức chứa khung giờ vượt sức chứa tiện ích' });
         }
+        const overlap = await client.query(
+            `SELECT 1 FROM khung_gio_tien_ich
+             WHERE tien_ich_id = $1 AND bat_dau < $3::timestamptz AND ket_thuc > $2::timestamptz
+             LIMIT 1`,
+            [req.params.id, req.body.batDau, req.body.ketThuc],
+        );
+        if (overlap.rows.length > 0) {
+            await client.query('ROLLBACK');
+            return res.status(409).json({ thanhCong: false, loi: 'Khung giờ này bị trùng với lịch đã tạo' });
+        }
+        const result = await client.query(
+            `INSERT INTO khung_gio_tien_ich
+             (tien_ich_id, bat_dau, ket_thuc, suc_chua, gioi_han_moi_nguoi)
+             VALUES ($1, $2, $3, $4, $5)
+             RETURNING id, tien_ich_id, bat_dau, ket_thuc, suc_chua, gioi_han_moi_nguoi`,
+            [
+                req.params.id,
+                req.body.batDau,
+                req.body.ketThuc,
+                req.body.sucChua,
+                req.body.gioiHanMoiNguoi || null,
+            ],
+        );
+        await client.query('COMMIT');
         const row = result.rows[0];
         res.status(201).json({
             thanhCong: true,
-            duLieu: { id: row.id, tienIchId: row.tien_ich_id, batDau: row.bat_dau, ketThuc: row.ket_thuc, sucChua: row.suc_chua },
+            duLieu: {
+                id: row.id,
+                tienIchId: row.tien_ich_id,
+                batDau: row.bat_dau,
+                ketThuc: row.ket_thuc,
+                sucChua: row.suc_chua,
+                gioiHanMoiNguoi: row.gioi_han_moi_nguoi,
+            },
         });
     } catch (error) {
-        if (error.code === '23505') {
-            return res.status(409).json({ thanhCong: false, loi: 'Khung giờ này đã tồn tại cho tiện ích' });
-        }
+        await client.query('ROLLBACK');
         next(error);
+    } finally {
+        client.release();
     }
 });
 
@@ -203,7 +233,7 @@ router.post('/tien-ich/:id/dat-cho', choPhep('CU_DAN'), validateId, validateBody
     try {
         await client.query('BEGIN');
         const slot = await client.query(
-            `SELECT kg.id, kg.suc_chua, kg.bat_dau, ti.toa_nha_id
+            `SELECT kg.id, kg.suc_chua, kg.gioi_han_moi_nguoi, kg.bat_dau, ti.toa_nha_id
              FROM khung_gio_tien_ich kg
              JOIN tien_ich ti ON ti.id = kg.tien_ich_id
              WHERE kg.id = $1 AND ti.id = $2 AND ti.dang_hoat_dong = TRUE
@@ -219,46 +249,126 @@ router.post('/tien-ich/:id/dat-cho', choPhep('CU_DAN'), validateId, validateBody
             return res.status(409).json({ thanhCong: false, loi: 'Khung giờ đã bắt đầu hoặc đã qua' });
         }
         const apartment = await client.query(
-            `SELECT 1 FROM cu_dan cd
+            `SELECT cd.can_ho_id FROM cu_dan cd
              JOIN can_ho c ON c.id = cd.can_ho_id
              WHERE cd.nguoi_dung_id = $1 AND c.toa_nha_id = $2
                AND cd.bat_dau <= CURRENT_DATE
                AND (cd.ket_thuc IS NULL OR cd.ket_thuc >= CURRENT_DATE)
+               AND ($3::int IS NULL OR cd.can_ho_id = $3)
+             ORDER BY cd.bat_dau DESC, cd.id DESC
              LIMIT 1`,
-            [req.nguoiDung.id, slot.rows[0].toa_nha_id],
+            [req.nguoiDung.id, slot.rows[0].toa_nha_id, req.body.canHoId || null],
         );
         if (apartment.rows.length === 0) {
             await client.query('ROLLBACK');
             return res.status(403).json({ thanhCong: false, loi: 'Không có quyền đặt tiện ích của tòa nhà này' });
         }
         const count = await client.query(
-            `SELECT COALESCE(SUM(so_luong), 0)::int AS da_dat
+            `SELECT COALESCE(SUM(so_luong), 0)::int AS da_dat,
+                    COALESCE(SUM(so_luong) FILTER (
+                        WHERE nguoi_dung_id = $2 AND trang_thai = 'DA_DAT'
+                    ), 0)::int AS nguoi_dung_da_dat
              FROM dat_tien_ich
              WHERE khung_gio_id = $1 AND trang_thai = 'DA_DAT'`,
-            [req.body.khungGioId],
+            [req.body.khungGioId, req.nguoiDung.id],
         );
         const quantity = req.body.soLuong || 1;
+        if (slot.rows[0].gioi_han_moi_nguoi !== null
+            && count.rows[0].nguoi_dung_da_dat + quantity > slot.rows[0].gioi_han_moi_nguoi) {
+            await client.query('ROLLBACK');
+            return res.status(409).json({ thanhCong: false, loi: 'Số lượng đặt vượt giới hạn của cư dân trong khung giờ' });
+        }
         if (!hasCapacity(count.rows[0].da_dat, quantity, slot.rows[0].suc_chua)) {
             await client.query('ROLLBACK');
             return res.status(409).json({ thanhCong: false, loi: 'Khung giờ đã hết sức chứa' });
         }
         const booking = await client.query(
-            `INSERT INTO dat_tien_ich (khung_gio_id, nguoi_dung_id, so_luong)
-             VALUES ($1, $2, $3)
-             RETURNING id, khung_gio_id, nguoi_dung_id, so_luong, trang_thai, tao_luc`,
-            [req.body.khungGioId, req.nguoiDung.id, quantity],
+            `INSERT INTO dat_tien_ich (khung_gio_id, nguoi_dung_id, can_ho_id, so_luong)
+             VALUES ($1, $2, $3, $4)
+             RETURNING id, khung_gio_id, nguoi_dung_id, can_ho_id, so_luong, trang_thai, tao_luc`,
+            [req.body.khungGioId, req.nguoiDung.id, apartment.rows[0].can_ho_id, quantity],
         );
         await client.query('COMMIT');
         const row = booking.rows[0];
         res.status(201).json({
             thanhCong: true,
-            duLieu: { id: row.id, khungGioId: row.khung_gio_id, nguoiDungId: row.nguoi_dung_id, soLuong: row.so_luong, trangThai: row.trang_thai, taoLuc: row.tao_luc },
+            duLieu: {
+                id: row.id,
+                khungGioId: row.khung_gio_id,
+                nguoiDungId: row.nguoi_dung_id,
+                canHoId: row.can_ho_id,
+                soLuong: row.so_luong,
+                trangThai: row.trang_thai,
+                taoLuc: row.tao_luc,
+            },
         });
     } catch (error) {
         await client.query('ROLLBACK');
         next(error);
     } finally {
         client.release();
+    }
+});
+
+router.get('/dat-tien-ich', async (req, res, next) => {
+    try {
+        const params = [];
+        const conditions = [];
+        if (req.nguoiDung.vaiTro === 'CU_DAN') {
+            params.push(req.nguoiDung.id);
+            conditions.push(`dti.nguoi_dung_id = $${params.length}`);
+        } else if (req.nguoiDung.vaiTro !== 'QUAN_LY') {
+            return res.status(403).json({ thanhCong: false, loi: 'Không có quyền thực hiện' });
+        }
+        if (req.query.trangThai !== undefined) {
+            if (!['DA_DAT', 'DA_HUY'].includes(req.query.trangThai)) {
+                return res.status(400).json({ thanhCong: false, loi: 'Trạng thái đặt tiện ích không hợp lệ' });
+            }
+            params.push(req.query.trangThai);
+            conditions.push(`dti.trang_thai = $${params.length}`);
+        }
+        if (req.query.canHoId !== undefined && req.nguoiDung.vaiTro === 'QUAN_LY') {
+            if (!/^[1-9]\d*$/.test(req.query.canHoId)) {
+                return res.status(400).json({ thanhCong: false, loi: 'ID căn hộ không hợp lệ' });
+            }
+            params.push(Number(req.query.canHoId));
+            conditions.push(`dti.can_ho_id = $${params.length}`);
+        }
+        const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+        const result = await truyVan(
+            `SELECT dti.id, dti.nguoi_dung_id, nd.ho_ten, dti.can_ho_id, c.ma_can_ho,
+                    dti.khung_gio_id, ti.id AS tien_ich_id, ti.ten AS ten_tien_ich,
+                    kg.bat_dau, kg.ket_thuc, dti.so_luong, dti.trang_thai, dti.tao_luc, dti.huy_luc
+             FROM dat_tien_ich dti
+             JOIN nguoi_dung nd ON nd.id = dti.nguoi_dung_id
+             LEFT JOIN can_ho c ON c.id = dti.can_ho_id
+             JOIN khung_gio_tien_ich kg ON kg.id = dti.khung_gio_id
+             JOIN tien_ich ti ON ti.id = kg.tien_ich_id
+             ${where}
+             ORDER BY kg.bat_dau DESC, dti.id DESC`,
+            params,
+        );
+        res.json({
+            thanhCong: true,
+            duLieu: result.rows.map((row) => ({
+                id: row.id,
+                nguoiDungId: row.nguoi_dung_id,
+                hoTen: req.nguoiDung.vaiTro === 'QUAN_LY' ? row.ho_ten : undefined,
+                canHoId: row.can_ho_id,
+                maCanHo: row.ma_can_ho,
+                khungGioId: row.khung_gio_id,
+                tienIchId: row.tien_ich_id,
+                tenTienIch: row.ten_tien_ich,
+                batDau: row.bat_dau,
+                ketThuc: row.ket_thuc,
+                soLuong: row.so_luong,
+                trangThai: row.trang_thai,
+                taoLuc: row.tao_luc,
+                huyLuc: row.huy_luc,
+            })),
+        });
+    } catch (error) {
+        next(error);
     }
 });
 
