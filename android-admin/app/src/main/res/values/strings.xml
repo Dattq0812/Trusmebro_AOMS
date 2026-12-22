@@ -308,6 +308,8 @@
     <string name="da_tao_tk_ky_thuat">Đã tạo tài khoản kỹ thuật</string>
     <string name="da_tao_tk_ky_thuat_mo_ta">%1$s có ID #%2$d.\nDùng ID này khi phân công sự cố. Gửi email và mật khẩu tạm cho nhân viên để đăng nhập app này.</string>
 
+    <string name="so_cu_dan_nhan">%1$d cư dân đang ở sẽ nhận</string>
+    <string name="khong_co_nguoi_nhan">Chưa có cư dân nào ở đây để nhận thông báo</string>
     <string name="toan_bo_cu_dan">toàn bộ cư dân</string>
     <string name="cu_dan_x">cư dân %1$s</string>
     <string name="gui_thong_bao_hoi">Gửi thông báo?</string>

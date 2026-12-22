@@ -75,6 +75,15 @@ public class ApartmentDetailActivity extends AppCompatActivity {
                 }
             });
 
+    private final ActivityResultLauncher<Intent> moThongBao = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    int soNguoi = result.getData().getIntExtra(NotificationFormActivity.KET_QUA, 0);
+                    Snackbar.make(binding.getRoot(), getString(R.string.da_gui_den, soNguoi), Snackbar.LENGTH_LONG)
+                            .setAnchorView(binding.fabThem.getVisibility() == View.VISIBLE ? binding.fabThem : null).show();
+                }
+            });
+
     /** What one load returns: the apartment with residents, and its invoices. */
     private static final class DuLieu {
         final CanHo canHo;
@@ -101,6 +110,10 @@ public class ApartmentDetailActivity extends AppCompatActivity {
         binding.toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.action_sua_can_ho && canHo != null) {
                 suaCanHo();
+                return true;
+            }
+            if (item.getItemId() == R.id.action_gui_thong_bao) {
+                moThongBao.launch(NotificationFormActivity.choCanHo(this, canHoId));
                 return true;
             }
             return false;

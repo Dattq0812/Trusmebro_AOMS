@@ -3,8 +3,11 @@ package vn.trusmebro.aoms.admin.model;
 import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /** GET /api/can-ho(/:id). Gson maps NUMERIC strings such as "75.50" straight into BigDecimal. */
 public class CanHo {
@@ -36,6 +39,17 @@ public class CanHo {
             }
         }
         return ten;
+    }
+
+    /** How many different people live in these apartments; someone with two apartments counts once. */
+    public static int soCuDan(Collection<CanHo> canHo) {
+        Set<Integer> id = new HashSet<>();
+        for (CanHo item : canHo) {
+            for (CuDan c : item.cuDan) {
+                id.add(c.id);
+            }
+        }
+        return id.size();
     }
 
     /**

@@ -36,6 +36,18 @@ public class CanHoTest {
     }
 
     @Test
+    public void nguoiOHaiCanChiDemMotLan() {
+        CanHo a = canHo();
+        a.cuDan.get(0).id = 1;
+        a.cuDan.get(1).id = 2;
+        CanHo b = canHo();
+        b.cuDan.get(0).id = 1;
+        b.cuDan.get(1).id = 3;
+        assertEquals(3, CanHo.soCuDan(Arrays.asList(a, b)));
+        assertEquals(0, CanHo.soCuDan(Collections.emptyList()));
+    }
+
+    @Test
     public void timKhongPhanBietDauVaHoaThuong() {
         CanHo c = canHo();
         assertTrue(c.khop(""));
