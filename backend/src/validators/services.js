@@ -58,6 +58,11 @@ function validateFacilitySlot(body) {
     if (!Number.isInteger(body.sucChua) || body.sucChua < 1) {
         errors.push({ truong: 'sucChua', loi: 'Sức chứa phải là số nguyên dương' });
     }
+    if (body.gioiHanMoiNguoi !== undefined && body.gioiHanMoiNguoi !== null
+        && (!Number.isInteger(body.gioiHanMoiNguoi) || body.gioiHanMoiNguoi < 1
+            || (Number.isInteger(body.sucChua) && body.gioiHanMoiNguoi > body.sucChua))) {
+        errors.push({ truong: 'gioiHanMoiNguoi', loi: 'Giới hạn mỗi cư dân phải từ 1 đến sức chứa khung giờ' });
+    }
     return errors;
 }
 
@@ -65,6 +70,107 @@ function validateFacilityBooking(body) {
     const errors = [];
     if (!isPositiveInteger(body.khungGioId)) {
         errors.push({ truong: 'khungGioId', loi: 'ID khung giờ không hợp lệ' });
+    }
+    if (body.soLuong !== undefined && (!Number.isInteger(body.soLuong) || body.soLuong < 1)) {
+        errors.push({ truong: 'soLuong', loi: 'Số lượng phải là số nguyên dương' });
+    }
+    if (body.canHoId !== undefined && !isPositiveInteger(body.canHoId)) {
+        errors.push({ truong: 'canHoId', loi: 'ID căn hộ không hợp lệ' });
+    }
+    return errors;
+}
+
+function validateCatalogService(body) {
+    const errors = [];
+    if (!isPositiveInteger(body.toaNhaId)) {
+        errors.push({ truong: 'toaNhaId', loi: 'ID tòa nhà không hợp lệ' });
+    }
+    if (typeof body.maDichVu !== 'string' || !/^[A-Za-z0-9_-]{2,40}$/.test(body.maDichVu)) {
+        errors.push({ truong: 'maDichVu', loi: 'Mã dịch vụ chỉ gồm 2-40 ký tự chữ, số, gạch ngang hoặc gạch dưới' });
+    }
+    if (typeof body.ten !== 'string' || !body.ten.trim() || body.ten.length > 100) {
+        errors.push({ truong: 'ten', loi: 'Tên dịch vụ không hợp lệ' });
+    }
+    if (body.nhom !== undefined && body.nhom !== null
+        && (typeof body.nhom !== 'string' || body.nhom.length > 60)) {
+        errors.push({ truong: 'nhom', loi: 'Nhóm dịch vụ không hợp lệ' });
+    }
+    if (body.moTa !== undefined && body.moTa !== null && typeof body.moTa !== 'string') {
+        errors.push({ truong: 'moTa', loi: 'Mô tả dịch vụ không hợp lệ' });
+    }
+    if (body.donGia !== undefined && (
+        typeof body.donGia !== 'number' || !Number.isFinite(body.donGia) || body.donGia < 0
+    )) {
+        errors.push({ truong: 'donGia', loi: 'Đơn giá phải là số không âm' });
+    }
+    if (body.thoiLuongPhut !== undefined
+        && (!Number.isInteger(body.thoiLuongPhut) || body.thoiLuongPhut < 1)) {
+        errors.push({ truong: 'thoiLuongPhut', loi: 'Thời lượng phải là số nguyên dương' });
+    }
+    if (body.dangHoatDong !== undefined && typeof body.dangHoatDong !== 'boolean') {
+        errors.push({ truong: 'dangHoatDong', loi: 'Trạng thái hoạt động không hợp lệ' });
+    }
+    return errors;
+}
+
+function validateCatalogServiceUpdate(body) {
+    const errors = [];
+    const fields = ['maDichVu', 'ten', 'nhom', 'moTa', 'donGia', 'thoiLuongPhut', 'dangHoatDong'];
+    if (!fields.some((field) => Object.prototype.hasOwnProperty.call(body, field))) {
+        errors.push({ truong: 'body', loi: 'Phải có ít nhất một trường cần cập nhật' });
+    }
+    for (const field of Object.keys(body)) {
+        if (!fields.includes(field) && field !== 'toaNhaId') {
+            errors.push({ truong: field, loi: 'Trường không được phép cập nhật' });
+        }
+    }
+    if (body.toaNhaId !== undefined) {
+        errors.push({ truong: 'toaNhaId', loi: 'Không thể chuyển dịch vụ sang tòa nhà khác' });
+    }
+    if (body.maDichVu !== undefined && (
+        typeof body.maDichVu !== 'string' || !/^[A-Za-z0-9_-]{2,40}$/.test(body.maDichVu)
+    )) {
+        errors.push({ truong: 'maDichVu', loi: 'Mã dịch vụ không hợp lệ' });
+    }
+    if (body.ten !== undefined && (
+        typeof body.ten !== 'string' || !body.ten.trim() || body.ten.length > 100
+    )) {
+        errors.push({ truong: 'ten', loi: 'Tên dịch vụ không hợp lệ' });
+    }
+    if (body.nhom !== undefined && body.nhom !== null
+        && (typeof body.nhom !== 'string' || body.nhom.length > 60)) {
+        errors.push({ truong: 'nhom', loi: 'Nhóm dịch vụ không hợp lệ' });
+    }
+    if (body.moTa !== undefined && body.moTa !== null && typeof body.moTa !== 'string') {
+        errors.push({ truong: 'moTa', loi: 'Mô tả dịch vụ không hợp lệ' });
+    }
+    if (body.donGia !== undefined && (
+        typeof body.donGia !== 'number' || !Number.isFinite(body.donGia) || body.donGia < 0
+    )) {
+        errors.push({ truong: 'donGia', loi: 'Đơn giá phải là số không âm' });
+    }
+    if (body.thoiLuongPhut !== undefined
+        && (!Number.isInteger(body.thoiLuongPhut) || body.thoiLuongPhut < 1)) {
+        errors.push({ truong: 'thoiLuongPhut', loi: 'Thời lượng phải là số nguyên dương' });
+    }
+    if (body.dangHoatDong !== undefined && typeof body.dangHoatDong !== 'boolean') {
+        errors.push({ truong: 'dangHoatDong', loi: 'Trạng thái hoạt động không hợp lệ' });
+    }
+    return errors;
+}
+
+function validateServiceSlot(body) {
+    const errors = validateFacilitySlot(body);
+    return errors;
+}
+
+function validateServiceBooking(body) {
+    const errors = [];
+    if (!isPositiveInteger(body.khungGioId)) {
+        errors.push({ truong: 'khungGioId', loi: 'ID khung giờ không hợp lệ' });
+    }
+    if (body.canHoId !== undefined && !isPositiveInteger(body.canHoId)) {
+        errors.push({ truong: 'canHoId', loi: 'ID căn hộ không hợp lệ' });
     }
     if (body.soLuong !== undefined && (!Number.isInteger(body.soLuong) || body.soLuong < 1)) {
         errors.push({ truong: 'soLuong', loi: 'Số lượng phải là số nguyên dương' });
@@ -154,5 +260,9 @@ module.exports = {
     validateElevatorRegistration,
     validateVisitor,
     validateServiceRegistration,
+    validateCatalogService,
+    validateCatalogServiceUpdate,
+    validateServiceSlot,
+    validateServiceBooking,
     validateId,
 };

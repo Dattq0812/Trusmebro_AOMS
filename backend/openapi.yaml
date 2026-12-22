@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: AOMS Backend API
   version: 1.0.0
-  description: API for apartment operations, billing, incidents, services, notices, and reports.
+  description: API for apartment operations, rental contracts, billing, bookings, incidents, notices, and reports.
 servers:
   - url: http://localhost:3000
     description: Local development
@@ -87,6 +87,100 @@ paths:
       responses:
         default:
           description: Updated apartment
+  /api/hop-dong:
+    get:
+      operationId: listRentalContracts
+      summary: List rental contracts within the caller's access scope
+      parameters:
+        - name: canHoId
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        default:
+          description: Contract list
+    post:
+      operationId: createRentalContract
+      summary: Create a rental contract draft (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractCreate'
+      responses:
+        default:
+          description: Created contract draft
+  /api/hop-dong/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getRentalContract
+      summary: Get a contract visible to the caller
+      responses:
+        default:
+          description: Contract details
+    patch:
+      operationId: updateRentalContract
+      summary: Update a draft contract (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractUpdate'
+      responses:
+        default:
+          description: Updated draft
+  /api/hop-dong/{id}/ky:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: signRentalContract
+      summary: Sign a draft contract (manager only)
+      responses:
+        default:
+          description: Signed contract or overlap error
+  /api/hop-dong/{id}/cham-dut:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: terminateRentalContract
+      summary: Terminate a signed contract (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractTermination'
+      responses:
+        default:
+          description: Terminated contract
+  /api/nhan-vien/ky-thuat:
+    get:
+      operationId: listTechnicians
+      summary: Search technicians and active assigned-incident counts (manager only)
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        default:
+          description: Technician page
   /api/can-ho/{id}/cu-dan:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -381,12 +475,116 @@ paths:
       responses:
         default:
           description: Created booking
+  /api/dat-tien-ich:
+    get:
+      operationId: listFacilityBookings
+      summary: List own facility bookings or all bookings for managers
+      parameters:
+        - name: trangThai
+          in: query
+          schema:
+            type: string
+            enum: [DA_DAT, DA_HUY]
+        - name: canHoId
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        default:
+          description: Facility booking history
   /api/dat-tien-ich/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
     delete:
       operationId: cancelFacilityBooking
       summary: Cancel future booking (owner resident or manager)
+      responses:
+        default:
+          description: Empty response on success
+  /api/dich-vu:
+    get:
+      operationId: listServiceCatalog
+      summary: List services visible to the caller
+      responses:
+        default:
+          description: Service catalog
+    post:
+      operationId: createCatalogService
+      summary: Create a service in a building (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceCreate'
+      responses:
+        default:
+          description: Created catalog service
+  /api/dich-vu/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateCatalogService
+      summary: Update a service or deactivate it (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceUpdate'
+      responses:
+        default:
+          description: Updated catalog service
+  /api/dich-vu/{id}/khung-gio:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: listServiceSlots
+      summary: List upcoming service slots and availability
+      responses:
+        default:
+          description: Service slot list
+    post:
+      operationId: createServiceSlot
+      summary: Create a future service slot (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceSlotCreate'
+      responses:
+        default:
+          description: Created slot
+  /api/dich-vu/{id}/dat-cho:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: bookServiceSlot
+      summary: Reserve a service slot within shared and per-resident quotas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceBooking'
+      responses:
+        default:
+          description: Created service booking
+  /api/dat-dich-vu:
+    get:
+      operationId: listServiceBookings
+      summary: List own service bookings or all bookings for managers
+      responses:
+        default:
+          description: Service booking history
+  /api/dat-dich-vu/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      operationId: cancelServiceBooking
+      summary: Cancel a future booking (owner resident or manager)
       responses:
         default:
           description: Empty response on success
@@ -622,6 +820,95 @@ components:
           type: number
           minimum: 0
           exclusiveMinimum: true
+        tang:
+          type: integer
+          minimum: 0
+        soPhongNgu:
+          type: integer
+          minimum: 0
+        soPhongTam:
+          type: integer
+          minimum: 0
+        huong:
+          type: string
+          maxLength: 50
+        trangThaiCanHo:
+          type: string
+          enum: [DANG_SU_DUNG, TRONG, BAO_TRI]
+        ghiChuBanGiao:
+          type: string
+          maxLength: 3000
+        maDongHoDien:
+          type: string
+          maxLength: 50
+        maDongHoNuoc:
+          type: string
+          maxLength: 50
+    ContractCreate:
+      type: object
+      required: [canHoId, nguoiThueId, ngayBatDau, tienThue]
+      properties:
+        canHoId:
+          type: integer
+          minimum: 1
+        nguoiThueId:
+          type: integer
+          minimum: 1
+        ngayBatDau:
+          type: string
+          format: date
+        ngayKetThuc:
+          type: string
+          format: date
+          nullable: true
+        tienThue:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+        ngayPhatHanh:
+          type: integer
+          minimum: 1
+          maximum: 28
+          default: 1
+        ngayDenHan:
+          type: integer
+          minimum: 1
+          maximum: 28
+          default: 10
+    ContractUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        ngayBatDau:
+          type: string
+          format: date
+        ngayKetThuc:
+          type: string
+          format: date
+          nullable: true
+        tienThue:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+        ngayPhatHanh:
+          type: integer
+          minimum: 1
+          maximum: 28
+        ngayDenHan:
+          type: integer
+          minimum: 1
+          maximum: 28
+    ContractTermination:
+      type: object
+      required: [ngayChamDut]
+      properties:
+        ngayChamDut:
+          type: string
+          format: date
+        lyDo:
+          type: string
+          minLength: 1
+          maxLength: 1000
     ResidentAssignment:
       type: object
       required: [nguoiDungId, vaiTroCuDan, batDau]
@@ -764,12 +1051,89 @@ components:
         sucChua:
           type: integer
           minimum: 1
+        gioiHanMoiNguoi:
+          type: integer
+          minimum: 1
+          nullable: true
     FacilityBooking:
       type: object
       required: [khungGioId]
       properties:
         khungGioId:
           type: integer
+        soLuong:
+          type: integer
+          minimum: 1
+          default: 1
+        canHoId:
+          type: integer
+          minimum: 1
+    ServiceCreate:
+      type: object
+      required: [toaNhaId, maDichVu, ten]
+      properties:
+        toaNhaId:
+          type: integer
+          minimum: 1
+        maDichVu:
+          type: string
+          minLength: 2
+          maxLength: 40
+        ten:
+          type: string
+          maxLength: 100
+        nhom:
+          type: string
+          maxLength: 60
+        moTa:
+          type: string
+        donGia:
+          type: number
+          minimum: 0
+          default: 0
+        thoiLuongPhut:
+          type: integer
+          minimum: 1
+          default: 60
+    ServiceUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        maDichVu:
+          type: string
+          minLength: 2
+          maxLength: 40
+        ten:
+          type: string
+          maxLength: 100
+        nhom:
+          type: string
+          maxLength: 60
+          nullable: true
+        moTa:
+          type: string
+          nullable: true
+        donGia:
+          type: number
+          minimum: 0
+        thoiLuongPhut:
+          type: integer
+          minimum: 1
+        dangHoatDong:
+          type: boolean
+    ServiceSlotCreate:
+      allOf:
+        - $ref: '#/components/schemas/FacilitySlotCreate'
+    ServiceBooking:
+      type: object
+      required: [khungGioId]
+      properties:
+        khungGioId:
+          type: integer
+          minimum: 1
+        canHoId:
+          type: integer
+          minimum: 1
         soLuong:
           type: integer
           minimum: 1

@@ -22,6 +22,7 @@ const requiredMigrations = [
     '004_phase4_incidents.sql',
     '005_phase5_services.sql',
     '006_phase6_notifications.sql',
+    '007_phase7_contracts_bookings.sql',
 ];
 
 function futureDate(days, hour = 9) {
