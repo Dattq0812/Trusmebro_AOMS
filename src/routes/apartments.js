@@ -13,7 +13,9 @@ const { mapCanHo } = require('../utils/response');
 const router = express.Router();
 const apartmentSelect = `
     SELECT c.id, c.toa_nha_id, t.ten AS ten_toa_nha, t.dia_chi AS dia_chi_toa_nha,
-           c.ma_can_ho, c.dien_tich
+           c.ma_can_ho, c.dien_tich, c.tang, c.so_phong_ngu, c.so_phong_tam,
+           c.huong, c.trang_thai_can_ho, c.ghi_chu_ban_giao,
+           c.ma_dong_ho_dien, c.ma_dong_ho_nuoc
     FROM can_ho c
     JOIN toa_nha t ON t.id = c.toa_nha_id
 `;
@@ -99,7 +101,19 @@ router.get('/:id', validateApartmentId, async (req, res, next) => {
 router.patch('/:id', choPhep('QUAN_LY'), validateApartmentId, validateBody(validateApartmentUpdate), async (req, res, next) => {
     const fields = [];
     const values = [];
-    const allowedFields = { toaNhaId: 'toa_nha_id', maCanHo: 'ma_can_ho', dienTich: 'dien_tich' };
+    const allowedFields = {
+        toaNhaId: 'toa_nha_id',
+        maCanHo: 'ma_can_ho',
+        dienTich: 'dien_tich',
+        tang: 'tang',
+        soPhongNgu: 'so_phong_ngu',
+        soPhongTam: 'so_phong_tam',
+        huong: 'huong',
+        trangThaiCanHo: 'trang_thai_can_ho',
+        ghiChuBanGiao: 'ghi_chu_ban_giao',
+        maDongHoDien: 'ma_dong_ho_dien',
+        maDongHoNuoc: 'ma_dong_ho_nuoc',
+    };
     for (const [field, column] of Object.entries(allowedFields)) {
         if (req.body[field] !== undefined) {
             values.push(req.body[field]);

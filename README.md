@@ -44,18 +44,22 @@ Backend đã hoàn thành:
 - CORS allowlist, Helmet, rate limit đăng nhập và giới hạn JSON.
 - Timeout PostgreSQL và graceful shutdown.
 - Migration `001` cho schema nền, `002` cho auth/căn hộ, `003` cho billing,
-  `004` cho sự cố, `005` cho tiện ích/dịch vụ và `006` cho thông báo.
+  `004` cho sự cố, `005` cho tiện ích/dịch vụ, `006` cho thông báo và `007`
+  cho hợp đồng thuê, catalog dịch vụ/đặt chỗ và thông tin căn hộ chi tiết.
 - Seed phát triển idempotent với admin, cư dân, tòa nhà, căn hộ và khoản phí mẫu.
 - Phase 3: khoản phí, hóa đơn, thanh toán, duyệt/từ chối, biên lai và công nợ.
 - Phase 4: tạo/theo dõi sự cố, tiếp nhận, phân công kỹ thuật, cập nhật trạng thái và đánh giá.
 - Phase 5: đặt tiện ích có khóa sức chứa, đăng ký thang máy, khách thăm và đăng ký dịch vụ.
 - Phase 6: thông báo theo phạm vi, trạng thái đã đọc và báo cáo quản lý.
-- 33 unit/integration tests; bộ DB integration bao phủ luồng billing đến report.
+- Phase 7: hợp đồng thuê, tự động lập hóa đơn/nhắc hạn, catalog và đặt dịch vụ có quota,
+  tra cứu nhân viên kỹ thuật và hồ sơ chi tiết căn hộ.
+- Unit/API tests và database integration tests cho các luồng billing, sự cố, dịch vụ,
+  thông báo và Phase 7.
 
 Client không nên tự suy đoán response cho endpoint; dùng hợp đồng API bên dưới.
-Migrations `005`/`006` đã được xác minh trên PostgreSQL local riêng. Trước khi
-deploy, chạy `npm run migrate` với `DATABASE_URL` trỏ đến database đích; không
-chạy seed phát triển trên production.
+Trước khi deploy, chạy `npm run migrate` với `DATABASE_URL` trỏ đến database
+đích; migration `007` bổ sung schema mới nhưng không xóa dữ liệu cũ. Không chạy
+seed phát triển trên production.
 
 ## Yêu cầu môi trường
 
@@ -84,6 +88,10 @@ JWT_SECRET=thay-bang-chuoi-bi-mat-it-nhat-32-ky-tu
 PORT=3000
 ALLOWED_ORIGINS=http://localhost:3000
 NODE_ENV=development
+# Tự động chạy hóa đơn mỗi giờ khi server khởi động (mặc định bật).
+INVOICE_SCHEDULER_ENABLED=true
+# Tùy chọn: khoảng lặp tối thiểu 60000 ms.
+INVOICE_SCHEDULER_INTERVAL_MS=3600000
 ```
 
 Không commit `.env`, mật khẩu database, JWT secret hoặc dữ liệu thật.
@@ -112,6 +120,25 @@ cudan1@gmail.com
 Mật khẩu mẫu chỉ dành cho môi trường phát triển và không được dùng khi deploy
 production. Với Supabase, có thể chạy lần lượt nội dung các file migration trong
 SQL Editor rồi chạy seed từ môi trường có `DATABASE_URL`.
+
+Để tạo khoảng 10 bản ghi mỗi bảng nghiệp vụ cho kiểm thử, dùng database local
+có tên kết thúc bằng `_test` và chỉ định `AOMS_TEST_DATABASE_URL`:
+
+```powershell
+$env:AOMS_TEST_DATABASE_URL = "postgresql://postgres@127.0.0.1:5432/aoms_test"
+npm run db:seed:test
+```
+
+Script yêu cầu migrations `001–007`, không xóa dữ liệu hiện có và từ chối chạy
+nếu URL không trỏ tới database local `_test` hoặc bộ dữ liệu đã tồn tại. Các tài
+khoản dữ liệu kiểm thử dùng chung mật khẩu `AomsTest123!`; chỉ dùng trong database
+kiểm thử và không dùng cho production.
+
+Seed thực tế ở `..\seed_data.js` cũng mặc định chỉ cho phép local `_test`.
+Chỉ dùng trên một Supabase project dành riêng cho kiểm thử; cần đặt
+`AOMS_SUPABASE_DATABASE_URL` và `AOMS_ALLOW_SUPABASE_SEED=true` tường minh.
+Với Supabase, script tự tạo mật khẩu ngẫu nhiên mạnh và in ra một lần sau khi seed;
+hãy lưu an toàn. Không seed dữ liệu thử nghiệm vào project production.
 
 ### 4. Khởi động
 
@@ -319,7 +346,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
 
 ## API theo giai đoạn
 
-Các nhóm API Phase 1–6 dưới đây đã được triển khai. Mọi API nghiệp vụ yêu cầu
+Các nhóm API Phase 1–7 dưới đây đã được triển khai. Mọi API nghiệp vụ yêu cầu
 JWT; quyền truy cập theo vai trò và phạm vi dữ liệu được backend kiểm tra.
 OpenAPI spec đầy đủ nằm tại [openapi.yaml](./openapi.yaml).
 
@@ -334,7 +361,57 @@ POST   /api/can-ho/:id/cu-dan
 DELETE /api/can-ho/:id/cu-dan/:nguoiDungId
 ```
 
-### Phí, hóa đơn và thanh toán — đã triển khai
+### Hợp đồng thuê và hóa đơn tự động — Phase 7
+
+```text
+GET    /api/hop-dong
+GET    /api/hop-dong/:id
+POST   /api/hop-dong
+PATCH  /api/hop-dong/:id
+POST   /api/hop-dong/:id/ky
+POST   /api/hop-dong/:id/cham-dut
+GET    /api/nhan-vien/ky-thuat
+```
+
+Chỉ `QUAN_LY` được tạo/sửa bản nháp, xác nhận ký và chấm dứt hợp đồng; cư dân
+chỉ xem hợp đồng có tên mình là người thuê. Hợp đồng yêu cầu cư dân đã được gán
+vào căn hộ với vai trò `NGUOI_THUE`. Khi ký, backend khóa căn hộ và từ chối thời
+hạn bị trùng với hợp đồng khác. Điều khoản đã ký không sửa được; hãy tạo hợp
+đồng mới để gia hạn/thay đổi.
+
+Body tạo hợp đồng:
+
+```json
+{
+  "canHoId": 3,
+  "nguoiThueId": 12,
+  "ngayBatDau": "2026-11-01",
+  "ngayKetThuc": "2027-10-31",
+  "tienThue": 12000000,
+  "ngayPhatHanh": 1,
+  "ngayDenHan": 10
+}
+```
+
+Backend chạy job phát hành ngay khi server khởi động và sau đó theo khoảng lặp
+mặc định 1 giờ. Job chỉ lập hóa đơn cho hợp đồng đã ký, tạo một hóa đơn/căn
+hộ/tháng có khóa idempotent từ DB; hóa đơn thủ công đã tồn tại sẽ không bị ghi
+đè. Hóa đơn gồm tiền thuê theo hợp đồng và các khoản phí hiện có của tòa nhà.
+Không áp dụng tính tiền theo ngày: tháng hợp lệ của hợp đồng được tính đủ tiền
+thuê và phí. Ngày phát hành/ngày đến hạn từ 1–28; hạn thanh toán bằng hoặc trước
+ngày phát hành được chuyển sang tháng kế tiếp. Cư dân nhận thông báo trong ứng
+dụng trước hạn tối đa 3 ngày và một lần khi hóa đơn quá hạn. Hóa đơn đang có
+thanh toán `CHO_DUYET` không bị đổi thành quá hạn.
+
+Đặt `INVOICE_SCHEDULER_ENABLED=false` để tắt job trong môi trường cần phát hành
+thủ công. `INVOICE_SCHEDULER_INTERVAL_MS` điều chỉnh tần suất (ít nhất 60000
+ms). Lỗi job được ghi ra log; lần chạy kế tiếp thử lại các hóa đơn/thông báo
+chưa được tạo.
+
+`GET /api/nhan-vien/ky-thuat` chỉ dành cho quản lý, hỗ trợ `q`, `page`, `limit`
+(tối đa 100) và trả số sự cố đang được phân công.
+
+### Phí, hóa đơn và thanh toán
 
 ```text
 GET   /api/khoan-phi
@@ -372,6 +449,9 @@ Body phát hành hóa đơn:
 
 `canHoId` là tùy chọn. Nếu bỏ qua, hệ thống phát hành cho các căn hộ có
 ít nhất một khoản phí. Mỗi căn hộ và tháng chỉ có một hóa đơn.
+`GET /api/cong-no`, danh sách hóa đơn và chi tiết hóa đơn dùng chung quy tắc:
+hóa đơn `CHUA_THANH_TOAN` quá hạn hiển thị `QUA_HAN`; giao dịch đang `CHO_DUYET`
+giữ nguyên trạng thái, không bị đổi thành `QUA_HAN` và không nhận nhắc nợ tự động.
 
 ### Sự cố — Phase 4
 
@@ -407,7 +487,7 @@ trạng thái ví dụ:
 }
 ```
 
-### Tiện ích và dịch vụ — Phase 5
+### Tiện ích và dịch vụ — Phase 5/7
 
 Mọi API yêu cầu JWT. Cư dân chỉ thao tác đăng ký của mình và tiện ích thuộc
 tòa nhà mình đang cư trú. Admin tạo tiện ích/khung giờ, xem và duyệt đăng ký.
@@ -417,7 +497,16 @@ GET    /api/tien-ich
 POST   /api/tien-ich
 POST   /api/tien-ich/:id/khung-gio
 POST   /api/tien-ich/:id/dat-cho
+GET    /api/dat-tien-ich
 DELETE /api/dat-tien-ich/:id
+GET    /api/dich-vu
+POST   /api/dich-vu
+PATCH  /api/dich-vu/:id
+GET    /api/dich-vu/:id/khung-gio
+POST   /api/dich-vu/:id/khung-gio
+POST   /api/dich-vu/:id/dat-cho
+GET    /api/dat-dich-vu
+DELETE /api/dat-dich-vu/:id
 POST   /api/thang-may/dang-ky
 GET    /api/thang-may/dang-ky
 PATCH  /api/thang-may/dang-ky/:id/duyet
@@ -453,6 +542,41 @@ Tạo tiện ích và khung giờ (Admin):
 khung giờ trong transaction khi kiểm tra/tạo lượt đặt, để không vượt sức chứa
 khi nhiều yêu cầu đồng thời. Hủy lượt đặt bằng `DELETE`; chỉ chủ lượt đặt hoặc
 Admin được hủy và không thể hủy sau khi khung giờ bắt đầu.
+Khung giờ có thể đặt `gioiHanMoiNguoi` (số chỗ tối đa của một cư dân); bỏ qua
+hoặc để `null` nếu không giới hạn riêng. Danh sách đặt chỗ được phân quyền theo
+cư dân/quản lý và lưu căn hộ để giữ lịch sử.
+
+Catalog dịch vụ độc lập với luồng yêu cầu dịch vụ tự do `dang-ky-dich-vu`.
+Quản lý tạo dịch vụ theo tòa nhà với mã, nhóm, giá, thời lượng và trạng thái;
+tạo khung giờ có sức chứa và quota cư dân. Cư dân đặt một lần cho mỗi khung giờ,
+có thể chọn `canHoId` nếu đang cư trú ở nhiều căn hộ cùng tòa nhà. Giá tại lúc
+đặt được lưu thành snapshot để thay đổi bảng giá sau này không sửa lịch sử.
+
+Ví dụ tạo dịch vụ và lịch:
+
+```json
+{
+  "toaNhaId": 1,
+  "maDichVu": "CLEANING",
+  "ten": "Vệ sinh căn hộ",
+  "nhom": "Vệ sinh",
+  "donGia": 250000,
+  "thoiLuongPhut": 60
+}
+```
+
+```json
+{
+  "batDau": "2026-12-20T09:00:00+07:00",
+  "ketThuc": "2026-12-20T10:00:00+07:00",
+  "sucChua": 4,
+  "gioiHanMoiNguoi": 1
+}
+```
+
+Thông tin căn hộ bổ sung gồm tầng, số phòng ngủ/tắm, hướng, trạng thái sử dụng,
+ghi chú bàn giao và mã đồng hồ điện/nước; chỉ quản lý cập nhật qua
+`PATCH /api/can-ho/:id`, cư dân xem được chi tiết căn hộ mình đang ở.
 
 Đăng ký thang máy yêu cầu `canHoId`, `ngayChuyen` (`YYYY-MM-DD`),
 `gioBatDau`, `gioKetThuc`, `ghiChu` tùy chọn. Khai báo khách yêu cầu `canHoId`,

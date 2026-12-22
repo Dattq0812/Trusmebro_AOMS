@@ -7,6 +7,10 @@ const {
     validateElevatorRegistration,
     validateVisitor,
     validateServiceRegistration,
+    validateCatalogService,
+    validateCatalogServiceUpdate,
+    validateServiceSlot,
+    validateServiceBooking,
 } = require('../../src/validators/services');
 const {
     validateNotification,
@@ -15,6 +19,12 @@ const {
 const { hasCapacity } = require('../../src/utils/facility');
 const { canTransitionIncident } = require('../../src/utils/incident');
 const { calculateLineAmount, canSubmitPayment } = require('../../src/utils/billing');
+const { dueDateFor, monthWindow } = require('../../src/jobs/invoiceScheduler');
+const {
+    validateContract,
+    validateContractUpdate,
+    validateTermination,
+} = require('../../src/validators/contracts');
 
 test('facility validation accepts positive capacity and rejects non-positive values', () => {
     assert.deepEqual(validateFacility({
@@ -85,6 +95,69 @@ test('visitor registration requires a valid future-format time range', () => {
 test('service request requires apartment and service name', () => {
     assert.deepEqual(validateServiceRegistration({ canHoId: 1, tenDichVu: 'Sửa khóa' }), []);
     assert.equal(validateServiceRegistration({ canHoId: 0, tenDichVu: '' }).length, 2);
+});
+
+test('service catalog validation checks price, code, and update fields independently', () => {
+    assert.deepEqual(validateCatalogService({
+        toaNhaId: 1,
+        maDichVu: 'CLEANING',
+        ten: 'Vệ sinh căn hộ',
+        donGia: 250000,
+        thoiLuongPhut: 90,
+    }), []);
+    assert.deepEqual(validateCatalogServiceUpdate({ ten: 'Dịch vụ mới' }), []);
+    assert.ok(validateCatalogService({ toaNhaId: 1, maDichVu: '!', ten: '', donGia: -1 }).length >= 3);
+    assert.ok(validateCatalogServiceUpdate({ truongLa: true }).length > 0);
+});
+
+test('service slot quota cannot exceed capacity and booking quantity must be positive', () => {
+    assert.deepEqual(validateServiceSlot({
+        batDau: '2026-12-20T09:00:00+07:00',
+        ketThuc: '2026-12-20T10:00:00+07:00',
+        sucChua: 4,
+        gioiHanMoiNguoi: 2,
+    }), []);
+    assert.equal(validateServiceSlot({
+        batDau: '2026-12-20T09:00:00+07:00',
+        ketThuc: '2026-12-20T10:00:00+07:00',
+        sucChua: 4,
+        gioiHanMoiNguoi: 5,
+    })[0].truong, 'gioiHanMoiNguoi');
+    assert.equal(validateServiceBooking({ khungGioId: 1, soLuong: 0 })[0].truong, 'soLuong');
+});
+
+test('rental contracts validate dates, rent, and signing schedule fields', () => {
+    assert.deepEqual(validateContract({
+        canHoId: 1,
+        nguoiThueId: 2,
+        ngayBatDau: '2026-01-01',
+        ngayKetThuc: '2026-12-31',
+        tienThue: 12000000,
+        ngayPhatHanh: 1,
+        ngayDenHan: 10,
+    }), []);
+    assert.ok(validateContract({
+        canHoId: 1,
+        nguoiThueId: 2,
+        ngayBatDau: '2026-02-31',
+        ngayKetThuc: '2026-01-01',
+        tienThue: 0,
+        ngayPhatHanh: 29,
+    }).length >= 3);
+    assert.deepEqual(validateContractUpdate({ ngayKetThuc: null }), []);
+    assert.ok(validateContractUpdate({ ngayBatDau: '2026-02-01', extra: true }).length > 0);
+    assert.equal(validateTermination({ ngayChamDut: '2026-01-01' }).length, 0);
+});
+
+test('invoice scheduler calculates due dates in the configured billing month', () => {
+    assert.equal(dueDateFor('2026-11', 1, 10), '2026-11-10');
+    assert.equal(dueDateFor('2026-11', 10, 10), '2026-12-10');
+    assert.equal(dueDateFor('2026-12', 20, 5), '2027-01-05');
+    assert.deepEqual(monthWindow('2024-02'), {
+        start: '2024-02-01',
+        end: '2024-02-29',
+        days: 29,
+    });
 });
 
 test('notification validation enforces recipient scope fields', () => {

@@ -17,7 +17,10 @@ const feeFields = `
 `;
 const invoiceFields = `
     hd.id, hd.can_ho_id, c.ma_can_ho, c.toa_nha_id, t.ten AS ten_toa_nha,
-    hd.thang, hd.tong_tien, hd.han_nop, hd.trang_thai
+    hd.thang, hd.tong_tien, hd.han_nop,
+    CASE WHEN hd.trang_thai = 'CHUA_THANH_TOAN' AND hd.han_nop < CURRENT_DATE
+         THEN 'QUA_HAN' ELSE hd.trang_thai END AS trang_thai,
+    hd.hop_dong_id, hd.nguon_phat_hanh
 `;
 
 function mapFee(row) {
@@ -42,6 +45,8 @@ function mapInvoice(row) {
         tongTien: row.tong_tien,
         hanNop: row.han_nop,
         trangThai: row.trang_thai,
+        hopDongId: row.hop_dong_id || null,
+        nguonPhatHanh: row.nguon_phat_hanh || 'THU_CONG',
     };
 }
 
@@ -551,7 +556,8 @@ router.get('/cong-no', async (req, res, next) => {
         }
         const result = await truyVan(
             `SELECT ${invoiceFields},
-                    CASE WHEN hd.han_nop < CURRENT_DATE THEN 'QUA_HAN' ELSE hd.trang_thai END AS trang_thai_cong_no
+                    CASE WHEN hd.trang_thai = 'CHUA_THANH_TOAN' AND hd.han_nop < CURRENT_DATE
+                         THEN 'QUA_HAN' ELSE hd.trang_thai END AS trang_thai_cong_no
              FROM hoa_don_phi hd
              JOIN can_ho c ON c.id = hd.can_ho_id
              JOIN toa_nha t ON t.id = c.toa_nha_id
