@@ -400,16 +400,49 @@ hộ/tháng có khóa idempotent từ DB; hóa đơn thủ công đã tồn tạ
 Không áp dụng tính tiền theo ngày: tháng hợp lệ của hợp đồng được tính đủ tiền
 thuê và phí. Ngày phát hành/ngày đến hạn từ 1–28; hạn thanh toán bằng hoặc trước
 ngày phát hành được chuyển sang tháng kế tiếp. Cư dân nhận thông báo trong ứng
-dụng trước hạn tối đa 3 ngày và một lần khi hóa đơn quá hạn. Hóa đơn đang có
-thanh toán `CHO_DUYET` không bị đổi thành quá hạn.
+dụng trước hạn tối đa 3 ngày. Cảnh báo quá hạn và phụ thu được xử lý riêng như
+mô tả ở Phase 8 bên dưới. Hóa đơn đang có thanh toán `CHO_DUYET` không bị đổi
+thành quá hạn.
 
 Đặt `INVOICE_SCHEDULER_ENABLED=false` để tắt job trong môi trường cần phát hành
 thủ công. `INVOICE_SCHEDULER_INTERVAL_MS` điều chỉnh tần suất (ít nhất 60000
 ms). Lỗi job được ghi ra log; lần chạy kế tiếp thử lại các hóa đơn/thông báo
-chưa được tạo.
+chưa được tạo. Phụ thu quá hạn chỉ được xử lý khi
+`OVERDUE_PENALTY_ENABLED=true`; mặc định cờ này tắt.
 
 `GET /api/nhan-vien/ky-thuat` chỉ dành cho quản lý, hỗ trợ `q`, `page`, `limit`
 (tối đa 100) và trả số sự cố đang được phân công.
+
+### Cảnh báo quá hạn và phụ thu — Phase 8
+
+Backend chỉ xử lý hóa đơn `CHUA_THANH_TOAN` đã quá hạn và không có khoản thanh
+toán `CHO_DUYET`. Ba ngày đầu chỉ gửi nhắc, chưa tính phụ thu. Từ ngày thứ tư,
+mức phụ thu được tính theo cấp:
+
+| Ngày quá hạn | Cấp | Phí cố định | Phí/ngày sau ân hạn | Trần |
+|---|---:|---:|---:|---:|
+| 1–3 | 0 | 0 đ | 0% | 0% gốc |
+| 4–7 | 1 | 50.000 đ | 0,05% × gốc | 5% gốc |
+| 8–15 | 2 | 100.000 đ | 0,10% × gốc | 8% gốc |
+| Từ 16 | 3 | 200.000 đ | 0,15% × gốc | 10% gốc |
+
+Phí được làm tròn đến 1.000 đồng rồi giới hạn theo trần trên tiền gốc. Khi
+cấp cảnh báo tăng, hệ thống cập nhật dòng phụ thu duy nhất của hóa đơn, không
+cộng dồn phụ thu qua mỗi lần scheduler chạy. Migration
+`database/migrations/008_overdue_penalties.sql` lưu lịch sử cảnh báo/idempotency
+và metadata tổng hợp trên hóa đơn.
+
+Các API hóa đơn hiện hữu trả `tienGoc`, `tienPhat`, `soNgayQuaHan`,
+`capCanhBao`, `maCanhBao`; chi tiết đánh dấu dòng phụ thu bằng
+`loaiDong: "PHU_THU_QUA_HAN"`. Admin có thể xem danh sách chi tiết qua hạn tại
+`GET /api/bao-cao/cong-no/chi-tiet?capCanhBao=1&page=1&limit=20` (chỉ
+`QUAN_LY`). Flutter và Android Admin hiện chưa được tích hợp các trường/API
+Phase 8 này; client không được tự tính phụ thu.
+
+Job có cờ opt-in `OVERDUE_PENALTY_ENABLED=false` theo mặc định. CLI
+`npm run penalty:dry` chạy preview; chỉ dùng `npm run penalty:apply` sau khi
+đối chiếu kết quả trên database local/test được phê duyệt. Không bật job hoặc
+chạy migration trên production nếu chưa có phê duyệt và backup.
 
 ### Phí, hóa đơn và thanh toán
 

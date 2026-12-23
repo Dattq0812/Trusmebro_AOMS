@@ -2,9 +2,9 @@
 
 ## 1. Trạng thái hiện tại
 
-- **Đã triển khai:** Phase 1–6, migration/seed, validation và các API nghiệp vụ theo kế hoạch.
-- **Đã xác minh:** Migrations `001–006`, seed và integration tests trên PostgreSQL local cô lập.
-- **Cần làm khi deploy:** Database URL đang cấu hình trả lỗi `tenant/user not found`; chạy migrations trên database đích sau khi URL được sửa/xác nhận.
+- **Đã triển khai:** Phase 1–8 backend, migrations `001–008`, validation và các API/job nghiệp vụ theo kế hoạch.
+- **Kiểm chứng:** Chạy unit/integration tests trong checkout monorepo trước khi phát hành; integration tests cần PostgreSQL test DB.
+- **Cần làm khi deploy:** Xác nhận database đích đã áp migration `007` và `008`; giữ `OVERDUE_PENALTY_ENABLED=false` cho đến khi chính sách được duyệt và có backup.
 
 - [x] Khởi tạo Node.js backend.
 - [x] Cấu hình Express, CORS, dotenv và PostgreSQL.
@@ -15,8 +15,8 @@
 - [x] Middleware xác thực JWT.
 - [x] Middleware phân quyền theo vai trò.
 - [x] API kiểm tra sức khỏe `/health`.
-- [x] Hoàn thiện API nghiệp vụ theo các Phase 3–6 trong phạm vi plan.
-- [x] Bổ sung migration, seed data, validation và test nền tảng/Phase 3–6.
+- [x] Hoàn thiện API nghiệp vụ theo các Phase 3–8 backend trong phạm vi plan.
+- [x] Bổ sung migration, seed data, validation và test nền tảng/Phase 3–8.
 
 ## 2. Nguyên tắc triển khai
 
@@ -302,16 +302,26 @@ GET   /api/bao-cao/dich-vu
 - [x] Báo cáo doanh thu, công nợ, sự cố, dịch vụ hỗ trợ lọc tháng/tòa nhà.
 - [x] Truy vấn tổng hợp có index hỗ trợ và lọc trên server.
 
-## 10. Migration và dữ liệu mẫu
+## 10. Phase 8 - Cảnh báo quá hạn và phụ thu [Backend đã triển khai]
+
+- [x] Chỉ xử lý hóa đơn `CHUA_THANH_TOAN` đã quá hạn và không có thanh toán `CHO_DUYET`.
+- [x] Ba ngày đầu chỉ nhắc; từ ngày 4 áp dụng phụ thu theo cấp, làm tròn đến 1.000 đồng và giới hạn theo trần.
+- [x] Cập nhật một dòng phụ thu duy nhất khi cấp tăng; lưu lịch sử cảnh báo idempotent.
+- [x] Thêm API báo cáo chi tiết công nợ quá hạn và cập nhật metadata hóa đơn/OpenAPI.
+- [x] Thêm CLI preview/apply, giới hạn database local/test và tắt scheduler phụ thu mặc định.
+- [ ] Tích hợp metadata/API Phase 8 vào Flutter và Android Admin.
+- [ ] Chỉ bật scheduler phụ thu sau khi chính sách được duyệt, migration được áp dụng và có backup.
+
+## 11. Migration và dữ liệu mẫu
 
 - [x] Bổ sung migration có version; `schema.sql` được giữ để tương thích.
-- [x] Tạo migration riêng cho schema nền, auth/căn hộ, billing, sự cố, dịch vụ và thông báo.
+- [x] Tạo migration riêng cho schema nền, auth/căn hộ, billing, sự cố, dịch vụ, thông báo, hợp đồng và phụ thu quá hạn.
 - [x] Thêm seed Admin, cư dân, tòa nhà, căn hộ và khoản phí mẫu.
 - [x] Không lưu mật khẩu dạng plain text trong seed.
 - [x] Thêm script chạy migration/seed có thể lặp lại an toàn.
 - [x] Ghi rõ cách tạo database local/test mới; không hướng dẫn xóa database production.
 
-## 11. Kiểm thử bắt buộc
+## 12. Kiểm thử bắt buộc
 
 ### Unit test
 
@@ -335,6 +345,9 @@ GET   /api/bao-cao/dich-vu
 - [x] Duyệt thanh toán cập nhật hóa đơn và biên lai.
 - [x] Không thể đánh giá sự cố chưa hoàn tất.
 - [x] Đặt tiện ích đồng thời không vượt sức chứa trên PostgreSQL.
+- [x] Unit test quy tắc phụ thu, mốc ngày, làm tròn và trần.
+- [x] Integration test quyền truy cập báo cáo công nợ quá hạn.
+- [ ] Chạy integration tests migration/job phụ thu trên PostgreSQL test DB trước khi phát hành.
 
 ### Kiểm tra vận hành
 
@@ -344,7 +357,7 @@ GET   /api/bao-cao/dich-vu
 - [x] `npm test` chạy được từ thư mục `backend` (33 test pass trên PostgreSQL local).
 - [x] Tạo đặc tả OpenAPI cho toàn bộ API trong [`openapi.yaml`](./openapi.yaml).
 
-## 12. Thứ tự thực hiện đề xuất
+## 13. Thứ tự thực hiện đề xuất
 
 1. Hoàn thành Phase 1: nền tảng, lỗi và validation.
 2. Hoàn thành Phase 2: xác thực, người dùng và căn hộ.
@@ -353,7 +366,10 @@ GET   /api/bao-cao/dich-vu
 5. Hoàn thành Phase 4: sự cố. [x]
 6. Hoàn thành Phase 5: tiện ích và dịch vụ.
 7. Hoàn thành Phase 6: thông báo và báo cáo. [x]
-8. Duy trì test nghiệp vụ end-to-end trên PostgreSQL CI.
+8. Hoàn thành hợp đồng thuê/catalog dịch vụ Phase 7. [x]
+9. Hoàn thiện cảnh báo/phụ thu quá hạn Phase 8 backend. [x]
+10. Tích hợp Phase 8 vào Flutter và Android Admin.
+11. Duy trì test nghiệp vụ end-to-end trên PostgreSQL CI.
 
 Mỗi phase nên được commit riêng trên nhánh `backend`, với format commit đề xuất:
 

@@ -1,5 +1,7 @@
 const { pool } = require('../db');
+const { overduePenaltyEnabled } = require('../config/env');
 const { calculateLineAmount } = require('../utils/billing');
+const { processOverdueInvoices } = require('./overduePenalty');
 
 function monthWindow(month) {
     const [year, monthNumber] = month.split('-').map(Number);
@@ -130,21 +132,14 @@ async function sendInvoiceReminders() {
     const client = await pool.connect();
     try {
         const invoices = await client.query(
-            `SELECT hd.id, hd.can_ho_id, hd.thang, hd.tong_tien, hd.han_nop,
-                    CASE WHEN hd.han_nop < CURRENT_DATE THEN 'QUA_HAN' ELSE 'SAP_DEN_HAN' END AS loai
+            `SELECT hd.id, hd.can_ho_id, hd.thang, hd.tong_tien, hd.han_nop
              FROM hoa_don_phi hd
-             WHERE hd.trang_thai NOT IN ('CHO_DUYET', 'DA_THANH_TOAN')
-               AND (
-                   hd.han_nop < CURRENT_DATE
-                   OR hd.han_nop BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL '3 days'
-               )
+             WHERE hd.trang_thai = 'CHUA_THANH_TOAN'
+               AND hd.han_nop BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL '3 days'
                AND NOT EXISTS (
                    SELECT 1 FROM hoa_don_nhac_nho nn
                    WHERE nn.hoa_don_id = hd.id
-                     AND nn.loai = CASE
-                         WHEN hd.han_nop < CURRENT_DATE THEN 'QUA_HAN'
-                         ELSE 'SAP_DEN_HAN'
-                     END
+                     AND nn.loai = 'SAP_DEN_HAN'
                )
              ORDER BY hd.han_nop, hd.id`,
         );
@@ -161,8 +156,9 @@ async function sendInvoiceReminders() {
                     continue;
                 }
                 const existing = await client.query(
-                    'SELECT 1 FROM hoa_don_nhac_nho WHERE hoa_don_id = $1 AND loai = $2',
-                    [invoice.id, invoice.loai],
+                    `SELECT 1 FROM hoa_don_nhac_nho
+                     WHERE hoa_don_id = $1 AND loai = 'SAP_DEN_HAN'`,
+                    [invoice.id],
                 );
                 if (existing.rows.length > 0) {
                     await client.query('COMMIT');
@@ -181,7 +177,7 @@ async function sendInvoiceReminders() {
                      RETURNING id`,
                     [
                         manager.rows[0].id,
-                        invoice.loai === 'QUA_HAN' ? 'Hóa đơn đã quá hạn' : 'Hóa đơn sắp đến hạn',
+                        'Hóa đơn sắp đến hạn',
                         `Hóa đơn tháng ${invoice.thang}, số tiền ${invoice.tong_tien}, hạn nộp ${invoice.han_nop}.`,
                         invoice.can_ho_id,
                     ],
@@ -198,8 +194,8 @@ async function sendInvoiceReminders() {
                 );
                 await client.query(
                     `INSERT INTO hoa_don_nhac_nho (hoa_don_id, loai, thong_bao_id)
-                     VALUES ($1, $2, $3)`,
-                    [invoice.id, invoice.loai, notification.rows[0].id],
+                     VALUES ($1, 'SAP_DEN_HAN', $2)`,
+                    [invoice.id, notification.rows[0].id],
                 );
                 await client.query('COMMIT');
                 sent += 1;
@@ -217,7 +213,10 @@ async function sendInvoiceReminders() {
 async function runInvoiceCycle() {
     const invoices = await issueDueInvoices();
     const reminders = await sendInvoiceReminders();
-    return { ...invoices, reminders };
+    const overdue = overduePenaltyEnabled
+        ? await processOverdueInvoices()
+        : { disabled: true };
+    return { ...invoices, reminders, overdue };
 }
 
 function startInvoiceScheduler(intervalMs) {
@@ -245,4 +244,12 @@ function startInvoiceScheduler(intervalMs) {
     return () => clearInterval(timer);
 }
 
-module.exports = { dueDateFor, monthWindow, issueDueInvoices, sendInvoiceReminders, runInvoiceCycle, startInvoiceScheduler };
+module.exports = {
+    dueDateFor,
+    monthWindow,
+    issueDueInvoices,
+    sendInvoiceReminders,
+    processOverdueInvoices,
+    runInvoiceCycle,
+    startInvoiceScheduler,
+};

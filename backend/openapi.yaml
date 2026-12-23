@@ -260,7 +260,7 @@ paths:
   /api/hoa-don:
     get:
       operationId: listInvoices
-      summary: List invoices; residents see only assigned apartments
+      summary: List invoices including backend-calculated overdue amounts; residents see assigned apartments only
       parameters:
         - name: thang
           in: query
@@ -275,7 +275,7 @@ paths:
       - $ref: '#/components/parameters/Id'
     get:
       operationId: getInvoice
-      summary: Get invoice lines and status
+      summary: Get invoice lines, overdue penalty metadata, and status
       responses:
         default:
           description: Invoice details
@@ -722,13 +722,42 @@ paths:
   /api/bao-cao/cong-no:
     get:
       operationId: reportDebt
-      summary: Outstanding and overdue invoices by month/building (manager only)
+      summary: Outstanding and eligible overdue invoices by month/building, excluding pending payments (manager only)
       parameters:
         - $ref: '#/components/parameters/ReportMonth'
         - $ref: '#/components/parameters/BuildingId'
       responses:
         default:
           description: Debt report
+  /api/bao-cao/cong-no/chi-tiet:
+    get:
+      operationId: reportOverdueDebtDetails
+      summary: Paginated overdue invoices with penalty breakdown (manager only)
+      parameters:
+        - $ref: '#/components/parameters/ReportMonth'
+        - $ref: '#/components/parameters/BuildingId'
+        - name: capCanhBao
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 3
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        default:
+          description: Paginated overdue invoice details; only CHUA_THANH_TOAN invoices without a CHO_DUYET payment are listed
   /api/bao-cao/su-co:
     get:
       operationId: reportIncidents
