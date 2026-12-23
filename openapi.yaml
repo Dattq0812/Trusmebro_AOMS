@@ -102,7 +102,7 @@ paths:
           description: Contract list
     post:
       operationId: createRentalContract
-      summary: Create a rental contract draft (manager only)
+      summary: Create a rental contract draft with deposit, lessor details, and terms (manager only)
       requestBody:
         required: true
         content:
@@ -117,7 +117,7 @@ paths:
       - $ref: '#/components/parameters/Id'
     get:
       operationId: getRentalContract
-      summary: Get a contract visible to the caller
+      summary: Get contract details including deposit, terms, and signing audit
       responses:
         default:
           description: Contract details
@@ -138,16 +138,47 @@ paths:
       - $ref: '#/components/parameters/Id'
     post:
       operationId: signRentalContract
-      summary: Sign a draft contract (manager only)
+      summary: Finalize a draft after both parties confirm its PDF (manager only)
       responses:
         default:
-          description: Signed contract or overlap error
+          description: Finalized contract or missing confirmation/overlap error
+  /api/hop-dong/{id}/tai-lieu:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: uploadRentalContractPdf
+      summary: Manually upload a PDF to a draft before party confirmations (manager only)
+      requestBody:
+        required: true
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+      responses:
+        default:
+          description: PDF metadata including SHA-256; maximum size 10 MiB
+    get:
+      operationId: downloadRentalContractPdf
+      summary: Download a contract PDF visible to its owner, tenant, or manager
+      responses:
+        default:
+          description: PDF attachment with private no-store caching
+  /api/hop-dong/{id}/xac-nhan:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: confirmRentalContractPdf
+      summary: Explicitly confirm the attached PDF as its owner or tenant
+      responses:
+        default:
+          description: Confirmation audit data; document and contract become immutable after the first party confirms
   /api/hop-dong/{id}/cham-dut:
     parameters:
       - $ref: '#/components/parameters/Id'
     post:
       operationId: terminateRentalContract
-      summary: Terminate a signed contract (manager only)
+      summary: Terminate a signed contract and record the manager (manager only)
       requestBody:
         required: true
         content:
@@ -875,12 +906,15 @@ components:
           maxLength: 50
     ContractCreate:
       type: object
-      required: [canHoId, nguoiThueId, ngayBatDau, tienThue]
+      required: [canHoId, nguoiThueId, nguoiChoThueId, ngayBatDau, tienThue]
       properties:
         canHoId:
           type: integer
           minimum: 1
         nguoiThueId:
+          type: integer
+          minimum: 1
+        nguoiChoThueId:
           type: integer
           minimum: 1
         ngayBatDau:
@@ -894,6 +928,31 @@ components:
           type: number
           exclusiveMinimum: true
           minimum: 0
+        tienDatCoc:
+          type: number
+          minimum: 0
+          default: 0
+        dieuKhoan:
+          type: string
+          maxLength: 10000
+          nullable: true
+        tenBenChoThue:
+          type: string
+          maxLength: 150
+          nullable: true
+        sdtBenChoThue:
+          type: string
+          maxLength: 20
+          nullable: true
+        emailBenChoThue:
+          type: string
+          format: email
+          maxLength: 254
+          nullable: true
+        diaChiBenChoThue:
+          type: string
+          maxLength: 500
+          nullable: true
         ngayPhatHanh:
           type: integer
           minimum: 1
@@ -904,6 +963,9 @@ components:
           minimum: 1
           maximum: 28
           default: 10
+        nguoiChoThueId:
+          type: integer
+          minimum: 1
     ContractUpdate:
       type: object
       minProperties: 1
@@ -927,6 +989,30 @@ components:
           type: integer
           minimum: 1
           maximum: 28
+        tienDatCoc:
+          type: number
+          minimum: 0
+        dieuKhoan:
+          type: string
+          maxLength: 10000
+          nullable: true
+        tenBenChoThue:
+          type: string
+          maxLength: 150
+          nullable: true
+        sdtBenChoThue:
+          type: string
+          maxLength: 20
+          nullable: true
+        emailBenChoThue:
+          type: string
+          format: email
+          maxLength: 254
+          nullable: true
+        diaChiBenChoThue:
+          type: string
+          maxLength: 500
+          nullable: true
     ContractTermination:
       type: object
       required: [ngayChamDut]

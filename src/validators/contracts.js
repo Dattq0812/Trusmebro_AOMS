@@ -10,6 +10,34 @@ function isDate(value) {
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+function validateContractDetails(body, errors) {
+    if (body.tienDatCoc !== undefined && (
+        typeof body.tienDatCoc !== 'number'
+        || !Number.isFinite(body.tienDatCoc)
+        || body.tienDatCoc < 0
+    )) {
+        errors.push({ truong: 'tienDatCoc', loi: 'Tiền đặt cọc phải là số không âm' });
+    }
+
+    const textFields = [
+        ['dieuKhoan', 10000],
+        ['tenBenChoThue', 150],
+        ['sdtBenChoThue', 20],
+        ['emailBenChoThue', 254],
+        ['diaChiBenChoThue', 500],
+    ];
+    for (const [field, maxLength] of textFields) {
+        const value = body[field];
+        if (value !== undefined && value !== null
+            && (typeof value !== 'string' || value.trim().length === 0 || value.length > maxLength)) {
+            errors.push({ truong: field, loi: `Giá trị phải là chuỗi không rỗng, tối đa ${maxLength} ký tự` });
+        }
+    }
+    if (body.emailBenChoThue && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.emailBenChoThue)) {
+        errors.push({ truong: 'emailBenChoThue', loi: 'Email bên cho thuê không hợp lệ' });
+    }
+}
+
 function validateContract(body) {
     const errors = [];
     if (!isPositiveInteger(body.canHoId)) {
@@ -17,6 +45,11 @@ function validateContract(body) {
     }
     if (!isPositiveInteger(body.nguoiThueId)) {
         errors.push({ truong: 'nguoiThueId', loi: 'ID người thuê không hợp lệ' });
+    }
+    if (!isPositiveInteger(body.nguoiChoThueId)) {
+        errors.push({ truong: 'nguoiChoThueId', loi: 'ID chủ sở hữu cho thuê không hợp lệ' });
+    } else if (body.nguoiChoThueId === body.nguoiThueId) {
+        errors.push({ truong: 'nguoiChoThueId', loi: 'Chủ sở hữu và người thuê phải là hai tài khoản khác nhau' });
     }
     if (!isDate(body.ngayBatDau)) {
         errors.push({ truong: 'ngayBatDau', loi: 'Ngày bắt đầu phải có định dạng YYYY-MM-DD hợp lệ' });
@@ -36,12 +69,26 @@ function validateContract(body) {
             errors.push({ truong: field, loi: 'Ngày phải là số nguyên từ 1 đến 28' });
         }
     }
+    validateContractDetails(body, errors);
     return errors;
 }
 
 function validateContractUpdate(body) {
     const errors = [];
-    const fields = ['ngayBatDau', 'ngayKetThuc', 'tienThue', 'ngayPhatHanh', 'ngayDenHan'];
+    const fields = [
+        'ngayBatDau',
+        'ngayKetThuc',
+        'tienThue',
+        'ngayPhatHanh',
+        'ngayDenHan',
+        'nguoiChoThueId',
+        'tienDatCoc',
+        'dieuKhoan',
+        'tenBenChoThue',
+        'sdtBenChoThue',
+        'emailBenChoThue',
+        'diaChiBenChoThue',
+    ];
     if (!fields.some((field) => Object.prototype.hasOwnProperty.call(body, field))) {
         errors.push({ truong: 'body', loi: 'Phải có ít nhất một trường cần cập nhật' });
     }
@@ -61,6 +108,10 @@ function validateContractUpdate(body) {
     )) {
         errors.push({ truong: 'tienThue', loi: 'Tiền thuê phải là số dương' });
     }
+    if (body.nguoiChoThueId !== undefined && !isPositiveInteger(body.nguoiChoThueId)) {
+        errors.push({ truong: 'nguoiChoThueId', loi: 'ID chủ sở hữu cho thuê không hợp lệ' });
+    }
+    validateContractDetails(body, errors);
     for (const field of ['ngayPhatHanh', 'ngayDenHan']) {
         if (body[field] !== undefined && (!Number.isInteger(body[field]) || body[field] < 1 || body[field] > 28)) {
             errors.push({ truong: field, loi: 'Ngày phải là số nguyên từ 1 đến 28' });

@@ -130,21 +130,37 @@ test('rental contracts validate dates, rent, and signing schedule fields', () =>
     assert.deepEqual(validateContract({
         canHoId: 1,
         nguoiThueId: 2,
+        nguoiChoThueId: 3,
         ngayBatDau: '2026-01-01',
         ngayKetThuc: '2026-12-31',
         tienThue: 12000000,
+        tienDatCoc: 5000000,
+        dieuKhoan: 'Điều khoản mẫu',
+        tenBenChoThue: 'Chủ nhà mẫu',
+        emailBenChoThue: 'owner@example.test',
         ngayPhatHanh: 1,
         ngayDenHan: 10,
     }), []);
     assert.ok(validateContract({
         canHoId: 1,
         nguoiThueId: 2,
+        nguoiChoThueId: 3,
         ngayBatDau: '2026-02-31',
         ngayKetThuc: '2026-01-01',
         tienThue: 0,
         ngayPhatHanh: 29,
     }).length >= 3);
+    assert.ok(validateContract({
+        canHoId: 1,
+        nguoiThueId: 2,
+        nguoiChoThueId: 3,
+        ngayBatDau: '2026-01-01',
+        tienThue: 1000000,
+        tienDatCoc: -1,
+        emailBenChoThue: 'invalid',
+    }).length >= 2);
     assert.deepEqual(validateContractUpdate({ ngayKetThuc: null }), []);
+    assert.deepEqual(validateContractUpdate({ tienDatCoc: 0, dieuKhoan: null }), []);
     assert.ok(validateContractUpdate({ ngayBatDau: '2026-02-01', extra: true }).length > 0);
     assert.equal(validateTermination({ ngayChamDut: '2026-01-01' }).length, 0);
 });

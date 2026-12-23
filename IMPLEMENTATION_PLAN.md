@@ -308,6 +308,17 @@ GET   /api/bao-cao/dich-vu
 
 **Tài liệu nghiệp vụ:** [Chi_tiet_Phase_7.md](./Chi_tiet_Phase_7.md). Không đánh dấu hoàn thành cho đến khi migration, API, job, OpenAPI và test cùng được triển khai.
 
+### Thông tin hợp đồng thuê
+
+Hợp đồng trả mã tự sinh, căn hộ/tòa nhà, chủ sở hữu, người thuê, thời hạn, tiền
+thuê, tiền đặt cọc, điều khoản và thông tin snapshot bên cho thuê
+(tên/liên hệ/địa chỉ). Quản lý tải PDF tối đa 10 MiB lên PostgreSQL; backend
+lưu SHA-256 và audit người/thời điểm tải lên. Chủ sở hữu và người thuê xác nhận
+qua tài khoản riêng; sau lần xác nhận đầu tiên, PDF và nội dung hợp đồng bị khóa.
+Quản lý chỉ hoàn tất ký sau khi cả hai xác nhận. Đây là nhật ký xác nhận/toàn vẹn,
+không phải chữ ký điện tử pháp lý; không thu thập sinh trắc hoặc tạo chữ ký thay
+người dùng. Muốn có chữ ký pháp lý cần tích hợp nhà cung cấp chữ ký chuyên dụng.
+
 ### Quy tắc nghiệp vụ cần giữ nhất quán
 
 - Chỉ xử lý `hoa_don_phi.trang_thai = 'CHUA_THANH_TOAN'` với

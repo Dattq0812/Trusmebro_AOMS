@@ -43,9 +43,8 @@ Backend đã hoàn thành:
 - Response lỗi/thành công được chuẩn hóa.
 - CORS allowlist, Helmet, rate limit đăng nhập và giới hạn JSON.
 - Timeout PostgreSQL và graceful shutdown.
-- Migration `001` cho schema nền, `002` cho auth/căn hộ, `003` cho billing,
-  `004` cho sự cố, `005` cho tiện ích/dịch vụ, `006` cho thông báo và `007`
-  cho hợp đồng thuê, catalog dịch vụ/đặt chỗ và thông tin căn hộ chi tiết.
+- Migrations `001–010` cho schema nền, auth/căn hộ, billing, sự cố, tiện ích/dịch vụ,
+  thông báo, Phase 7, chi tiết hợp đồng và PDF/xác nhận hai bên.
 - Seed phát triển idempotent với admin, cư dân, tòa nhà, căn hộ và khoản phí mẫu.
 - Phase 3: khoản phí, hóa đơn, thanh toán, duyệt/từ chối, biên lai và công nợ.
 - Phase 4: tạo/theo dõi sự cố, tiếp nhận, phân công kỹ thuật, cập nhật trạng thái và đánh giá.
@@ -368,16 +367,34 @@ GET    /api/hop-dong
 GET    /api/hop-dong/:id
 POST   /api/hop-dong
 PATCH  /api/hop-dong/:id
+PUT    /api/hop-dong/:id/tai-lieu
+GET    /api/hop-dong/:id/tai-lieu
+POST   /api/hop-dong/:id/xac-nhan
 POST   /api/hop-dong/:id/ky
 POST   /api/hop-dong/:id/cham-dut
 GET    /api/nhan-vien/ky-thuat
 ```
 
-Chỉ `QUAN_LY` được tạo/sửa bản nháp, xác nhận ký và chấm dứt hợp đồng; cư dân
-chỉ xem hợp đồng có tên mình là người thuê. Hợp đồng yêu cầu cư dân đã được gán
-vào căn hộ với vai trò `NGUOI_THUE`. Khi ký, backend khóa căn hộ và từ chối thời
-hạn bị trùng với hợp đồng khác. Điều khoản đã ký không sửa được; hãy tạo hợp
-đồng mới để gia hạn/thay đổi.
+Chỉ `QUAN_LY` được tạo/sửa bản nháp, tải PDF, hoàn tất ký và chấm dứt hợp đồng.
+Cư dân là chủ sở hữu hoặc người thuê trong hợp đồng được tải PDF; chỉ đúng chủ
+sở hữu và người thuê được xác nhận. Hợp đồng yêu cầu người thuê đã được gán vào
+căn hộ với vai trò `NGUOI_THUE`, và chủ sở hữu với vai trò `CHU_SO_HUU` trong
+thời hạn hợp đồng. Trước khi quản lý hoàn tất ký, cần PDF và xác nhận của cả hai
+bên. Sau lần xác nhận đầu tiên, PDF không thể thay đổi; nội dung hợp đồng cũng
+không thể chỉnh sửa. Khi ký, backend khóa căn hộ và từ chối thời hạn bị trùng với
+hợp đồng khác; hãy tạo hợp đồng mới để gia hạn/thay đổi.
+
+Hợp đồng có mã tự sinh `maHopDong`, tiền thuê và tiền đặt cọc (mặc định `0`),
+điều khoản, cùng thông tin snapshot bên cho thuê (tên, số điện thoại, email,
+địa chỉ). Backend lưu `kyBoi`/`kyLuc` và `chamDutBoi`/`chamDutLuc` để truy vết
+tài khoản quản lý thực hiện thao tác. PDF được gửi thủ công dưới dạng raw body
+`Content-Type: application/pdf` qua `PUT /api/hop-dong/:id/tai-lieu`, giới hạn
+10 MiB. Backend lưu PDF trong PostgreSQL, SHA-256, thời điểm/người tải lên và
+thời điểm/tài khoản xác nhận của từng bên. `POST /api/hop-dong/:id/xac-nhan`
+được gọi bằng tài khoản của từng bên. Đây là nhật ký xác nhận và kiểm tra toàn
+vẹn, không phải chữ ký điện tử có giá trị pháp lý; backend không thu thập sinh
+trắc và không tạo chữ ký thay người dùng. Muốn có chữ ký điện tử pháp lý cần
+tích hợp nhà cung cấp chữ ký phù hợp.
 
 Body tạo hợp đồng:
 
@@ -385,9 +402,16 @@ Body tạo hợp đồng:
 {
   "canHoId": 3,
   "nguoiThueId": 12,
+  "nguoiChoThueId": 13,
   "ngayBatDau": "2026-11-01",
   "ngayKetThuc": "2027-10-31",
   "tienThue": 12000000,
+  "tienDatCoc": 12000000,
+  "dieuKhoan": "Thanh toán tiền thuê trước ngày đến hạn hằng tháng.",
+  "tenBenChoThue": "Nguyễn Văn A",
+  "sdtBenChoThue": "0900123456",
+  "emailBenChoThue": "owner@example.test",
+  "diaChiBenChoThue": "Địa chỉ bên cho thuê",
   "ngayPhatHanh": 1,
   "ngayDenHan": 10
 }

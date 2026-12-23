@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 
 const testDatabaseUrl = process.env.AOMS_TEST_DATABASE_URL;
 if (testDatabaseUrl) {
@@ -60,6 +61,7 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
             ['tenant1', 'Phase 7 Tenant One', 'CU_DAN'],
             ['tenant2', 'Phase 7 Tenant Two', 'CU_DAN'],
             ['technician', 'Phase 7 Technician', 'KY_THUAT'],
+            ['owner', 'Phase 7 Owner', 'CU_DAN'],
         ]) {
             const user = await truyVan(
                 `INSERT INTO nguoi_dung (email, mat_khau_hash, ho_ten, vai_tro)
@@ -82,6 +84,11 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
              VALUES ($1, $2, 'NGUOI_THUE', CURRENT_DATE), ($3, $4, 'NGUOI_THUE', CURRENT_DATE)`,
             [ids.users[1].id, ids.apartments[0], ids.users[2].id, ids.apartments[1]],
         );
+        await truyVan(
+            `INSERT INTO cu_dan (nguoi_dung_id, can_ho_id, vai_tro_cu_dan, bat_dau)
+             VALUES ($1, $2, 'CHU_SO_HUU', CURRENT_DATE), ($1, $3, 'CHU_SO_HUU', CURRENT_DATE)`,
+            [ids.users[4].id, ids.apartments[0], ids.apartments[1]],
+        );
 
         async function login(user) {
             const result = await request('/api/auth/dang-nhap', {
@@ -93,6 +100,22 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
         const manager = await login(ids.users[0]);
         const tenant = await login(ids.users[1]);
         const tenant2 = await login(ids.users[2]);
+        const owner = await login(ids.users[4]);
+
+        async function uploadPdf(contractId, authorization, bytes, expectedStatus = 200) {
+            const response = await fetch(`${baseUrl}/api/hop-dong/${contractId}/tai-lieu`, {
+                method: 'PUT',
+                headers: { ...authorization, 'content-type': 'application/pdf' },
+                body: bytes,
+            });
+            const body = response.headers.get('content-type').includes('application/json')
+                ? await response.json()
+                : null;
+            assert.equal(response.status, expectedStatus, `PDF upload: ${JSON.stringify(body)}`);
+            return body;
+        }
+
+        const contractPdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
 
         const dates = await truyVan(
             `SELECT CURRENT_DATE::text AS today,
@@ -104,17 +127,81 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
             body: JSON.stringify({
                 canHoId: ids.apartments[0],
                 nguoiThueId: ids.users[1].id,
+                nguoiChoThueId: ids.users[4].id,
                 ngayBatDau: dates.rows[0].today,
                 ngayKetThuc: dates.rows[0].end_date,
                 tienThue: 10000000,
+                tienDatCoc: 5000000,
+                dieuKhoan: 'Giữ gìn căn hộ, thanh toán đúng hạn',
+                tenBenChoThue: 'Chủ căn hộ thử nghiệm',
+                sdtBenChoThue: '0900123456',
+                emailBenChoThue: 'owner@example.test',
+                diaChiBenChoThue: 'Địa chỉ chủ căn hộ',
                 ngayPhatHanh: 1,
                 ngayDenHan: 10,
             }),
         }, 201);
         ids.contract = contractResult.duLieu.id;
         ids.contracts.push(ids.contract);
+        assert.match(contractResult.duLieu.maHopDong, /^HD-\d{10}$/);
+        assert.equal(contractResult.duLieu.tienDatCoc, '5000000.00');
+        assert.equal(contractResult.duLieu.dieuKhoan, 'Giữ gìn căn hộ, thanh toán đúng hạn');
+        assert.equal(contractResult.duLieu.tenBenChoThue, 'Chủ căn hộ thử nghiệm');
+        assert.equal(contractResult.duLieu.nguoiChoThueId, ids.users[4].id);
         assert.equal(contractResult.duLieu.trangThai, 'NHAP');
-        await request(`/api/hop-dong/${ids.contract}/ky`, { method: 'POST', headers: manager });
+        const ownerContract = await request(`/api/hop-dong/${ids.contract}`, { headers: owner });
+        assert.equal(ownerContract.duLieu.id, ids.contract);
+        const ownerContractList = await request('/api/hop-dong', { headers: owner });
+        assert.ok(ownerContractList.duLieu.some((contract) => contract.id === ids.contract));
+        await request(`/api/hop-dong/${ids.contract}`, { headers: tenant2 }, 403);
+        const uploadedDocument = await uploadPdf(ids.contract, manager, contractPdf);
+        assert.equal(uploadedDocument.duLieu.pdfDungLuong, contractPdf.length);
+        assert.equal(
+            uploadedDocument.duLieu.pdfSha256,
+            crypto.createHash('sha256').update(contractPdf).digest('hex'),
+        );
+        await request(`/api/hop-dong/${ids.contract}/xac-nhan`, {
+            method: 'POST',
+            headers: tenant2,
+        }, 403);
+        const prematureSign = await request(`/api/hop-dong/${ids.contract}/ky`, {
+            method: 'POST',
+            headers: manager,
+        }, 409);
+        assert.match(prematureSign.loi, /xác nhận của cả chủ sở hữu lẫn người thuê/);
+        const ownerConfirmation = await request(`/api/hop-dong/${ids.contract}/xac-nhan`, {
+            method: 'POST',
+            headers: owner,
+        });
+        assert.ok(ownerConfirmation.duLieu.chuSoHuuXacNhanLuc);
+        await uploadPdf(ids.contract, manager, Buffer.from('%PDF-1.4\nChanged\n%%EOF\n'), 409);
+        const tenantConfirmation = await request(`/api/hop-dong/${ids.contract}/xac-nhan`, {
+            method: 'POST',
+            headers: tenant,
+        });
+        assert.equal(tenantConfirmation.duLieu.pdfDaXacNhan, true);
+        await assert.rejects(
+            truyVan(
+                'UPDATE hop_don_tai_lieu SET pdf_data = $1 WHERE hop_dong_id = $2',
+                [Buffer.from('%PDF-1.4\nChanged\n%%EOF\n'), ids.contract],
+            ),
+            /Confirmed contract PDF content is immutable/,
+        );
+        const documentDownload = await fetch(`${baseUrl}/api/hop-dong/${ids.contract}/tai-lieu`, {
+            headers: tenant,
+        });
+        assert.equal(documentDownload.status, 200);
+        assert.equal(documentDownload.headers.get('content-type'), 'application/pdf');
+        assert.deepEqual(Buffer.from(await documentDownload.arrayBuffer()), contractPdf);
+        const unauthorizedDownload = await fetch(`${baseUrl}/api/hop-dong/${ids.contract}/tai-lieu`, {
+            headers: tenant2,
+        });
+        assert.equal(unauthorizedDownload.status, 403);
+        const signedContract = await request(`/api/hop-dong/${ids.contract}/ky`, {
+            method: 'POST',
+            headers: manager,
+        });
+        assert.equal(signedContract.duLieu.kyBoi, ids.users[0].id);
         await request(`/api/hop-dong/${ids.contract}`, { headers: tenant });
         const lockedContract = await request(`/api/hop-dong/${ids.contract}`, {
             method: 'PATCH',
@@ -129,11 +216,28 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
             body: JSON.stringify({
                 canHoId: ids.apartments[0],
                 nguoiThueId: ids.users[1].id,
+                nguoiChoThueId: ids.users[4].id,
                 ngayBatDau: dates.rows[0].today,
                 tienThue: 11000000,
             }),
         }, 201);
         ids.contracts.push(secondContract.duLieu.id);
+        const updatedDraft = await request(`/api/hop-dong/${secondContract.duLieu.id}`, {
+            method: 'PATCH',
+            headers: manager,
+            body: JSON.stringify({ tienDatCoc: 1000000, dieuKhoan: 'Điều khoản cập nhật' }),
+        });
+        assert.equal(updatedDraft.duLieu.tienDatCoc, '1000000.00');
+        assert.equal(updatedDraft.duLieu.dieuKhoan, 'Điều khoản cập nhật');
+        await uploadPdf(secondContract.duLieu.id, manager, contractPdf);
+        await request(`/api/hop-dong/${secondContract.duLieu.id}/xac-nhan`, {
+            method: 'POST',
+            headers: owner,
+        });
+        await request(`/api/hop-dong/${secondContract.duLieu.id}/xac-nhan`, {
+            method: 'POST',
+            headers: tenant,
+        });
         await request(`/api/hop-dong/${secondContract.duLieu.id}/ky`, {
             method: 'POST',
             headers: manager,
@@ -156,6 +260,13 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
         assert.equal(invoice.rows[0].nguon_phat_hanh, 'TU_DONG');
         assert.equal(Number(invoice.rows[0].tong_tien), 10150000);
         assert.ok(invoiceResult.issued >= 1);
+        const terminatedContract = await request(`/api/hop-dong/${ids.contract}/cham-dut`, {
+            method: 'POST',
+            headers: manager,
+            body: JSON.stringify({ ngayChamDut: dates.rows[0].today, lyDo: 'Kết thúc kiểm thử' }),
+        });
+        assert.equal(terminatedContract.duLieu.chamDutBoi, ids.users[0].id);
+        assert.equal(terminatedContract.duLieu.lyDoChamDut, 'Kết thúc kiểm thử');
         const repeatedIssue = await issueDueInvoices();
         assert.equal(repeatedIssue.issued, 0);
 
@@ -221,6 +332,13 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
         if (ids.service) await truyVan('DELETE FROM dich_vu WHERE id = $1', [ids.service]);
         if (ids.invoice) await truyVan('DELETE FROM hoa_don_phi WHERE id = $1', [ids.invoice]);
         if (ids.contracts.length) {
+            await truyVan(
+                `UPDATE hop_don_tai_lieu
+                 SET chu_so_huu_xac_nhan_boi = NULL, chu_so_huu_xac_nhan_luc = NULL,
+                     nguoi_thue_xac_nhan_boi = NULL, nguoi_thue_xac_nhan_luc = NULL
+                 WHERE hop_dong_id = ANY($1::int[])`,
+                [ids.contracts],
+            );
             await truyVan('DELETE FROM hop_dong_thue WHERE id = ANY($1::int[])', [ids.contracts]);
         }
         if (ids.fee) await truyVan('DELETE FROM khoan_phi WHERE id = $1', [ids.fee]);
