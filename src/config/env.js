@@ -23,6 +23,11 @@ if (process.env.INVOICE_SCHEDULER_ENABLED !== undefined
     throw new Error('INVOICE_SCHEDULER_ENABLED phải là true hoặc false');
 }
 
+if (process.env.OVERDUE_PENALTY_ENABLED !== undefined
+    && !['true', 'false'].includes(process.env.OVERDUE_PENALTY_ENABLED)) {
+    throw new Error('OVERDUE_PENALTY_ENABLED phải là true hoặc false');
+}
+
 const invoiceSchedulerIntervalMs = process.env.INVOICE_SCHEDULER_INTERVAL_MS === undefined
     ? 60 * 60 * 1000
     : Number(process.env.INVOICE_SCHEDULER_INTERVAL_MS);
@@ -39,4 +44,5 @@ module.exports = {
     nodeEnv: process.env.NODE_ENV || 'development',
     invoiceSchedulerEnabled: process.env.INVOICE_SCHEDULER_ENABLED !== 'false',
     invoiceSchedulerIntervalMs,
+    overduePenaltyEnabled: process.env.OVERDUE_PENALTY_ENABLED === 'true',
 };

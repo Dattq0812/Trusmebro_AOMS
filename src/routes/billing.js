@@ -20,7 +20,14 @@ const invoiceFields = `
     hd.thang, hd.tong_tien, hd.han_nop,
     CASE WHEN hd.trang_thai = 'CHUA_THANH_TOAN' AND hd.han_nop < CURRENT_DATE
          THEN 'QUA_HAN' ELSE hd.trang_thai END AS trang_thai,
-    hd.hop_dong_id, hd.nguon_phat_hanh
+    hd.hop_dong_id, hd.nguon_phat_hanh, hd.cap_canh_bao, hd.so_tien_phat,
+    hd.ma_canh_bao,
+    GREATEST(CURRENT_DATE - hd.han_nop, 0)::int AS so_ngay_qua_han,
+    COALESCE((
+        SELECT SUM(ct.thanh_tien)
+        FROM chi_tiet_hoa_don ct
+        WHERE ct.hoa_don_id = hd.id AND ct.loai_dong <> 'PHU_THU_QUA_HAN'
+    ), 0)::numeric(15, 2) AS tien_goc
 `;
 
 function mapFee(row) {
@@ -47,6 +54,11 @@ function mapInvoice(row) {
         trangThai: row.trang_thai,
         hopDongId: row.hop_dong_id || null,
         nguonPhatHanh: row.nguon_phat_hanh || 'THU_CONG',
+        tienGoc: row.tien_goc,
+        tienPhat: row.so_tien_phat,
+        soNgayQuaHan: row.so_ngay_qua_han,
+        capCanhBao: row.cap_canh_bao,
+        maCanhBao: row.ma_canh_bao,
     };
 }
 
@@ -91,7 +103,7 @@ async function loadInvoiceDetails(id) {
         return null;
     }
     const details = await truyVan(
-        `SELECT id, khoan_phi_id, ten_khoan, so_luong, don_gia, thanh_tien
+        `SELECT id, khoan_phi_id, ten_khoan, so_luong, don_gia, thanh_tien, loai_dong
          FROM chi_tiet_hoa_don
          WHERE hoa_don_id = $1
          ORDER BY id`,
@@ -106,6 +118,7 @@ async function loadInvoiceDetails(id) {
             soLuong: row.so_luong,
             donGia: row.don_gia,
             thanhTien: row.thanh_tien,
+            loaiDong: row.loai_dong,
         })),
     };
 }

@@ -296,6 +296,17 @@ test('report endpoint rejects invalid filters before database access', async () 
     const response = await request('/api/bao-cao/su-co?thang=2026-13', {
         headers: { authorization: `Bearer ${token}` },
     });
+
+    test('overdue debt details require an authenticated manager', async () => {
+        const response = await request('/api/bao-cao/cong-no/chi-tiet');
+        assert.equal(response.status, 401);
+
+        const residentToken = jwt.sign({ id: 2, vaiTro: 'CU_DAN' }, process.env.JWT_SECRET);
+        const residentResponse = await request('/api/bao-cao/cong-no/chi-tiet', {
+            headers: { authorization: `Bearer ${residentToken}` },
+        });
+        assert.equal(residentResponse.status, 403);
+    });
     const body = await response.json();
     assert.equal(response.status, 400);
     assert.equal(body.loi, 'Bộ lọc không hợp lệ');

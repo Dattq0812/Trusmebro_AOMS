@@ -205,7 +205,13 @@ router.get('/bao-cao/cong-no', choPhep('QUAN_LY'), validateFilters, async (req, 
             `SELECT hd.thang, c.toa_nha_id, t.ten AS ten_toa_nha,
                     COUNT(*) FILTER (WHERE hd.trang_thai <> 'DA_THANH_TOAN')::int AS so_hoa_don_no,
                     COALESCE(SUM(hd.tong_tien) FILTER (WHERE hd.trang_thai <> 'DA_THANH_TOAN'), 0)::numeric(15, 2) AS tong_cong_no,
-                    COUNT(*) FILTER (WHERE hd.trang_thai <> 'DA_THANH_TOAN' AND hd.han_nop < CURRENT_DATE)::int AS so_hoa_don_qua_han
+                    COUNT(*) FILTER (
+                        WHERE hd.trang_thai = 'CHUA_THANH_TOAN'
+                          AND hd.han_nop < CURRENT_DATE
+                    )::int AS so_hoa_don_qua_han,
+                    COALESCE(SUM(hd.so_tien_phat) FILTER (
+                        WHERE hd.trang_thai <> 'DA_THANH_TOAN'
+                    ), 0)::numeric(15, 2) AS tong_phu_thu
              FROM hoa_don_phi hd
              JOIN can_ho c ON c.id = hd.can_ho_id
              JOIN toa_nha t ON t.id = c.toa_nha_id
@@ -223,7 +229,104 @@ router.get('/bao-cao/cong-no', choPhep('QUAN_LY'), validateFilters, async (req, 
                 soHoaDonNo: row.so_hoa_don_no,
                 tongCongNo: row.tong_cong_no,
                 soHoaDonQuaHan: row.so_hoa_don_qua_han,
+                tongPhuThu: row.tong_phu_thu,
             })),
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.get('/bao-cao/cong-no/chi-tiet', choPhep('QUAN_LY'), async (req, res, next) => {
+    const page = req.query.page === undefined ? 1 : Number(req.query.page);
+    const limit = req.query.limit === undefined ? 20 : Number(req.query.limit);
+    if (!Number.isInteger(page) || page < 1
+        || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+        return res.status(400).json({ thanhCong: false, loi: 'Tham số phân trang không hợp lệ' });
+    }
+
+    const errors = validateReportFilters(req.query);
+    if (errors.length > 0) {
+        return res.status(400).json({ thanhCong: false, loi: 'Bộ lọc không hợp lệ', chiTiet: errors });
+    }
+    if (req.query.capCanhBao !== undefined
+        && !/^[0-3]$/.test(String(req.query.capCanhBao))) {
+        return res.status(400).json({ thanhCong: false, loi: 'Cấp cảnh báo phải từ 0 đến 3' });
+    }
+
+    try {
+        const conditions = [
+            `hd.trang_thai = 'CHUA_THANH_TOAN'`,
+            'hd.han_nop < CURRENT_DATE',
+            `NOT EXISTS (
+                SELECT 1 FROM thanh_toan tt
+                WHERE tt.hoa_don_id = hd.id AND tt.trang_thai = 'CHO_DUYET'
+            )`,
+        ];
+        const params = [];
+        if (req.query.thang !== undefined) {
+            params.push(req.query.thang);
+            conditions.push(`hd.thang = $${params.length}`);
+        }
+        if (req.query.toaNhaId !== undefined) {
+            params.push(Number(req.query.toaNhaId));
+            conditions.push(`c.toa_nha_id = $${params.length}`);
+        }
+        if (req.query.capCanhBao !== undefined) {
+            params.push(Number(req.query.capCanhBao));
+            conditions.push(`hd.cap_canh_bao = $${params.length}`);
+        }
+        const where = `WHERE ${conditions.join(' AND ')}`;
+        const count = await truyVan(
+            `SELECT COUNT(*)::int AS total
+             FROM hoa_don_phi hd
+             JOIN can_ho c ON c.id = hd.can_ho_id
+             ${where}`,
+            params,
+        );
+        const total = count.rows[0].total;
+        const rows = await truyVan(
+            `SELECT hd.id, hd.can_ho_id, c.ma_can_ho, c.toa_nha_id,
+                    t.ten AS ten_toa_nha, hd.thang, hd.han_nop,
+                    hd.tong_tien, hd.so_tien_phat, hd.cap_canh_bao,
+                    hd.ma_canh_bao, (CURRENT_DATE - hd.han_nop)::int AS so_ngay_qua_han,
+                    COALESCE((
+                        SELECT SUM(ct.thanh_tien)
+                        FROM chi_tiet_hoa_don ct
+                        WHERE ct.hoa_don_id = hd.id AND ct.loai_dong <> 'PHU_THU_QUA_HAN'
+                    ), 0)::numeric(15, 2) AS tien_goc
+             FROM hoa_don_phi hd
+             JOIN can_ho c ON c.id = hd.can_ho_id
+             JOIN toa_nha t ON t.id = c.toa_nha_id
+             ${where}
+             ORDER BY hd.han_nop, hd.id
+             LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+            [...params, limit, (page - 1) * limit],
+        );
+        res.json({
+            thanhCong: true,
+            duLieu: rows.rows.map((row) => ({
+                id: row.id,
+                canHoId: row.can_ho_id,
+                maCanHo: row.ma_can_ho,
+                toaNhaId: row.toa_nha_id,
+                tenToaNha: row.ten_toa_nha,
+                thang: row.thang,
+                hanNop: row.han_nop,
+                trangThai: 'QUA_HAN',
+                tienGoc: row.tien_goc,
+                tienPhat: row.so_tien_phat,
+                tongTien: row.tong_tien,
+                soNgayQuaHan: row.so_ngay_qua_han,
+                capCanhBao: row.cap_canh_bao,
+                maCanhBao: row.ma_canh_bao,
+            })),
+            phanTrang: {
+                trang: page,
+                gioiHan: limit,
+                tongSo: total,
+                tongTrang: Math.ceil(total / limit),
+            },
         });
     } catch (error) {
         next(error);

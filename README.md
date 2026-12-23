@@ -411,6 +411,124 @@ chưa được tạo.
 `GET /api/nhan-vien/ky-thuat` chỉ dành cho quản lý, hỗ trợ `q`, `page`, `limit`
 (tối đa 100) và trả số sự cố đang được phân công.
 
+#### Cảnh báo leo thang và phụ thu quá hạn — backend đã triển khai, mặc định tắt
+
+Tài liệu [Chi_tiet_Phase_7.md](./Chi_tiet_Phase_7.md) mô tả chính sách vận hành
+dự kiến. Đây chưa phải API/schema đã phát hành; client và Android Admin chỉ nên
+chuẩn bị giao diện theo hợp đồng mục tiêu dưới đây, không giả định backend hiện
+đã trả các trường phụ thu/cấp cảnh báo. Hợp đồng API thực thi chỉ được chốt sau
+khi migration, job, OpenAPI và integration tests được triển khai đồng bộ.
+
+##### Quy tắc nghiệp vụ mục tiêu
+
+- Chỉ xét hóa đơn đang `CHUA_THANH_TOAN` và `han_nop < CURRENT_DATE` theo ngày
+  PostgreSQL. Hóa đơn `CHO_DUYET` hoặc `DA_THANH_TOAN` được miễn cảnh báo và
+  phụ thu. Ngày đến hạn vẫn được thanh toán trong cả ngày đó.
+- `d = CURRENT_DATE - han_nop`; 3 ngày đầu quá hạn là ân hạn, chỉ có nhắc nợ,
+  không tính phí. Từ ngày thứ 4, phí được tính lại theo bậc hiện hành:
+
+| Ngày quá hạn | Cấp/mã | Phí cố định | Phí theo ngày sau ân hạn | Trần |
+|---|---|---:|---:|---:|
+| 1–3 | 0 / `NHAC_QUA_HAN` | 0 đ | 0% | 0% gốc |
+| 4–7 | 1 / `CANH_BAO_1` | 50.000 đ | 0,05% × gốc × (d − 3) | 5% gốc |
+| 8–15 | 2 / `CANH_BAO_2` | 100.000 đ | 0,10% × gốc × (d − 3) | 8% gốc |
+| Từ 16 | 3 / `CANH_BAO_CUOI` | 200.000 đ | 0,15% × gốc × (d − 3) | 10% gốc |
+
+Gốc là tổng các dòng hóa đơn không phải phụ thu chậm thanh toán. Tổng phí được
+làm tròn đến 1.000 đồng rồi giới hạn theo trần chính xác tính từ tiền gốc.
+Khi bậc tăng, cập nhật dòng phụ thu duy nhất của hóa đơn và tính lại
+`hoa_don_phi.tong_tien = gốc + phụ thu`; không cộng thêm một dòng mới mỗi lần
+job chạy.
+
+##### Database phụ thu quá hạn
+
+Migration `008_overdue_penalties.sql` triển khai schema tương thích với các bảng
+hiện tại:
+
+| Bảng | Vai trò trong luồng |
+|---|---|
+| `hoa_don_phi` | Giữ hóa đơn và tổng phải thu gồm gốc + phụ thu; `cap_canh_bao` và `so_tien_phat` là dữ liệu tổng hợp, dòng chi tiết vẫn là nguồn đối soát. |
+| `chi_tiet_hoa_don` | Chứa tối đa một dòng phụ thu cho mỗi hóa đơn, `khoan_phi_id = NULL`, `so_luong = 1`, giá trị `thanh_tien` là phí hiện hành. Khi nâng bậc cập nhật dòng đó, không nhân đôi. |
+| `thong_bao` / `thong_bao_nguoi_nhan` | Lưu nội dung cảnh báo và người nhận là cư dân đang hiệu lực của căn hộ. |
+| `hoa_don_nhac_nho` | Tiếp tục phục vụ nhắc trước hạn và dữ liệu nhắc cũ; không dùng một loại `QUA_HAN` duy nhất để đại diện mọi bậc cảnh báo mới. |
+| `hoa_don_canh_bao_qua_han` | Lưu lịch sử/idempotency từng cấp: `hoa_don_id`, `ma_canh_bao`, `cap_canh_bao`, `so_ngay_qua_han`, `tien_goc`, `tien_phat`, `thong_bao_id`, `tao_luc`; unique `(hoa_don_id, ma_canh_bao)`. |
+
+Migration bảo đảm `chi_tiet_hoa_don.khoan_phi_id` nullable, thêm index quét hóa
+đơn chưa thanh toán theo `han_nop`, và đưa các nhắc quá hạn cũ của hóa đơn còn
+quá hạn/chưa thanh toán vào lịch sử cảnh báo cấp 0. Không xóa lịch sử nhắc cũ.
+
+##### API cho client và Admin
+
+Các API hóa đơn hiện hữu tiếp tục là nguồn dữ liệu cho Flutter:
+
+```text
+GET /api/hoa-don
+GET /api/hoa-don/:id
+GET /api/cong-no
+```
+
+Danh sách và công nợ trả thống nhất `tienGoc`,
+`tienPhat`, `tongTien` (tổng phải thu), `soNgayQuaHan`, `capCanhBao`,
+`maCanhBao`. Chi tiết hóa đơn bổ sung `loaiDong:
+"PHU_THU_QUA_HAN"` cho dòng phụ thu thay vì yêu cầu client phân tích tên hiển
+thị. Các giá trị `soNgayQuaHan` và `capCanhBao` bằng `0` khi chưa quá hạn.
+Flutter hiển thị gốc, phụ thu, tổng phải trả và nội dung cảnh báo; không tự
+tính phí hoặc tự suy ra cấp cảnh báo.
+
+Ví dụ response chi tiết (số tiền là chuỗi decimal để giữ chính xác):
+
+```json
+{
+  "thanhCong": true,
+  "duLieu": {
+    "id": 88,
+    "trangThai": "QUA_HAN",
+    "hanNop": "2026-12-19",
+    "tienGoc": "10000000.00",
+    "tienPhat": "55000.00",
+    "tongTien": "10055000.00",
+    "soNgayQuaHan": 4,
+    "capCanhBao": 1,
+    "maCanhBao": "CANH_BAO_1",
+    "chiTiet": [
+      {
+        "loaiDong": "PHU_THU_QUA_HAN",
+        "tenKhoan": "Phí phụ thu chậm thanh toán",
+        "soLuong": "1",
+        "donGia": "55000.00",
+        "thanhTien": "55000.00"
+      }
+    ]
+  }
+}
+```
+
+Admin tiếp tục dùng `GET /api/cong-no` và `GET /api/bao-cao/cong-no`. Báo cáo
+tổng hợp theo tháng/tòa nhà có tổng công nợ, tổng phụ thu và số hóa đơn quá hạn.
+Danh sách chi tiết quá hạn hiện có endpoint:
+`GET /api/bao-cao/cong-no/chi-tiet?capCanhBao=1&page=1&limit=20` (chỉ
+`QUAN_LY`, có phân trang). Job/CLI nội bộ thực hiện preview/apply; không
+tạo endpoint ghi dữ liệu cho client và không cho client gửi số tiền phạt.
+
+Mọi API báo cáo loại `CHO_DUYET` khỏi danh sách quá hạn, nhất quán với quy tắc
+miễn phạt. `openapi.yaml` mô tả endpoint mới. Scheduler chỉ áp dụng phụ thu khi
+`OVERDUE_PENALTY_ENABLED=true`; cờ mặc định tắt. CLI chỉ chấp nhận database local
+có tên kết thúc `_test`, mặc định dry-run:
+
+```text
+npm run penalty:dry -- --exclude=A-01,A-02
+npm run penalty:apply -- --exclude=A-01,A-02
+```
+
+Chỉ chạy `--apply` sau khi xem trước kết quả và xác nhận chính xác local test DB.
+
+##### Trạng thái triển khai
+
+Code, migration 008, API báo cáo, CLI và kiểm thử cho phụ thu quá hạn đã được
+thêm. Migration và toàn bộ test suite đã chạy thành công trên local
+`aoms_phase7_test`; không migrate hoặc áp dụng phụ thu lên Supabase/production.
+Bật `OVERDUE_PENALTY_ENABLED` chỉ sau khi đối soát kết quả nghiệp vụ.
+
 ### Phí, hóa đơn và thanh toán
 
 ```text

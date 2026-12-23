@@ -2,9 +2,10 @@
 
 ## 1. Trạng thái hiện tại
 
-- **Đã triển khai:** Phase 1–6, migration/seed, validation và các API nghiệp vụ theo kế hoạch.
-- **Đã xác minh:** Migrations `001–006`, seed và integration tests trên PostgreSQL local cô lập.
-- **Cần làm khi deploy:** Database URL đang cấu hình trả lỗi `tenant/user not found`; chạy migrations trên database đích sau khi URL được sửa/xác nhận.
+- **Đã triển khai:** Phase 1–7, migrations `001–007`, API, validation và luồng nghiệp vụ hiện có.
+- **Đã xác minh:** Ngày 23/12/2026, database PostgreSQL local cô lập đã chạy đủ 41 test (0 fail, 0 skipped); health, đăng nhập và API hợp đồng Phase 7 cũng được smoke test.
+- **Chưa triển khai:** Cảnh báo quá hạn leo thang và phụ thu theo [Chi_tiet_Phase_7.md](./Chi_tiet_Phase_7.md). Đây là phần mở rộng kế tiếp; chưa có migration, API hay OpenAPI tương ứng.
+- **Triển khai môi trường:** Trước khi sử dụng Phase 7, xác nhận database đích đã áp migration `007`; không chạy migration hoặc job phụ thu trên production khi chưa review và backup.
 
 - [x] Khởi tạo Node.js backend.
 - [x] Cấu hình Express, CORS, dotenv và PostgreSQL.
@@ -15,8 +16,9 @@
 - [x] Middleware xác thực JWT.
 - [x] Middleware phân quyền theo vai trò.
 - [x] API kiểm tra sức khỏe `/health`.
-- [x] Hoàn thiện API nghiệp vụ theo các Phase 3–6 trong phạm vi plan.
-- [x] Bổ sung migration, seed data, validation và test nền tảng/Phase 3–6.
+- [x] Hoàn thiện API nghiệp vụ theo Phase 3–7 hiện hành.
+- [x] Bổ sung migration, seed data, validation và test nền tảng/Phase 3–7.
+- [ ] Thiết kế/triển khai cảnh báo quá hạn theo cấp và phụ thu có idempotency; đồng bộ API client/admin, OpenAPI và integration tests.
 
 ## 2. Nguyên tắc triển khai
 
@@ -302,7 +304,111 @@ GET   /api/bao-cao/dich-vu
 - [x] Báo cáo doanh thu, công nợ, sự cố, dịch vụ hỗ trợ lọc tháng/tòa nhà.
 - [x] Truy vấn tổng hợp có index hỗ trợ và lọc trên server.
 
-## 10. Migration và dữ liệu mẫu
+## 10. Phase 7 - Cảnh báo quá hạn leo thang và phụ thu [Đã triển khai backend; chưa áp dụng production]
+
+**Tài liệu nghiệp vụ:** [Chi_tiet_Phase_7.md](./Chi_tiet_Phase_7.md). Không đánh dấu hoàn thành cho đến khi migration, API, job, OpenAPI và test cùng được triển khai.
+
+### Quy tắc nghiệp vụ cần giữ nhất quán
+
+- Chỉ xử lý `hoa_don_phi.trang_thai = 'CHUA_THANH_TOAN'` với
+  `han_nop < CURRENT_DATE`; miễn cảnh báo/phạt cho `CHO_DUYET` và
+  `DA_THANH_TOAN`. Ngày đến hạn vẫn thanh toán được đến hết ngày đó.
+- Dùng `d = CURRENT_DATE - han_nop`; ngày quá hạn 1–3 chỉ nhắc, không phạt.
+  Cấp 1: ngày 4–7, 50.000đ + 0,05% gốc/ngày sau ân hạn, trần 5%. Cấp 2:
+  ngày 8–15, 100.000đ + 0,10%/ngày, trần 8%. Cấp 3: từ ngày 16, 200.000đ
+  + 0,15%/ngày, trần 10%. Tổng phí làm tròn đến 1.000đ rồi giới hạn theo trần
+  chính xác tính từ tiền gốc.
+- Gốc là tổng các dòng chi tiết không phải phụ thu. Hóa đơn có tối đa một
+  dòng phụ thu `khoan_phi_id = NULL`; khi lên cấp phải cập nhật dòng và tổng
+  hóa đơn, không cộng dồn lại ở mỗi lần chạy.
+- Job idempotent theo `(hoa_don_id, ma_canh_bao)`; cảnh báo ghi
+  `thong_bao` và người nhận đang hiệu lực của căn hộ. Job chỉ chạy nội bộ hoặc
+  qua quy trình vận hành có preview/backup, không mở API apply cho cư dân.
+
+### Database phụ thu quá hạn
+
+Migration `008_overdue_penalties.sql` triển khai:
+
+- Bảo đảm `chi_tiet_hoa_don.khoan_phi_id` nullable.
+- Tạo `hoa_don_canh_bao_qua_han` để lưu lịch sử từng cấp và snapshot:
+  `hoa_don_id`, `ma_canh_bao`, `cap_canh_bao`, `so_ngay_qua_han`,
+  `tien_goc`, `tien_phat`, `thong_bao_id`, `tao_luc`; unique
+  `(hoa_don_id, ma_canh_bao)` chống gửi lặp cùng cấp.
+- Thêm `hoa_don_phi.cap_canh_bao` và `hoa_don_phi.so_tien_phat` làm trường tổng
+  hợp; `chi_tiet_hoa_don` vẫn là nguồn đối soát tiền gốc/phụ thu.
+- Thêm index quét hóa đơn `CHUA_THANH_TOAN` theo hạn nộp và index nhận diện
+  dòng phụ thu/nhắc việc phù hợp với truy vấn thực tế.
+- Giữ lịch sử `hoa_don_nhac_nho` hiện tại; không dùng duy nhất `loai='QUA_HAN'`
+  để đại diện các cấp leo thang vì constraint unique `(hoa_don_id, loai)` chỉ
+  cho một bản ghi loại đó trên mỗi hóa đơn.
+- Chuyển nhắc quá hạn cũ của hóa đơn còn quá hạn/chưa thanh toán sang lịch sử
+  cấp 0 để tránh tạo thông báo cấp 0 trùng.
+
+### Hợp đồng API
+
+**Flutter cư dân** tiếp tục đọc:
+
+```text
+GET /api/hoa-don
+GET /api/hoa-don/:id
+GET /api/cong-no
+```
+
+Mỗi hóa đơn trả `tienGoc`, `tienPhat`, `tongTien`,
+`soNgayQuaHan`, `capCanhBao`, `maCanhBao`; chi tiết có thể đánh dấu dòng phạt
+bằng `loaiDong: "PHU_THU_QUA_HAN"`. Khi chưa quá hạn, số ngày/cấp là `0`.
+Client chỉ hiển thị số liệu backend; không tự tính lại mức phạt.
+
+**Android Admin** sử dụng:
+
+```text
+GET /api/cong-no
+GET /api/bao-cao/cong-no
+GET /api/bao-cao/cong-no/chi-tiet?capCanhBao=1&page=1&limit=20
+```
+
+Endpoint danh sách quá hạn hiện có là API chỉ `QUAN_LY`, có phân trang
+và lọc theo cấp. Báo cáo tổng hợp trả số hóa đơn, tổng công nợ, số quá hạn và
+tổng phụ thu theo tháng/tòa nhà. Chi tiết hóa đơn trả số tiền dạng decimal
+chính xác cùng `loaiDong` cho dòng phụ thu;
+ví dụ JSON và tên trường khớp phần Phase 7 trong README.
+Không cung cấp endpoint ghi/cộng phí cho client; việc apply thuộc job/CLI nội bộ.
+Các response, quyền và query parameters đã được bổ sung vào `openapi.yaml`.
+
+### Trạng thái triển khai
+
+- Đã thêm processor giao dịch idempotent, dòng phụ thu cập nhật theo cấp và
+  cảnh báo gửi đến cư dân đang hiệu lực; `CHO_DUYET`/đã thanh toán bị loại trừ.
+- Scheduler chỉ áp dụng khi `OVERDUE_PENALTY_ENABLED=true` (mặc định tắt).
+- CLI `penalty:dry`/`penalty:apply` chỉ kết nối local database có tên `*_test`;
+  mặc định chạy dry-run.
+- Migration 008 và toàn bộ test suite đã chạy thành công trên local
+  `aoms_phase7_test`. Không thực hiện thay đổi lên Supabase/production.
+
+### Quyết định và ranh giới vận hành
+
+- Hóa đơn tiếp tục suy ra `QUA_HAN` từ ngày đến hạn khi đọc; trạng thái lưu
+  trong DB không bị đổi thành `QUA_HAN`.
+- Nhắc trước hạn không đổi; cảnh báo và phụ thu quá hạn chạy riêng, chỉ với
+  hóa đơn `CHUA_THANH_TOAN` không có thanh toán `CHO_DUYET`.
+- `loai_dong` là dấu nhận diện có cấu trúc cho dòng phụ thu; không dựa vào tên
+  hiển thị. Báo cáo quá hạn cũng loại hóa đơn chờ duyệt.
+- CLI chính thức hỗ trợ `--dry-run`/`--apply`, mặc định dry-run và chặn mọi DB
+  không phải local `*_test`. Scheduler chỉ áp phụ thu khi cờ bật.
+- Migration/job chỉ được áp dụng và kiểm thử trên `aoms_phase7_test`; không
+  thay đổi Supabase/production. Chỉ xem xét môi trường thật sau phê duyệt và
+  quy trình backup riêng.
+
+### Kiểm chứng triển khai
+
+- Unit tests bao phủ các mốc ngày, làm tròn và trần chính xác.
+- Integration tests xác nhận dry-run rollback, không nhân đôi khi chạy lặp,
+  cập nhật phụ thu khi tăng cấp, loại trừ thanh toán đang chờ/đã thanh toán,
+  quyền Admin và response API.
+- Migration 008 đã áp dụng thành công trên local `aoms_phase7_test`; `npm test`
+  đạt 46/46, không có test bị bỏ qua. Smoke test `/health` local trả database OK.
+
+## 11. Migration và dữ liệu mẫu
 
 - [x] Bổ sung migration có version; `schema.sql` được giữ để tương thích.
 - [x] Tạo migration riêng cho schema nền, auth/căn hộ, billing, sự cố, dịch vụ và thông báo.
@@ -311,7 +417,7 @@ GET   /api/bao-cao/dich-vu
 - [x] Thêm script chạy migration/seed có thể lặp lại an toàn.
 - [x] Ghi rõ cách tạo database local/test mới; không hướng dẫn xóa database production.
 
-## 11. Kiểm thử bắt buộc
+## 12. Kiểm thử bắt buộc
 
 ### Unit test
 
@@ -341,10 +447,11 @@ GET   /api/bao-cao/dich-vu
 - [x] `GET /health` trả trạng thái server và database.
 - [x] Health check trả `503` khi database không truy cập được.
 - [ ] Không có secret trong log.
-- [x] `npm test` chạy được từ thư mục `backend` (33 test pass trên PostgreSQL local).
+- [x] `npm test` chạy được từ thư mục `backend` (41 test pass trên PostgreSQL local cô lập, 0 skipped trong lần xác minh Phase 7 ngày 23/12/2026).
 - [x] Tạo đặc tả OpenAPI cho toàn bộ API trong [`openapi.yaml`](./openapi.yaml).
+- [ ] Bổ sung test cho cảnh báo leo thang/phụ thu Phase 7 theo checklist mục 10.
 
-## 12. Thứ tự thực hiện đề xuất
+## 13. Thứ tự thực hiện đề xuất
 
 1. Hoàn thành Phase 1: nền tảng, lỗi và validation.
 2. Hoàn thành Phase 2: xác thực, người dùng và căn hộ.
@@ -353,7 +460,9 @@ GET   /api/bao-cao/dich-vu
 5. Hoàn thành Phase 4: sự cố. [x]
 6. Hoàn thành Phase 5: tiện ích và dịch vụ.
 7. Hoàn thành Phase 6: thông báo và báo cáo. [x]
-8. Duy trì test nghiệp vụ end-to-end trên PostgreSQL CI.
+8. Hoàn thành các luồng hợp đồng thuê/catalog dịch vụ Phase 7 hiện hành.
+9. Triển khai cảnh báo/phụ thu quá hạn sau khi chốt schema và API mục 10.
+10. Duy trì test nghiệp vụ end-to-end trên PostgreSQL CI.
 
 Mỗi phase nên được commit riêng trên nhánh `backend`, với format commit đề xuất:
 

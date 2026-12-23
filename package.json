@@ -9,6 +9,8 @@
     "migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed.js",
     "db:seed:test": "node scripts/seed-test-data.js",
+    "penalty:dry": "node scripts/overdue-penalty.js --dry-run",
+    "penalty:apply": "node scripts/overdue-penalty.js --apply",
     "db:setup": "npm run migrate && npm run seed",
     "test": "node --test"
   },
