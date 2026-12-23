@@ -20,6 +20,7 @@ const { hasCapacity } = require('../../src/utils/facility');
 const { canTransitionIncident } = require('../../src/utils/incident');
 const { calculateLineAmount, canSubmitPayment } = require('../../src/utils/billing');
 const { dueDateFor, monthWindow } = require('../../src/jobs/invoiceScheduler');
+const { validatePayment } = require('../../src/validators/billing');
 const {
     validateContract,
     validateContractUpdate,
@@ -219,4 +220,15 @@ test('only unpaid or overdue invoices accept payment requests', () => {
     assert.equal(canSubmitPayment('QUA_HAN'), true);
     assert.equal(canSubmitPayment('CHO_DUYET'), false);
     assert.equal(canSubmitPayment('DA_THANH_TOAN'), false);
+});
+
+test('payment methods accept transfer and direct cash only', () => {
+    const payment = {
+        hoaDonId: 1,
+        maGiaoDich: 'TXN-1',
+        soTien: 100,
+    };
+    assert.deepEqual(validatePayment({ ...payment, phuongThuc: 'CHUYEN_KHOAN' }), []);
+    assert.deepEqual(validatePayment({ ...payment, phuongThuc: 'TIEN_MAT' }), []);
+    assert.ok(validatePayment({ ...payment, phuongThuc: 'KHONG_HOP_LE' }).length > 0);
 });

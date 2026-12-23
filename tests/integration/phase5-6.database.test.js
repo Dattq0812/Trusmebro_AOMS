@@ -27,6 +27,7 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
         apartments: [],
         fee: null,
         invoice: null,
+        onlineInvoice: null,
         incident: null,
         technician: null,
         building: null,
@@ -156,11 +157,16 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
                 hoaDonId: ids.invoice,
                 maGiaoDich: `phase56-${marker}`,
                 soTien: 75,
-                phuongThuc: 'CHUYEN_KHOAN',
+                phuongThuc: 'TIEN_MAT',
             }),
         }, 201);
         ids.payment = payment.duLieu.id;
         assert.equal(payment.duLieu.trangThai, 'CHO_DUYET');
+        const pendingInvoice = await request(`/api/hoa-don/${ids.invoice}`, { headers: resident1 });
+        assert.equal(pendingInvoice.duLieu.trangThai, 'CHO_DUYET');
+        await request(`/api/hoa-don/${ids.invoice}/bien-lai`, { headers: resident1 }, 404);
+        const paymentQueue = await request('/api/thanh-toan?trangThai=CHO_DUYET', { headers: manager });
+        assert.ok(paymentQueue.duLieu.some((item) => item.id === ids.payment));
         await request(`/api/thanh-toan/${ids.payment}/duyet`, {
             method: 'PATCH',
             headers: manager,
@@ -171,6 +177,42 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
         assert.equal(paidInvoice.duLieu.trangThai, 'DA_THANH_TOAN');
         const residentDebt = await request('/api/cong-no', { headers: resident1 });
         assert.ok(!residentDebt.duLieu.some((item) => item.id === ids.invoice));
+
+        const issuedOnlineInvoice = await request('/api/hoa-don/phat-hanh', {
+            method: 'POST',
+            headers: manager,
+            body: JSON.stringify({
+                thang: invoiceMonth,
+                hanNop: dueDate,
+                canHoId: ids.apartments[1],
+            }),
+        }, 201);
+        ids.onlineInvoice = issuedOnlineInvoice.duLieu.hoaDon[0].id;
+        const onlinePayment = await request('/api/thanh-toan', {
+            method: 'POST',
+            headers: resident2,
+            body: JSON.stringify({
+                hoaDonId: ids.onlineInvoice,
+                maGiaoDich: `phase56-online-${marker}`,
+                soTien: 75,
+                phuongThuc: 'CHUYEN_KHOAN',
+            }),
+        }, 201);
+        assert.equal(onlinePayment.duLieu.trangThai, 'DA_DUYET');
+        assert.equal(onlinePayment.duLieu.duyetBoi, null);
+        assert.ok(onlinePayment.duLieu.duyetLuc);
+        assert.equal(onlinePayment.duLieu.thanhToanGiaLap, true);
+        assert.equal(onlinePayment.duLieu.thongTinChuyenKhoan.soTaiKhoan, '0000000000');
+        assert.equal(onlinePayment.duLieu.thongTinChuyenKhoan.laDuLieuMau, true);
+        assert.equal(
+            onlinePayment.duLieu.thongTinChuyenKhoan.noiDung,
+            `phase56-online-${marker}`,
+        );
+        assert.equal(Number(onlinePayment.duLieu.bienLai.soTien), 75);
+        const paidOnlineInvoice = await request(`/api/hoa-don/${ids.onlineInvoice}`, { headers: resident2 });
+        assert.equal(paidOnlineInvoice.duLieu.trangThai, 'DA_THANH_TOAN');
+        const paymentQueueAfterTransfer = await request('/api/thanh-toan?trangThai=CHO_DUYET', { headers: manager });
+        assert.ok(!paymentQueueAfterTransfer.duLieu.some((item) => item.id === onlinePayment.duLieu.id));
 
         const technicianUser = await request('/api/nguoi-dung', {
             method: 'POST',
@@ -372,9 +414,11 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
         if (ids.elevator) await truyVan('DELETE FROM dang_ky_thang_may WHERE id = $1', [ids.elevator]);
         if (ids.bookings.length) await truyVan('DELETE FROM dat_tien_ich WHERE id = ANY($1::int[])', [ids.bookings]);
         if (ids.facility) await truyVan('DELETE FROM tien_ich WHERE id = $1', [ids.facility]);
-        if (ids.invoice) {
-            await truyVan('DELETE FROM bien_lai WHERE hoa_don_id = $1', [ids.invoice]);
-            await truyVan('DELETE FROM hoa_don_phi WHERE id = $1', [ids.invoice]);
+        for (const invoiceId of [ids.invoice, ids.onlineInvoice]) {
+            if (invoiceId) {
+                await truyVan('DELETE FROM bien_lai WHERE hoa_don_id = $1', [invoiceId]);
+                await truyVan('DELETE FROM hoa_don_phi WHERE id = $1', [invoiceId]);
+            }
         }
         if (ids.fee) await truyVan('DELETE FROM khoan_phi WHERE id = $1', [ids.fee]);
         if (ids.users.length) {

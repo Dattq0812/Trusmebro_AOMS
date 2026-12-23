@@ -76,7 +76,7 @@ test('overdue penalties are transactional, idempotent, tiered, and exclude pendi
         await truyVan(
             `INSERT INTO thanh_toan
              (hoa_don_id, nguoi_dung_id, ma_giao_dich, so_tien, phuong_thuc, trang_thai)
-             VALUES ($1, $2, $3, 10000000, 'CHUYEN_KHOAN', 'CHO_DUYET')`,
+             VALUES ($1, $2, $3, 10000000, 'TIEN_MAT', 'CHO_DUYET')`,
             [ids.invoices[1], ids.users[1].id, `OVP-${marker}-PAYMENT`],
         );
         const excludeApartmentCodes = (await truyVan(

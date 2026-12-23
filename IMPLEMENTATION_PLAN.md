@@ -117,7 +117,7 @@ DELETE /api/can-ho/:id/cu-dan/:nguoiDungId
 
 ## 6. Phase 3 - Phí, hóa đơn và công nợ
 
-**Trạng thái:** Đã triển khai API, migration và luồng duyệt thanh toán cơ bản.
+**Trạng thái:** Đã triển khai API, migration và luồng thanh toán theo phương thức.
 
 **Use case:** UC-08, UC-09, UC-10, UC-11, UC-12.
 
@@ -161,16 +161,17 @@ GET   /api/cong-no
 2. Hệ thống phát hành hóa đơn theo tháng.
 3. Hệ thống tính tiền theo diện tích hoặc loại khoản phí.
 4. Cư dân xem chi tiết hóa đơn.
-5. Cư dân tạo yêu cầu thanh toán.
-6. Giao dịch được ghi nhận ở trạng thái chờ duyệt.
-7. Admin duyệt hoặc từ chối giao dịch.
-8. Khi duyệt, cập nhật hóa đơn và phát hành biên lai.
+5. Cư dân chọn `CHUYEN_KHOAN` hoặc `TIEN_MAT` khi gửi thanh toán.
+6. Chuyển khoản mô phỏng thành công trong cùng transaction: tự duyệt, cập nhật
+   hóa đơn đã thanh toán, phát hành biên lai và trả thông tin tài khoản mẫu.
+7. Tiền mặt trực tiếp chuyển sang `CHO_DUYET`; Admin duyệt hoặc từ chối.
 
 ### Tiêu chí hoàn thành
 
 - [x] Phát hành hóa đơn không tạo bản ghi trùng cho cùng căn hộ và tháng.
 - [x] Tổng hóa đơn bằng tổng các dòng chi tiết.
 - [x] Duyệt thanh toán cập nhật hóa đơn và biên lai trong cùng transaction.
+- [x] Chuyển khoản tự động hoàn tất; chỉ tiền mặt trực tiếp chờ Admin duyệt.
 - [x] Cư dân chỉ xem hóa đơn của căn hộ mình.
 - [x] Admin xem được danh sách công nợ và giao dịch cần duyệt.
 

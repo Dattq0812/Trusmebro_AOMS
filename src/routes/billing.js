@@ -400,23 +400,64 @@ router.post('/thanh-toan', choPhep('CU_DAN'), validateBody(validatePayment), asy
             await client.query('ROLLBACK');
             return res.status(409).json({ thanhCong: false, loi: 'Hóa đơn đang có giao dịch chờ duyệt' });
         }
+        const paymentMethod = req.body.phuongThuc;
+        const automaticTransfer = paymentMethod === 'CHUYEN_KHOAN';
         const payment = await client.query(
             `INSERT INTO thanh_toan
-             (hoa_don_id, nguoi_dung_id, ma_giao_dich, so_tien, phuong_thuc, ghi_chu)
-             VALUES ($1, $2, $3, $4, $5, $6)
+             (hoa_don_id, nguoi_dung_id, ma_giao_dich, so_tien, phuong_thuc,
+              trang_thai, ghi_chu, duyet_luc)
+             VALUES ($1, $2, $3, $4, $5, $6, $7,
+                     CASE WHEN $8 THEN NOW() ELSE NULL END)
              RETURNING *`,
             [
                 req.body.hoaDonId,
                 req.nguoiDung.id,
                 req.body.maGiaoDich.trim(),
                 req.body.soTien,
-                req.body.phuongThuc.trim(),
+                paymentMethod,
+                automaticTransfer ? 'DA_DUYET' : 'CHO_DUYET',
                 req.body.ghiChu || null,
+                automaticTransfer,
             ],
         );
-        await client.query('UPDATE hoa_don_phi SET trang_thai = \'CHO_DUYET\' WHERE id = $1', [req.body.hoaDonId]);
+        let receipt = null;
+        if (automaticTransfer) {
+            await client.query(
+                `UPDATE hoa_don_phi SET trang_thai = 'DA_THANH_TOAN' WHERE id = $1`,
+                [req.body.hoaDonId],
+            );
+            const receiptResult = await client.query(
+                `INSERT INTO bien_lai (thanh_toan_id, hoa_don_id, so_bien_lai, so_tien)
+                 VALUES ($1, $2, $3, $4)
+                 RETURNING *`,
+                [
+                    payment.rows[0].id,
+                    req.body.hoaDonId,
+                    `BL-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${payment.rows[0].id}`,
+                    payment.rows[0].so_tien,
+                ],
+            );
+            receipt = mapReceipt(receiptResult.rows[0]);
+        } else {
+            await client.query(
+                `UPDATE hoa_don_phi SET trang_thai = 'CHO_DUYET' WHERE id = $1`,
+                [req.body.hoaDonId],
+            );
+        }
         await client.query('COMMIT');
-        res.status(201).json({ thanhCong: true, duLieu: mapPayment(payment.rows[0]) });
+        const data = mapPayment(payment.rows[0]);
+        if (automaticTransfer) {
+            data.bienLai = receipt;
+            data.thanhToanGiaLap = true;
+            data.thongTinChuyenKhoan = {
+                nganHang: 'Ngân hàng mẫu',
+                soTaiKhoan: '0000000000',
+                chuTaiKhoan: 'AOMS DEMO',
+                noiDung: payment.rows[0].ma_giao_dich,
+                laDuLieuMau: true,
+            };
+        }
+        res.status(201).json({ thanhCong: true, duLieu: data });
     } catch (error) {
         await client.query('ROLLBACK');
         if (error.code === '23505') {

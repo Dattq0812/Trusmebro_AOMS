@@ -75,8 +75,8 @@ function validatePayment(body) {
     if (!isPositiveNumber(body.soTien)) {
         errors.push({ truong: 'soTien', loi: 'Số tiền phải là số dương' });
     }
-    if (typeof body.phuongThuc !== 'string' || body.phuongThuc.trim().length === 0 || body.phuongThuc.length > 50) {
-        errors.push({ truong: 'phuongThuc', loi: 'Phương thức thanh toán không hợp lệ' });
+    if (!['CHUYEN_KHOAN', 'TIEN_MAT'].includes(body.phuongThuc)) {
+        errors.push({ truong: 'phuongThuc', loi: 'Phương thức thanh toán phải là CHUYEN_KHOAN hoặc TIEN_MAT' });
     }
     if (body.ghiChu !== undefined && body.ghiChu !== null && (
         typeof body.ghiChu !== 'string' || body.ghiChu.length > 500

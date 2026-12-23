@@ -575,9 +575,29 @@ Quy trình Phase 3:
 1. `QUAN_LY` tạo khoản phí bằng `POST /api/khoan-phi`.
 2. `QUAN_LY` phát hành hóa đơn theo tháng bằng `POST /api/hoa-don/phat-hanh`.
 3. `CU_DAN` xem hóa đơn của căn hộ đang được gắn.
-4. `CU_DAN` tạo yêu cầu thanh toán; giao dịch bắt đầu ở trạng thái `CHO_DUYET`.
-5. `QUAN_LY` duyệt hoặc từ chối giao dịch.
-6. Khi duyệt, backend cập nhật hóa đơn và tạo biên lai trong cùng transaction.
+4. `CU_DAN` chọn phương thức khi gọi `POST /api/thanh-toan`:
+   - `CHUYEN_KHOAN`: backend mô phỏng thanh toán thành công ngay, tự động duyệt,
+     cập nhật hóa đơn `DA_THANH_TOAN`, phát hành biên lai và trả thông tin tài
+     khoản mẫu trong `thongTinChuyenKhoan`. Không kết nối ngân hàng/cổng thanh
+     toán thật.
+   - `TIEN_MAT`: giao dịch và hóa đơn chuyển sang `CHO_DUYET`; quản lý duyệt
+     hoặc từ chối như luồng hiện tại. Chỉ phương thức tiền mặt trực tiếp nằm
+     trong hàng chờ quản lý.
+
+Ví dụ chọn chuyển khoản:
+
+```json
+{
+  "hoaDonId": 42,
+  "maGiaoDich": "AOMS-TXN-2026-001",
+  "soTien": 1200000,
+  "phuongThuc": "CHUYEN_KHOAN"
+}
+```
+
+Thông tin tài khoản trả về chỉ là dữ liệu mẫu (`laDuLieuMau: true`); không
+chuyển tiền thật. Cả hai nhánh đều kiểm tra số tiền, quyền truy cập hóa đơn và
+chống gửi thanh toán trùng đang chờ trong cùng transaction.
 
 Body phát hành hóa đơn:
 

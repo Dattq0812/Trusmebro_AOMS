@@ -325,7 +325,7 @@ paths:
           description: Payment list
     post:
       operationId: createPayment
-      summary: Submit a payment request (resident only)
+      summary: Submit a payment; bank transfer auto-approves, direct cash waits for a manager (resident only)
       requestBody:
         required: true
         content:
@@ -334,7 +334,7 @@ paths:
               $ref: '#/components/schemas/PaymentCreate'
       responses:
         default:
-          description: Created payment request
+          description: Payment and receipt for simulated transfer, or pending cash payment
   /api/thanh-toan/{id}/duyet:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -1095,6 +1095,7 @@ components:
           exclusiveMinimum: true
         phuongThuc:
           type: string
+          enum: [CHUYEN_KHOAN, TIEN_MAT]
         ghiChu:
           type: string
     IncidentCreate:
