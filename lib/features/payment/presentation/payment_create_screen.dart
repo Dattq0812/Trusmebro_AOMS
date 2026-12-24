@@ -8,6 +8,7 @@ import 'package:flutter_apt/core/utils/formatters.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
 import 'package:flutter_apt/features/billing/domain/billing_models.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_provider.dart';
+import 'package:flutter_apt/features/payment/domain/payment_model.dart';
 
 class PaymentCreateScreen extends ConsumerStatefulWidget {
   final int invoiceId;
@@ -30,9 +31,18 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
   bool _isSubmitting = false;
 
   static const _methods = [
-    ('CHUYEN_KHOAN', 'Chuyển khoản ngân hàng', Icons.account_balance_outlined),
-    ('VI_DIEN_TU', 'Ví điện tử', Icons.account_balance_wallet_outlined),
-    ('TIEN_MAT', 'Tiền mặt tại quầy', Icons.payments_outlined),
+    (
+      'CHUYEN_KHOAN',
+      'Chuyển khoản ngân hàng',
+      'Tự động xác nhận (giả lập) và phát hành biên lai ngay.',
+      Icons.account_balance_outlined,
+    ),
+    (
+      'TIEN_MAT',
+      'Tiền mặt tại quầy',
+      'Gửi yêu cầu để Ban quản lý đối soát và duyệt thủ công.',
+      Icons.payments_outlined,
+    ),
   ];
 
   @override
@@ -53,6 +63,80 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
     super.dispose();
   }
 
+  Future<void> _showAutoApprovedDialog(PaymentModel payment) async {
+    final transfer = payment.thongTinChuyenKhoan;
+    final receipt = payment.bienLai;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        final colors = dialogContext.appColors;
+        return AlertDialog(
+          title: Row(
+            children: [
+              Icon(Icons.verified_rounded, color: colors.success),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('Thanh toán thành công')),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  payment.thanhToanGiaLap
+                      ? 'Giao dịch chuyển khoản giả lập đã được xác nhận tự động và phát hành biên lai.'
+                      : 'Giao dịch đã được duyệt và hóa đơn đã chuyển sang Đã thanh toán.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (receipt != null) ...[
+                  InfoRow(label: 'Số biên lai', value: receipt.soBienLai),
+                  InfoRow(
+                    label: 'Số tiền',
+                    value: formatCurrency(receipt.soTien),
+                    valueStyle: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: colors.success,
+                    ),
+                  ),
+                ],
+                if (transfer != null) ...[
+                  const Divider(height: 18),
+                  Text(
+                    'Thông tin chuyển khoản${transfer.laDuLieuMau ? ' (mẫu)' : ''}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: colors.navy,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  InfoRow(label: 'Ngân hàng', value: transfer.nganHang),
+                  InfoRow(label: 'Số tài khoản', value: transfer.soTaiKhoan),
+                  InfoRow(label: 'Chủ tài khoản', value: transfer.chuTaiKhoan),
+                  InfoRow(label: 'Nội dung', value: transfer.noiDung),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Hoàn tất'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Future<void> _submit(InvoiceModel invoice) async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
@@ -60,7 +144,7 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
     setState(() => _isSubmitting = true);
 
     try {
-      await ref.read(paymentApiProvider).createPayment(
+      final payment = await ref.read(paymentApiProvider).createPayment(
             hoaDonId: invoice.id,
             maGiaoDich: _txCodeController.text.trim(),
             soTien: invoice.tongTien,
@@ -73,14 +157,19 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
       ref.invalidate(debtsProvider);
       ref.invalidate(paymentsProvider);
       ref.invalidate(invoiceDetailProvider(invoice.id));
+      ref.invalidate(receiptProvider(invoice.id));
 
       if (!mounted) return;
-      showAppSnackBar(
-        context,
-        'Đã gửi yêu cầu thanh toán thành công. Chờ Ban quản lý duyệt.',
-        isSuccess: true,
-      );
-      context.pop();
+      if (payment.isApproved) {
+        await _showAutoApprovedDialog(payment);
+      } else {
+        showAppSnackBar(
+          context,
+          'Đã gửi yêu cầu thanh toán tiền mặt. Chờ Ban quản lý duyệt.',
+          isSuccess: true,
+        );
+      }
+      if (mounted) context.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
       showAppSnackBar(context, e.displayMessage, isError: true);
@@ -99,7 +188,7 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Yêu cầu thanh toán'),
+        title: const Text('Thanh toán hóa đơn'),
       ),
       body: invoiceAsync.when(
         loading: () =>
@@ -139,6 +228,21 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                             label: 'Hạn nộp',
                             value: formatDate(invoice.hanNop),
                           ),
+                          if (invoice.hasPenalty) ...[
+                            if (invoice.tienGoc != null)
+                              InfoRow(
+                                label: 'Tiền gốc',
+                                value: formatCurrency(invoice.tienGoc!),
+                              ),
+                            InfoRow(
+                              label: 'Phụ thu quá hạn',
+                              value: formatCurrency(invoice.tienPhat),
+                              valueStyle: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: colors.danger,
+                              ),
+                            ),
+                          ],
                           const Divider(height: 18),
                           InfoRow(
                             label: 'Số tiền cần thanh toán',
@@ -163,20 +267,17 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                   ),
                   const SizedBox(height: 10),
                   ..._methods.map((item) {
-                    final (code, label, icon) = item;
+                    final (code, label, desc, icon) = item;
                     final selected = _method == code;
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.only(bottom: 10),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14),
                         onTap: _isSubmitting
                             ? null
                             : () => setState(() => _method = code),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
+                          padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: selected
                                 ? colors.primarySoft
@@ -188,25 +289,43 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                             ),
                           ),
                           child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(
-                                icon,
-                                color: selected
-                                    ? colors.primary
-                                    : colors.textSecondary,
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Icon(
+                                  icon,
+                                  color: selected
+                                      ? colors.primary
+                                      : colors.textSecondary,
+                                ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: Text(
-                                  label,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: selected
-                                        ? colors.primary
-                                        : colors.textPrimary,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      label,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: selected
+                                            ? colors.primary
+                                            : colors.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      desc,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: colors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               Icon(
                                 selected
                                     ? Icons.radio_button_checked_rounded
@@ -221,7 +340,7 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                       ),
                     );
                   }),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   Text(
                     'Mã giao dịch / Mã tham chiếu',
                     style: TextStyle(
@@ -235,7 +354,7 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                     enabled: !_isSubmitting,
                     maxLength: 100,
                     decoration: InputDecoration(
-                      hintText: 'Nhập mã giao dịch chuyển khoản',
+                      hintText: 'Nhập mã giao dịch tham chiếu',
                       suffixIcon: IconButton(
                         tooltip: 'Tạo mã ngẫu nhiên',
                         onPressed: _isSubmitting
@@ -272,7 +391,7 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                     maxLines: 3,
                     maxLength: 500,
                     decoration: const InputDecoration(
-                      hintText: 'VD: Đã chuyển khoản qua Vietcombank lúc 14:30',
+                      hintText: 'VD: Đã thanh toán phí quản lý tháng này',
                     ),
                   ),
                   const SizedBox(height: 22),
@@ -292,7 +411,11 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text('GỬI YÊU CẦU THANH TOÁN'),
+                          : Text(
+                              _method == 'CHUYEN_KHOAN'
+                                  ? 'XÁC NHẬN CHUYỂN KHOẢN'
+                                  : 'GỬI YÊU CẦU THANH TOÁN TIỀN MẶT',
+                            ),
                     ),
                   ),
                 ],

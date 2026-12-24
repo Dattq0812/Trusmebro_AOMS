@@ -17,6 +17,26 @@ final facilitiesProvider = FutureProvider<List<FacilityModel>>((ref) async {
   return ref.watch(serviceApiProvider).getFacilities();
 });
 
+final catalogServicesProvider =
+    FutureProvider<List<CatalogServiceModel>>((ref) async {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return [];
+  return ref.watch(serviceApiProvider).getCatalogServices();
+});
+
+final serviceSlotsProvider =
+    FutureProvider.family<List<ServiceSlotModel>, int>((ref, serviceId) async {
+  ref.watch(authProvider.select((s) => s.user?.id));
+  return ref.watch(serviceApiProvider).getServiceSlots(serviceId);
+});
+
+final myServiceBookingsProvider =
+    FutureProvider<List<ServiceBookingModel>>((ref) async {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return [];
+  return ref.watch(serviceApiProvider).getMyServiceBookings();
+});
+
 final elevatorRegistrationsProvider =
     FutureProvider<List<ElevatorRegistrationModel>>((ref) async {
   final userId = ref.watch(authProvider.select((s) => s.user?.id));
@@ -32,8 +52,7 @@ final serviceRegistrationsProvider =
 });
 
 /// Persists resident facility booking history per user in secure storage, and
-/// automatically merges with `GET /api/dat-tien-ich` whenever the backend
-/// exposes that endpoint.
+/// automatically syncs with `GET /api/dat-tien-ich` from Phase 7 backend.
 class MyFacilityBookingsNotifier extends Notifier<List<FacilityBookingModel>> {
   int? _activeUserId;
 

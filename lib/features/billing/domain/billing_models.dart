@@ -7,6 +7,7 @@ class InvoiceLineItemModel {
   final double soLuong;
   final double donGia;
   final double thanhTien;
+  final String? loaiDong;
 
   const InvoiceLineItemModel({
     required this.id,
@@ -15,7 +16,10 @@ class InvoiceLineItemModel {
     required this.soLuong,
     required this.donGia,
     required this.thanhTien,
+    this.loaiDong,
   });
+
+  bool get isPenalty => loaiDong == 'PHU_THU_QUA_HAN';
 
   factory InvoiceLineItemModel.fromJson(Map<String, dynamic> json) {
     return InvoiceLineItemModel(
@@ -25,6 +29,7 @@ class InvoiceLineItemModel {
       soLuong: parseDouble(json['soLuong']),
       donGia: parseDouble(json['donGia']),
       thanhTien: parseDouble(json['thanhTien']),
+      loaiDong: json['loaiDong']?.toString(),
     );
   }
 }
@@ -39,6 +44,13 @@ class InvoiceModel {
   final double tongTien;
   final DateTime? hanNop;
   final String trangThai;
+  final int? hopDongId;
+  final String nguonPhatHanh;
+  final double? tienGoc;
+  final double tienPhat;
+  final int? serverOverdueDays;
+  final int capCanhBao;
+  final String? maCanhBao;
   final List<InvoiceLineItemModel> chiTiet;
 
   const InvoiceModel({
@@ -51,6 +63,13 @@ class InvoiceModel {
     required this.tongTien,
     this.hanNop,
     required this.trangThai,
+    this.hopDongId,
+    this.nguonPhatHanh = 'THU_CONG',
+    this.tienGoc,
+    this.tienPhat = 0,
+    this.serverOverdueDays,
+    this.capCanhBao = 0,
+    this.maCanhBao,
     this.chiTiet = const [],
   });
 
@@ -80,6 +99,9 @@ class InvoiceModel {
 
   int overdueDaysAt(DateTime referenceDate) {
     if (effectiveStatusAt(referenceDate) != 'QUA_HAN') return 0;
+    if (serverOverdueDays != null && serverOverdueDays! > 0) {
+      return serverOverdueDays!;
+    }
     final due = hanNop;
     if (due == null) return 0;
     final todayDate =
@@ -119,6 +141,10 @@ class InvoiceModel {
 
   bool get isOverdue => effectiveStatus == 'QUA_HAN';
 
+  bool get hasPenalty => tienPhat > 0;
+
+  bool get isAutoIssued => nguonPhatHanh == 'TU_DONG';
+
   factory InvoiceModel.fromJson(Map<String, dynamic> json) {
     final rawLines = json['chiTiet'];
     final lines = <InvoiceLineItemModel>[];
@@ -130,6 +156,7 @@ class InvoiceModel {
       }
     }
 
+    final rawTienGoc = json['tienGoc'];
     return InvoiceModel(
       id: parseInt(json['id']),
       canHoId: parseInt(json['canHoId']),
@@ -140,6 +167,13 @@ class InvoiceModel {
       tongTien: parseDouble(json['tongTien']),
       hanNop: parseDateTime(json['hanNop']),
       trangThai: (json['trangThai'] ?? '').toString(),
+      hopDongId: parseNullableInt(json['hopDongId']),
+      nguonPhatHanh: (json['nguonPhatHanh'] ?? 'THU_CONG').toString(),
+      tienGoc: rawTienGoc != null ? parseDouble(rawTienGoc) : null,
+      tienPhat: parseDouble(json['tienPhat'] ?? json['soTienPhat']),
+      serverOverdueDays: parseNullableInt(json['soNgayQuaHan']),
+      capCanhBao: parseInt(json['capCanhBao']),
+      maCanhBao: json['maCanhBao']?.toString(),
       chiTiet: lines,
     );
   }

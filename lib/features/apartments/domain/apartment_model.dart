@@ -44,14 +44,14 @@ class ApartmentModel {
   final double dienTich;
   final List<ApartmentResidentModel> cuDan;
 
-  // Optional extended dossier fields (rendered automatically when backend adds them)
+  // Extended Phase 7 apartment fields
   final int? tang;
   final int? soPhongNgu;
   final int? soPhongTam;
   final String? huong;
-  final String? trangThai;
-  final String? maCongToDien;
-  final String? maCongToNuoc;
+  final String? trangThaiCanHo;
+  final String? maDongHoDien;
+  final String? maDongHoNuoc;
   final String? ghiChuBanGiao;
 
   const ApartmentModel({
@@ -66,22 +66,29 @@ class ApartmentModel {
     this.soPhongNgu,
     this.soPhongTam,
     this.huong,
-    this.trangThai,
-    this.maCongToDien,
-    this.maCongToNuoc,
+    this.trangThaiCanHo,
+    this.maDongHoDien,
+    this.maDongHoNuoc,
     this.ghiChuBanGiao,
   });
 
   String get displayLabel => '$maCanHo • $tenToaNha';
+
+  String get trangThaiCanHoLabel => switch (trangThaiCanHo) {
+        'DANG_SU_DUNG' => 'Đang sử dụng',
+        'TRONG' => 'Đang trống',
+        'BAO_TRI' => 'Đang bảo trì',
+        _ => trangThaiCanHo ?? '',
+      };
 
   bool get hasExtendedInfo =>
       tang != null ||
       soPhongNgu != null ||
       soPhongTam != null ||
       (huong?.isNotEmpty ?? false) ||
-      (trangThai?.isNotEmpty ?? false) ||
-      (maCongToDien?.isNotEmpty ?? false) ||
-      (maCongToNuoc?.isNotEmpty ?? false) ||
+      (trangThaiCanHo?.isNotEmpty ?? false) ||
+      (maDongHoDien?.isNotEmpty ?? false) ||
+      (maDongHoNuoc?.isNotEmpty ?? false) ||
       (ghiChuBanGiao?.isNotEmpty ?? false);
 
   factory ApartmentModel.fromJson(Map<String, dynamic> json) {
@@ -107,9 +114,12 @@ class ApartmentModel {
       soPhongNgu: parseNullableInt(json['soPhongNgu']),
       soPhongTam: parseNullableInt(json['soPhongTam']),
       huong: json['huong']?.toString(),
-      trangThai: json['trangThai']?.toString(),
-      maCongToDien: json['maCongToDien']?.toString(),
-      maCongToNuoc: json['maCongToNuoc']?.toString(),
+      trangThaiCanHo:
+          (json['trangThaiCanHo'] ?? json['trangThai'])?.toString(),
+      maDongHoDien:
+          (json['maDongHoDien'] ?? json['maCongToDien'])?.toString(),
+      maDongHoNuoc:
+          (json['maDongHoNuoc'] ?? json['maCongToNuoc'])?.toString(),
       ghiChuBanGiao: json['ghiChuBanGiao']?.toString(),
     );
   }

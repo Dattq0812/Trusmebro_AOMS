@@ -10,6 +10,8 @@ import 'package:flutter_apt/features/apartments/presentation/apartments_provider
 import 'package:flutter_apt/features/auth/presentation/auth_provider.dart';
 import 'package:flutter_apt/features/billing/domain/billing_models.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_provider.dart';
+import 'package:flutter_apt/features/contracts/domain/contract_model.dart';
+import 'package:flutter_apt/features/contracts/presentation/contracts_provider.dart';
 import 'package:flutter_apt/features/incidents/domain/incident_models.dart';
 import 'package:flutter_apt/features/incidents/presentation/incidents_provider.dart';
 import 'package:flutter_apt/features/notifications/domain/notification_model.dart';
@@ -21,6 +23,7 @@ class DashboardScreen extends ConsumerWidget {
   Future<void> _refreshAll(WidgetRef ref) async {
     ref.invalidate(apartmentsProvider);
     ref.invalidate(debtsProvider);
+    ref.invalidate(contractsProvider);
     ref.invalidate(allIncidentsProvider);
     ref.invalidate(notificationsProvider);
     await Future.wait([
@@ -28,6 +31,7 @@ class DashboardScreen extends ConsumerWidget {
           .read(apartmentsProvider.future)
           .catchError((_) => <ApartmentModel>[]),
       ref.read(debtsProvider.future).catchError((_) => <InvoiceModel>[]),
+      ref.read(contractsProvider.future).catchError((_) => <ContractModel>[]),
       ref
           .read(allIncidentsProvider.future)
           .catchError((_) => <IncidentModel>[]),
@@ -41,15 +45,17 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final user = ref.watch(authProvider).user;
+    final userId = user?.id ?? 0;
     final apartmentsAsync = ref.watch(apartmentsProvider);
     final debtsAsync = ref.watch(debtsProvider);
+    final contractsAsync = ref.watch(contractsProvider);
     final incidentsAsync = ref.watch(allIncidentsProvider);
     final notificationsAsync = ref.watch(notificationsProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
 
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final quickGridCols = screenWidth < 340 || textScale > 1.25 ? 3 : 4;
+    final quickGridCols = screenWidth >= 600 && textScale <= 1.2 ? 5 : 3;
     final quickTileHeight = (94 * textScale).clamp(92.0, 132.0);
 
     return Scaffold(
@@ -232,6 +238,8 @@ class DashboardScreen extends ConsumerWidget {
               data: (debts) {
                 final totalDebt =
                     debts.fold<double>(0, (sum, inv) => sum + inv.tongTien);
+                final totalPenalty =
+                    debts.fold<double>(0, (sum, inv) => sum + inv.tienPhat);
                 final overdueCount =
                     debts.where((inv) => inv.isOverdue).length;
                 final dueSoonCount =
@@ -243,6 +251,8 @@ class DashboardScreen extends ConsumerWidget {
                         '${debts.length} hóa đơn',
                         if (overdueCount > 0) '$overdueCount quá hạn',
                         if (dueSoonCount > 0) '$dueSoonCount sắp đến hạn',
+                        if (totalPenalty > 0)
+                          'Phạt ${formatCurrency(totalPenalty)}',
                       ].join(' • ');
 
                 return InkWell(
@@ -317,6 +327,80 @@ class DashboardScreen extends ConsumerWidget {
                 );
               },
             ),
+
+            // Pending PDF contract confirmation banner
+            contractsAsync.when(
+              loading: () => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
+              data: (contracts) {
+                final pending = contracts
+                    .where((c) => c.canUserConfirm(userId))
+                    .toList();
+                if (pending.isEmpty) return const SizedBox.shrink();
+                final first = pending.first;
+                return Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Card(
+                    color: colors.primarySoft,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => pending.length == 1
+                          ? context.push('/contracts/${first.id}')
+                          : context.push('/contracts'),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: colors.surface,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                Icons.draw_outlined,
+                                color: colors.primary,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    pending.length == 1
+                                        ? 'Hợp đồng ${first.maHopDong} cần xác nhận'
+                                        : '${pending.length} hợp đồng cần xác nhận PDF',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: colors.navy,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Kiểm tra bản PDF dự thảo căn hộ ${first.maCanHo} và xác nhận ký kết.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: colors.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
             const SizedBox(height: 22),
 
             // Quick Actions Grid (responsive to text/icon scale)
@@ -337,6 +421,12 @@ class DashboardScreen extends ConsumerWidget {
                   label: 'Căn hộ',
                   color: colors.primary,
                   onTap: () => context.push('/apartments'),
+                ),
+                _QuickActionTile(
+                  icon: Icons.description_outlined,
+                  label: 'Hợp đồng',
+                  color: const Color(0xFF0EA5E9),
+                  onTap: () => context.push('/contracts'),
                 ),
                 _QuickActionTile(
                   icon: Icons.receipt_long_outlined,

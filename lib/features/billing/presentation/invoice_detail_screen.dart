@@ -141,6 +141,72 @@ class InvoiceDetailScreen extends ConsumerWidget {
                                 )
                               : null,
                         ),
+                        InfoRow(
+                          label: 'Nguồn phát hành',
+                          value: invoice.isAutoIssued
+                              ? 'Tự động theo hợp đồng'
+                              : 'Phát hành thủ công',
+                        ),
+                        if (invoice.hopDongId != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: () => context
+                                    .push('/contracts/${invoice.hopDongId}'),
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                icon: const Icon(
+                                  Icons.description_outlined,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  'Xem hợp đồng #${invoice.hopDongId}',
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (invoice.maCanhBao != null) ...[
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Cấp cảnh báo',
+                                style: TextStyle(
+                                  color: colors.textSecondary,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              StatusBadge(code: invoice.maCanhBao!),
+                            ],
+                          ),
+                        ],
+                        if (invoice.hasPenalty) ...[
+                          const SizedBox(height: 6),
+                          if (invoice.tienGoc != null)
+                            InfoRow(
+                              label: 'Tiền gốc',
+                              value: formatCurrency(invoice.tienGoc!),
+                            ),
+                          InfoRow(
+                            label: 'Phụ thu quá hạn',
+                            value: formatCurrency(invoice.tienPhat),
+                            valueStyle: TextStyle(
+                              color: colors.danger,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 8),
                         const Divider(),
                         const SizedBox(height: 10),
@@ -198,13 +264,32 @@ class InvoiceDetailScreen extends ConsumerWidget {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
-                                            invoice.chiTiet[i].tenKhoan,
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              color: colors.navy,
-                                              fontSize: 14,
-                                            ),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  invoice.chiTiet[i].tenKhoan,
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.w600,
+                                                    color: invoice
+                                                            .chiTiet[i].isPenalty
+                                                        ? colors.danger
+                                                        : colors.navy,
+                                                    fontSize: 14,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (invoice.chiTiet[i].isPenalty)
+                                                Padding(
+                                                  padding: const EdgeInsets.only(
+                                                    left: 6,
+                                                  ),
+                                                  child: StatusBadge(
+                                                    code: 'QUA_HAN',
+                                                    customLabel: 'Phụ thu',
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                           const SizedBox(height: 4),
                                           Text(

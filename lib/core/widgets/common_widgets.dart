@@ -122,6 +122,70 @@ StatusStyle statusStyleFor(String code, {AppColors colors = AppColors.light}) {
         foreground: colors.warning,
         background: colors.warningSoft,
       ),
+    // Apartment statuses (Phase 7)
+    'DANG_SU_DUNG' => StatusStyle(
+        label: 'Đang sử dụng',
+        foreground: colors.success,
+        background: colors.successSoft,
+      ),
+    'TRONG' => StatusStyle(
+        label: 'Đang trống',
+        foreground: colors.info,
+        background: colors.infoSoft,
+      ),
+    'BAO_TRI' => StatusStyle(
+        label: 'Đang bảo trì',
+        foreground: colors.warning,
+        background: colors.warningSoft,
+      ),
+    // Contract statuses (Phase 7)
+    'NHAP' => StatusStyle(
+        label: 'Bản nháp',
+        foreground: colors.warning,
+        background: colors.warningSoft,
+      ),
+    'DA_KY' => StatusStyle(
+        label: 'Đã ký',
+        foreground: colors.success,
+        background: colors.successSoft,
+      ),
+    'DA_CHAM_DUT' => StatusStyle(
+        label: 'Đã chấm dứt',
+        foreground: colors.textSecondary,
+        background: colors.neutralSoft,
+      ),
+    // Overdue warning tiers (Migration 008)
+    'NHAC_QUA_HAN' => StatusStyle(
+        label: 'Nhắc quá hạn',
+        foreground: colors.warning,
+        background: colors.warningSoft,
+      ),
+    'CANH_BAO_1' => StatusStyle(
+        label: 'Cảnh báo mức 1',
+        foreground: colors.warning,
+        background: colors.warningSoft,
+      ),
+    'CANH_BAO_2' => StatusStyle(
+        label: 'Cảnh báo mức 2',
+        foreground: colors.danger,
+        background: colors.dangerSoft,
+      ),
+    'CANH_BAO_CUOI' => StatusStyle(
+        label: 'Cảnh báo cuối',
+        foreground: colors.danger,
+        background: colors.dangerSoft,
+      ),
+    // Invoice sources
+    'TU_DONG' => StatusStyle(
+        label: 'Tự động (Hợp đồng)',
+        foreground: colors.info,
+        background: colors.infoSoft,
+      ),
+    'THU_CONG' => StatusStyle(
+        label: 'Phát hành thủ công',
+        foreground: colors.textSecondary,
+        background: colors.neutralSoft,
+      ),
     _ => StatusStyle(
         label: code,
         foreground: colors.textSecondary,

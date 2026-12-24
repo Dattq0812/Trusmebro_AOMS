@@ -7,8 +7,11 @@ import 'package:flutter_apt/core/utils/formatters.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
 import 'package:flutter_apt/features/apartments/domain/apartment_model.dart';
 import 'package:flutter_apt/features/apartments/presentation/apartments_provider.dart';
+import 'package:flutter_apt/features/auth/presentation/auth_provider.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_provider.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_screen.dart';
+import 'package:flutter_apt/features/contracts/presentation/contracts_provider.dart';
+import 'package:flutter_apt/features/contracts/presentation/contracts_screen.dart';
 import 'package:flutter_apt/features/incidents/presentation/incidents_provider.dart';
 
 class ApartmentDetailScreen extends ConsumerWidget {
@@ -25,7 +28,7 @@ class ApartmentDetailScreen extends ConsumerWidget {
     final detailAsync = ref.watch(apartmentDetailProvider(apartmentId));
 
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: Text(
@@ -34,6 +37,8 @@ class ApartmentDetailScreen extends ConsumerWidget {
                 : 'Hồ sơ căn hộ',
           ),
           bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             labelColor: colors.primary,
             unselectedLabelColor: colors.textSecondary,
             indicatorColor: colors.primary,
@@ -43,6 +48,7 @@ class ApartmentDetailScreen extends ConsumerWidget {
             ),
             tabs: const [
               Tab(text: 'Tổng quan'),
+              Tab(text: 'Hợp đồng'),
               Tab(text: 'Hóa đơn'),
               Tab(text: 'Sự cố'),
             ],
@@ -59,6 +65,7 @@ class ApartmentDetailScreen extends ConsumerWidget {
             return TabBarView(
               children: [
                 _OverviewTab(apartment: apt),
+                _ApartmentContractsTab(apartmentId: apt.id),
                 _ApartmentInvoicesTab(apartmentId: apt.id),
                 _ApartmentIncidentsTab(apartmentId: apt.id),
               ],
@@ -131,6 +138,11 @@ class _OverviewTab extends ConsumerWidget {
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
+                            if (apartment.trangThaiCanHo != null &&
+                                apartment.trangThaiCanHo!.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              StatusBadge(code: apartment.trangThaiCanHo!),
+                            ],
                           ],
                         ),
                       ),
@@ -162,20 +174,23 @@ class _OverviewTab extends ConsumerWidget {
                     ),
                   if (apartment.huong != null && apartment.huong!.isNotEmpty)
                     InfoRow(label: 'Hướng căn hộ', value: apartment.huong!),
-                  if (apartment.trangThai != null &&
-                      apartment.trangThai!.isNotEmpty)
-                    InfoRow(label: 'Trạng thái', value: apartment.trangThai!),
-                  if (apartment.maCongToDien != null &&
-                      apartment.maCongToDien!.isNotEmpty)
+                  if (apartment.trangThaiCanHo != null &&
+                      apartment.trangThaiCanHo!.isNotEmpty)
                     InfoRow(
-                      label: 'Mã công tơ điện',
-                      value: apartment.maCongToDien!,
+                      label: 'Trạng thái căn hộ',
+                      value: apartment.trangThaiCanHoLabel,
                     ),
-                  if (apartment.maCongToNuoc != null &&
-                      apartment.maCongToNuoc!.isNotEmpty)
+                  if (apartment.maDongHoDien != null &&
+                      apartment.maDongHoDien!.isNotEmpty)
                     InfoRow(
-                      label: 'Mã công tơ nước',
-                      value: apartment.maCongToNuoc!,
+                      label: 'Mã đồng hồ điện',
+                      value: apartment.maDongHoDien!,
+                    ),
+                  if (apartment.maDongHoNuoc != null &&
+                      apartment.maDongHoNuoc!.isNotEmpty)
+                    InfoRow(
+                      label: 'Mã đồng hồ nước',
+                      value: apartment.maDongHoNuoc!,
                     ),
                   if (apartment.ghiChuBanGiao != null &&
                       apartment.ghiChuBanGiao!.isNotEmpty)
@@ -348,6 +363,62 @@ class _OverviewTab extends ConsumerWidget {
             },
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ApartmentContractsTab extends ConsumerWidget {
+  final int apartmentId;
+
+  const _ApartmentContractsTab({required this.apartmentId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final contractsAsync = ref.watch(contractsProvider);
+    final userId = ref.watch(authProvider).user?.id ?? 0;
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(contractsProvider);
+        await ref.read(contractsProvider.future);
+      },
+      child: contractsAsync.when(
+        loading: () =>
+            const LoadingView(message: 'Đang tải hợp đồng căn hộ...'),
+        error: (error, _) => ErrorStateView(
+          error: error,
+          onRetry: () => ref.invalidate(contractsProvider),
+        ),
+        data: (all) {
+          final items =
+              all.where((c) => c.canHoId == apartmentId).toList();
+          if (items.isEmpty) {
+            return ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [
+                SizedBox(height: 60),
+                EmptyStateView(
+                  icon: Icons.description_outlined,
+                  title: 'Chưa có hợp đồng cho căn hộ này',
+                  subtitle:
+                      'Hợp đồng thuê (nếu có) gắn với căn hộ này sẽ xuất hiện tại đây.',
+                ),
+              ],
+            );
+          }
+
+          return ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(20),
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            itemBuilder: (context, index) => ContractSummaryCard(
+              contract: items[index],
+              currentUserId: userId,
+            ),
+          );
+        },
       ),
     );
   }

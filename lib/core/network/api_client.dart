@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import 'package:flutter_apt/core/config/api_config.dart';
@@ -109,6 +111,25 @@ class ApiClient {
   Future<void> deleteNoContent(String path) async {
     try {
       await dio.delete<dynamic>(path);
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<Uint8List> getBytes(String path) async {
+    try {
+      final response = await dio.get<List<int>>(
+        path,
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: const {'Accept': 'application/pdf, application/octet-stream'},
+        ),
+      );
+      final bytes = response.data;
+      if (bytes == null || bytes.isEmpty) {
+        throw const ApiException('Không tải được dữ liệu tệp từ máy chủ.');
+      }
+      return Uint8List.fromList(bytes);
     } on DioException catch (e) {
       throw ApiException.fromDioException(e);
     }

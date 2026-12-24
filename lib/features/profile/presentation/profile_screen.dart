@@ -353,6 +353,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   const Divider(indent: 16, endIndent: 16),
                   ListTile(
                     leading: Icon(
+                      Icons.description_outlined,
+                      color: colors.primary,
+                    ),
+                    title: const Text(
+                      'Hợp đồng thuê căn hộ',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/contracts'),
+                  ),
+                  const Divider(indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: Icon(
                       Icons.notifications_none_rounded,
                       color: colors.primary,
                     ),

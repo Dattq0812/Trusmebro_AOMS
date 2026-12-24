@@ -10,6 +10,8 @@ import 'package:flutter_apt/features/auth/presentation/login_screen.dart';
 import 'package:flutter_apt/features/auth/presentation/splash_screen.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_screen.dart';
 import 'package:flutter_apt/features/billing/presentation/invoice_detail_screen.dart';
+import 'package:flutter_apt/features/contracts/presentation/contract_detail_screen.dart';
+import 'package:flutter_apt/features/contracts/presentation/contracts_screen.dart';
 import 'package:flutter_apt/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:flutter_apt/features/incidents/presentation/incident_create_screen.dart';
 import 'package:flutter_apt/features/incidents/presentation/incident_detail_screen.dart';
@@ -131,6 +133,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
           return ApartmentDetailScreen(apartmentId: id);
+        },
+      ),
+      GoRoute(
+        path: '/contracts',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ContractsScreen(),
+      ),
+      GoRoute(
+        path: '/contracts/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+          return ContractDetailScreen(contractId: id);
         },
       ),
       GoRoute(

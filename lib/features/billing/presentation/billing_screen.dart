@@ -539,49 +539,78 @@ class InvoiceSummaryCard extends StatelessWidget {
                   color: colors.textSecondary,
                 ),
               ),
-              if (overdueDays > 0 || invoice.isDueSoon) ...[
+              if (overdueDays > 0 || invoice.isDueSoon || invoice.hasPenalty) ...[
                 const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: overdueDays > 0
-                        ? colors.dangerSoft
-                        : colors.warningSoft,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        overdueDays > 0
-                            ? Icons.warning_amber_rounded
-                            : Icons.schedule_rounded,
-                        size: 15,
-                        color:
-                            overdueDays > 0 ? colors.danger : colors.warning,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    if (overdueDays > 0 || invoice.isDueSoon)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: overdueDays > 0
+                              ? colors.dangerSoft
+                              : colors.warningSoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              overdueDays > 0
+                                  ? Icons.warning_amber_rounded
+                                  : Icons.schedule_rounded,
+                              size: 15,
+                              color: overdueDays > 0
+                                  ? colors.danger
+                                  : colors.warning,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                overdueDays > 0
+                                    ? 'Quá hạn $overdueDays ngày'
+                                    : daysLeft == 0
+                                        ? 'Đến hạn hôm nay'
+                                        : 'Còn $daysLeft ngày đến hạn',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: overdueDays > 0
+                                      ? colors.danger
+                                      : colors.warning,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(width: 6),
-                      Flexible(
+                    if (invoice.maCanhBao != null)
+                      StatusBadge(code: invoice.maCanhBao!),
+                    if (invoice.hasPenalty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.dangerSoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         child: Text(
-                          overdueDays > 0
-                              ? 'Quá hạn $overdueDays ngày'
-                              : daysLeft == 0
-                                  ? 'Đến hạn thanh toán hôm nay'
-                                  : 'Còn $daysLeft ngày đến hạn',
+                          'Phụ thu: ${formatCurrency(invoice.tienPhat)}',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: overdueDays > 0
-                                ? colors.danger
-                                : colors.warning,
+                            color: colors.danger,
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               ],
               const SizedBox(height: 12),
