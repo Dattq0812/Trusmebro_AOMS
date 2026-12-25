@@ -61,7 +61,9 @@ class InvoiceDetailScreen extends ConsumerWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Hóa đơn đã quá hạn $overdueDays ngày (hạn nộp ${formatDate(invoice.hanNop)}). Vui lòng thanh toán sớm.',
+                            invoice.ngayPhatHanh != null
+                                ? 'Hóa đơn đã quá hạn $overdueDays ngày (quá 15 ngày kể từ ngày phát hành ${formatDate(invoice.ngayPhatHanh)}). Vui lòng thanh toán sớm.'
+                                : 'Hóa đơn đã quá hạn $overdueDays ngày (hạn nộp ${formatDate(invoice.hanNop)}). Vui lòng thanh toán sớm.',
                             style: TextStyle(
                               color: colors.danger,
                               fontWeight: FontWeight.w600,
@@ -130,6 +132,11 @@ class InvoiceDetailScreen extends ConsumerWidget {
                         const SizedBox(height: 8),
                         InfoRow(label: 'Căn hộ', value: invoice.maCanHo),
                         InfoRow(label: 'Tòa nhà', value: invoice.tenToaNha),
+                        if (invoice.ngayPhatHanh != null)
+                          InfoRow(
+                            label: 'Ngày phát hành',
+                            value: formatDate(invoice.ngayPhatHanh),
+                          ),
                         InfoRow(
                           label: 'Hạn nộp',
                           value: formatDate(invoice.hanNop),
@@ -334,7 +341,9 @@ class InvoiceDetailScreen extends ConsumerWidget {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Hóa đơn đang có yêu cầu thanh toán chờ Ban quản lý duyệt.',
+                            invoice.effectiveStatus == 'CHO_XAC_NHAN'
+                                ? 'Hóa đơn đang có giao dịch tiền mặt chờ Ban quản lý xác nhận (đã khóa thanh toán và miễn tính thêm phụ thu).'
+                                : 'Hóa đơn đang có yêu cầu thanh toán chờ Ban quản lý duyệt (đã khóa thanh toán và miễn tính thêm phụ thu).',
                             style: TextStyle(
                               color: colors.info,
                               fontWeight: FontWeight.w600,

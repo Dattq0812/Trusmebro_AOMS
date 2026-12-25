@@ -77,6 +77,78 @@ void main() {
       expect(inv.daysUntilDueAt(refDate), 3);
       expect(inv.isDueSoonAt(refDate), isTrue);
     });
+
+    test('Migration 011: overdue cutoff uses ngayPhatHanh + 15 days when present', () {
+      final inv = InvoiceModel.fromJson({
+        'id': 4,
+        'canHoId': 1,
+        'maCanHo': 'A-101',
+        'toaNhaId': 1,
+        'tenToaNha': 'Tòa A',
+        'thang': '2026-12',
+        'tongTien': '500000',
+        'ngayPhatHanh': '2026-12-01',
+        'hanNop': '2026-12-10',
+        'trangThai': 'CHUA_THANH_TOAN',
+      });
+
+      // Past hanNop (Dec 10), but within 15 days of ngayPhatHanh (<= Dec 16)
+      expect(inv.effectiveStatusAt(DateTime(2026, 12, 12)), 'CHUA_THANH_TOAN');
+      expect(inv.overdueDaysAt(DateTime(2026, 12, 12)), 0);
+      expect(inv.effectiveStatusAt(DateTime(2026, 12, 16)), 'CHUA_THANH_TOAN');
+      expect(inv.overdueDaysAt(DateTime(2026, 12, 16)), 0);
+
+      // Day 16 (Dec 17) is 1 day overdue
+      expect(inv.effectiveStatusAt(DateTime(2026, 12, 17)), 'QUA_HAN');
+      expect(inv.overdueDaysAt(DateTime(2026, 12, 17)), 1);
+    });
+
+    test('Migration 011: CHO_XAC_NHAN locks payment and never flags overdue; zero total cannot pay', () {
+      final pendingCashInv = InvoiceModel.fromJson({
+        'id': 5,
+        'canHoId': 1,
+        'maCanHo': 'A-101',
+        'toaNhaId': 1,
+        'tenToaNha': 'Tòa A',
+        'thang': '2026-11',
+        'tongTien': '500000',
+        'ngayPhatHanh': '2026-11-01',
+        'hanNop': '2026-11-10',
+        'trangThai': 'CHO_XAC_NHAN',
+      });
+
+      expect(pendingCashInv.effectiveStatusAt(refDate), 'CHO_XAC_NHAN');
+      expect(pendingCashInv.isPendingApproval, isTrue);
+      expect(pendingCashInv.canSubmitPayment, isFalse);
+      expect(pendingCashInv.overdueDaysAt(refDate), 0);
+      expect(statusStyleFor('CHO_XAC_NHAN').label, 'Chờ xác nhận');
+
+      final zeroInv = InvoiceModel.fromJson({
+        'id': 6,
+        'canHoId': 1,
+        'maCanHo': 'A-101',
+        'toaNhaId': 1,
+        'tenToaNha': 'Tòa A',
+        'thang': '2026-12',
+        'tongTien': '0',
+        'ngayPhatHanh': '2026-12-01',
+        'hanNop': '2026-12-15',
+        'trangThai': 'CHUA_THANH_TOAN',
+      });
+      expect(zeroInv.canSubmitPayment, isFalse);
+
+      final cashPayment = PaymentModel.fromJson({
+        'id': 101,
+        'hoaDonId': 5,
+        'nguoiDungId': 2,
+        'maGiaoDich': 'AOMS-HD5-CASH',
+        'soTien': '500000',
+        'phuongThuc': 'TIEN_MAT',
+        'trangThai': 'CHO_XAC_NHAN',
+      });
+      expect(cashPayment.isPending, isTrue);
+      expect(cashPayment.isApproved, isFalse);
+    });
   });
 
   group('Persistent FacilityBookingModel serialization & cancel rules', () {

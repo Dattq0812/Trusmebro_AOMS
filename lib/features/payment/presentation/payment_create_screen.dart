@@ -40,7 +40,7 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
     (
       'TIEN_MAT',
       'Tiền mặt tại quầy',
-      'Gửi yêu cầu để Ban quản lý đối soát và duyệt thủ công.',
+      'Tạo giao dịch Chờ xác nhận để Ban quản lý đối soát và duyệt tiền mặt.',
       Icons.payments_outlined,
     ),
   ];
@@ -165,7 +165,7 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
       } else {
         showAppSnackBar(
           context,
-          'Đã gửi yêu cầu thanh toán tiền mặt. Chờ Ban quản lý duyệt.',
+          'Đã gửi yêu cầu thanh toán tiền mặt (Chờ xác nhận). Ban quản lý sẽ đối soát và duyệt.',
           isSuccess: true,
         );
       }
@@ -224,6 +224,11 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                             label: 'Căn hộ',
                             value: '${invoice.maCanHo} • ${invoice.tenToaNha}',
                           ),
+                          if (invoice.ngayPhatHanh != null)
+                            InfoRow(
+                              label: 'Ngày phát hành',
+                              value: formatDate(invoice.ngayPhatHanh),
+                            ),
                           InfoRow(
                             label: 'Hạn nộp',
                             value: formatDate(invoice.hanNop),

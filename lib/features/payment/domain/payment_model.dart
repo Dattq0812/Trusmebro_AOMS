@@ -64,6 +64,9 @@ class PaymentModel {
 
   bool get isApproved => trangThai == 'DA_DUYET';
 
+  bool get isPending =>
+      trangThai == 'CHO_DUYET' || trangThai == 'CHO_XAC_NHAN';
+
   String get phuongThucLabel => switch (phuongThuc) {
         'CHUYEN_KHOAN' => 'Chuyển khoản ngân hàng',
         'TIEN_MAT' => 'Tiền mặt tại quầy',

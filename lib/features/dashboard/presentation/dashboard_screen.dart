@@ -244,6 +244,8 @@ class DashboardScreen extends ConsumerWidget {
                     debts.where((inv) => inv.isOverdue).length;
                 final dueSoonCount =
                     debts.where((inv) => inv.isDueSoon).length;
+                final pendingCount =
+                    debts.where((inv) => inv.isPendingApproval).length;
 
                 final subtitle = debts.isEmpty
                     ? 'Không có hóa đơn chưa thanh toán'
@@ -251,6 +253,7 @@ class DashboardScreen extends ConsumerWidget {
                         '${debts.length} hóa đơn',
                         if (overdueCount > 0) '$overdueCount quá hạn',
                         if (dueSoonCount > 0) '$dueSoonCount sắp đến hạn',
+                        if (pendingCount > 0) '$pendingCount chờ xác nhận',
                         if (totalPenalty > 0)
                           'Phạt ${formatCurrency(totalPenalty)}',
                       ].join(' • ');

@@ -27,6 +27,11 @@ StatusStyle statusStyleFor(String code, {AppColors colors = AppColors.light}) {
         foreground: colors.info,
         background: colors.infoSoft,
       ),
+    'CHO_XAC_NHAN' => StatusStyle(
+        label: 'Chờ xác nhận',
+        foreground: colors.info,
+        background: colors.infoSoft,
+      ),
     'DA_THANH_TOAN' => StatusStyle(
         label: 'Đã thanh toán',
         foreground: colors.success,

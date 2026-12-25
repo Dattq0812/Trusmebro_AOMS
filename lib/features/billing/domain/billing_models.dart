@@ -42,6 +42,7 @@ class InvoiceModel {
   final String tenToaNha;
   final String thang;
   final double tongTien;
+  final DateTime? ngayPhatHanh;
   final DateTime? hanNop;
   final String trangThai;
   final int? hopDongId;
@@ -61,6 +62,7 @@ class InvoiceModel {
     required this.tenToaNha,
     required this.thang,
     required this.tongTien,
+    this.ngayPhatHanh,
     this.hanNop,
     required this.trangThai,
     this.hopDongId,
@@ -73,23 +75,43 @@ class InvoiceModel {
     this.chiTiet = const [],
   });
 
+  /// Overdue threshold date aligned with backend Migration 011 (`v_hoa_don_phi_thuc_te`):
+  /// - When `ngayPhatHanh` is returned by the backend, an invoice becomes `QUA_HAN`
+  ///   strictly after `ngayPhatHanh + 15 days` (from day 16 onward).
+  /// - Falls back to `hanNop` when talking to legacy backends without `ngayPhatHanh`.
+  DateTime? get overdueThresholdDate {
+    final issued = ngayPhatHanh;
+    if (issued != null) {
+      return DateTime(issued.year, issued.month, issued.day + 15);
+    }
+    final due = hanNop;
+    if (due != null) {
+      return DateTime(due.year, due.month, due.day);
+    }
+    return null;
+  }
+
   /// Unified status rule shared across Invoices, Debts, Detail, and Dashboard.
   /// - `DA_THANH_TOAN` stays paid.
-  /// - `CHO_DUYET` stays pending approval (never flagged overdue while awaiting
-  ///   management verification).
-  /// - `CHUA_THANH_TOAN` becomes `QUA_HAN` once `hanNop` date is before today.
+  /// - `CHO_DUYET` and `CHO_XAC_NHAN` stay pending confirmation/approval
+  ///   (payment locked, never flagged overdue while awaiting management review).
+  /// - `CHUA_THANH_TOAN` becomes `QUA_HAN` once `referenceDate` is strictly
+  ///   after `overdueThresholdDate` (`ngayPhatHanh + 15` or legacy `hanNop`).
   String effectiveStatusAt(DateTime referenceDate) {
     if (trangThai == 'DA_THANH_TOAN') return 'DA_THANH_TOAN';
-    if (trangThai == 'CHO_DUYET') return 'CHO_DUYET';
+    if (trangThai == 'CHO_DUYET' || trangThai == 'CHO_XAC_NHAN') {
+      return trangThai;
+    }
     if (trangThai == 'QUA_HAN') return 'QUA_HAN';
 
-    final due = hanNop;
-    if (trangThai == 'CHUA_THANH_TOAN' && due != null) {
-      final todayDate =
-          DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
-      final dueDate = DateTime(due.year, due.month, due.day);
-      if (dueDate.isBefore(todayDate)) {
-        return 'QUA_HAN';
+    if (trangThai == 'CHUA_THANH_TOAN') {
+      final cutoff = overdueThresholdDate;
+      if (cutoff != null) {
+        final todayDate =
+            DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
+        if (todayDate.isAfter(cutoff)) {
+          return 'QUA_HAN';
+        }
       }
     }
     return trangThai;
@@ -102,12 +124,11 @@ class InvoiceModel {
     if (serverOverdueDays != null && serverOverdueDays! > 0) {
       return serverOverdueDays!;
     }
-    final due = hanNop;
-    if (due == null) return 0;
+    final cutoff = overdueThresholdDate;
+    if (cutoff == null) return 0;
     final todayDate =
         DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
-    final dueDate = DateTime(due.year, due.month, due.day);
-    final diff = todayDate.difference(dueDate).inDays;
+    final diff = todayDate.difference(cutoff).inDays;
     return diff > 0 ? diff : 0;
   }
 
@@ -133,11 +154,13 @@ class InvoiceModel {
   bool get isDueSoon => isDueSoonAt(DateTime.now());
 
   bool get canSubmitPayment =>
-      effectiveStatus == 'CHUA_THANH_TOAN' || effectiveStatus == 'QUA_HAN';
+      (effectiveStatus == 'CHUA_THANH_TOAN' || effectiveStatus == 'QUA_HAN') &&
+      tongTien > 0;
 
   bool get isPaid => effectiveStatus == 'DA_THANH_TOAN';
 
-  bool get isPendingApproval => effectiveStatus == 'CHO_DUYET';
+  bool get isPendingApproval =>
+      effectiveStatus == 'CHO_DUYET' || effectiveStatus == 'CHO_XAC_NHAN';
 
   bool get isOverdue => effectiveStatus == 'QUA_HAN';
 
@@ -165,6 +188,7 @@ class InvoiceModel {
       tenToaNha: (json['tenToaNha'] ?? '').toString(),
       thang: (json['thang'] ?? '').toString(),
       tongTien: parseDouble(json['tongTien']),
+      ngayPhatHanh: parseDateTime(json['ngayPhatHanh']),
       hanNop: parseDateTime(json['hanNop']),
       trangThai: (json['trangThai'] ?? '').toString(),
       hopDongId: parseNullableInt(json['hopDongId']),

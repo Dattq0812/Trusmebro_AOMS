@@ -91,7 +91,7 @@ class _InvoicesTab extends ConsumerWidget {
     ('QUA_HAN', 'Quá hạn'),
     ('SAP_DEN_HAN', 'Sắp đến hạn'),
     ('CHUA_THANH_TOAN', 'Chưa thanh toán'),
-    ('CHO_DUYET', 'Chờ duyệt'),
+    ('CHO_XAC_NHAN', 'Chờ xác nhận'),
     ('DA_THANH_TOAN', 'Đã thanh toán'),
   ];
 
@@ -192,6 +192,9 @@ class _InvoicesTab extends ConsumerWidget {
     if (statusFilter == null) return items;
     if (statusFilter == 'SAP_DEN_HAN') {
       return items.where((inv) => inv.isDueSoon).toList();
+    }
+    if (statusFilter == 'CHO_XAC_NHAN' || statusFilter == 'CHO_DUYET') {
+      return items.where((inv) => inv.isPendingApproval).toList();
     }
     return items.where((inv) => inv.effectiveStatus == statusFilter).toList();
   }
@@ -348,6 +351,8 @@ class _DebtsTab extends ConsumerWidget {
 
           final totalDebt =
               debts.fold<double>(0, (sum, item) => sum + item.tongTien);
+          final totalPenalty =
+              debts.fold<double>(0, (sum, item) => sum + item.tienPhat);
           final overdueCount = debts.where((item) => item.isOverdue).length;
           final dueSoonCount = debts.where((item) => item.isDueSoon).length;
           final pendingCount =
@@ -399,7 +404,13 @@ class _DebtsTab extends ConsumerWidget {
                         if (dueSoonCount > 0)
                           _DebtSummaryPill(label: '$dueSoonCount sắp đến hạn'),
                         if (pendingCount > 0)
-                          _DebtSummaryPill(label: '$pendingCount chờ duyệt'),
+                          _DebtSummaryPill(
+                            label: '$pendingCount chờ xác nhận',
+                          ),
+                        if (totalPenalty > 0)
+                          _DebtSummaryPill(
+                            label: 'Phạt ${formatCurrency(totalPenalty)}',
+                          ),
                       ],
                     ),
                   ],
