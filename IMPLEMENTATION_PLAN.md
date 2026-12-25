@@ -2,10 +2,10 @@
 
 ## 1. Trạng thái hiện tại
 
-- **Đã triển khai:** Phase 1–7, migrations `001–007`, API, validation và luồng nghiệp vụ hiện có.
-- **Đã xác minh:** Ngày 23/12/2026, database PostgreSQL local cô lập đã chạy đủ 41 test (0 fail, 0 skipped); health, đăng nhập và API hợp đồng Phase 7 cũng được smoke test.
-- **Chưa triển khai:** Cảnh báo quá hạn leo thang và phụ thu theo [Chi_tiet_Phase_7.md](./Chi_tiet_Phase_7.md). Đây là phần mở rộng kế tiếp; chưa có migration, API hay OpenAPI tương ứng.
-- **Triển khai môi trường:** Trước khi sử dụng Phase 7, xác nhận database đích đã áp migration `007`; không chạy migration hoặc job phụ thu trên production khi chưa review và backup.
+- **Đã triển khai:** Phase 1–7, migrations `001–011`, API, validation và các luồng nghiệp vụ hiện có, bao gồm hợp đồng/PDF, hóa đơn tự động và phụ thu quá hạn.
+- **Đã xác minh:** Ngày 25/12/2026, database PostgreSQL local cô lập `aoms_phase7_test` đã áp dụng migration `011`; `npm test` đạt 48/48 test và backend local trả health/database OK.
+- **Chưa áp dụng production:** Migration `011` và các thay đổi Phase 7 đã được kiểm thử local, không áp dụng lên Supabase/production. Job phụ thu quá hạn mặc định tắt.
+- **Triển khai môi trường:** Trước khi migrate production, review toàn bộ migrations đang chờ và backup database; xác nhận đúng `DATABASE_URL`. Không chạy seed phát triển trên production.
 
 - [x] Khởi tạo Node.js backend.
 - [x] Cấu hình Express, CORS, dotenv và PostgreSQL.
@@ -17,8 +17,9 @@
 - [x] Middleware phân quyền theo vai trò.
 - [x] API kiểm tra sức khỏe `/health`.
 - [x] Hoàn thiện API nghiệp vụ theo Phase 3–7 hiện hành.
-- [x] Bổ sung migration, seed data, validation và test nền tảng/Phase 3–7.
-- [ ] Thiết kế/triển khai cảnh báo quá hạn theo cấp và phụ thu có idempotency; đồng bộ API client/admin, OpenAPI và integration tests.
+- [x] Bổ sung migration `001–011`, seed data, validation và test nền tảng/Phase 3–7.
+- [x] Triển khai cảnh báo quá hạn theo cấp và phụ thu idempotent; đồng bộ API client/admin, OpenAPI và integration tests.
+- [ ] Lập kế hoạch migrate production sau review nghiệp vụ, backup và phê duyệt vận hành.
 
 ## 2. Nguyên tắc triển khai
 
@@ -305,27 +306,28 @@ GET   /api/bao-cao/dich-vu
 - [x] Báo cáo doanh thu, công nợ, sự cố, dịch vụ hỗ trợ lọc tháng/tòa nhà.
 - [x] Truy vấn tổng hợp có index hỗ trợ và lọc trên server.
 
-## 10. Phase 7 - Cảnh báo quá hạn leo thang và phụ thu [Đã triển khai backend; chưa áp dụng production]
+## 10. Phase 7 - Hợp đồng thuê, hóa đơn tự động và quá hạn [Đã triển khai backend; chưa áp dụng production]
 
-**Tài liệu nghiệp vụ:** [Chi_tiet_Phase_7.md](./Chi_tiet_Phase_7.md). Không đánh dấu hoàn thành cho đến khi migration, API, job, OpenAPI và test cùng được triển khai.
+**Tài liệu nghiệp vụ:** [Chi_tiet_Phase_7.md](./Chi_tiet_Phase_7.md). Các luồng backend, migration, API, job, OpenAPI và kiểm thử đã được triển khai; cần review riêng trước khi áp dụng production.
 
 ### Thông tin hợp đồng thuê
 
 Hợp đồng trả mã tự sinh, căn hộ/tòa nhà, chủ sở hữu, người thuê, thời hạn, tiền
 thuê, tiền đặt cọc, điều khoản và thông tin snapshot bên cho thuê
-(tên/liên hệ/địa chỉ). Quản lý tải PDF tối đa 10 MiB lên PostgreSQL; backend
-lưu SHA-256 và audit người/thời điểm tải lên. Chủ sở hữu và người thuê xác nhận
-qua tài khoản riêng; sau lần xác nhận đầu tiên, PDF và nội dung hợp đồng bị khóa.
-Quản lý chỉ hoàn tất ký sau khi cả hai xác nhận. Đây là nhật ký xác nhận/toàn vẹn,
-không phải chữ ký điện tử pháp lý; không thu thập sinh trắc hoặc tạo chữ ký thay
-người dùng. Muốn có chữ ký pháp lý cần tích hợp nhà cung cấp chữ ký chuyên dụng.
+(tên/liên hệ/địa chỉ). Tài liệu PDF được lưu ở bảng `hop_dong_tai_lieu`, tối đa
+10 MiB; backend lưu SHA-256 và audit người/thời điểm tải lên. Chủ sở hữu và người
+thuê xác nhận qua tài khoản riêng; sau lần xác nhận đầu tiên, PDF và nội dung
+hợp đồng bị khóa. Quản lý chỉ hoàn tất ký sau khi cả hai xác nhận. Đây là nhật
+ký xác nhận/toàn vẹn, không phải chữ ký điện tử pháp lý; không thu thập sinh trắc
+hoặc tạo chữ ký thay người dùng.
 
 ### Quy tắc nghiệp vụ cần giữ nhất quán
 
-- Chỉ xử lý `hoa_don_phi.trang_thai = 'CHUA_THANH_TOAN'` với
-  `han_nop < CURRENT_DATE`; miễn cảnh báo/phạt cho `CHO_DUYET` và
-  `DA_THANH_TOAN`. Ngày đến hạn vẫn thanh toán được đến hết ngày đó.
-- Dùng `d = CURRENT_DATE - han_nop`; ngày quá hạn 1–3 chỉ nhắc, không phạt.
+- Hóa đơn quá hạn từ ngày Việt Nam lớn hơn `ngay_phat_hanh + 15`; chỉ xử lý hóa
+  đơn chưa thanh toán và không có thanh toán đang hiệu lực. Bỏ qua giao dịch
+  `CHO_DUYET`, `CHO_XAC_NHAN` hoặc `DA_DUYET`.
+- Dùng `d = ngày Việt Nam - (ngay_phat_hanh + 15)`; ngày quá hạn 1–3 chỉ nhắc,
+  không phạt.
   Cấp 1: ngày 4–7, 50.000đ + 0,05% gốc/ngày sau ân hạn, trần 5%. Cấp 2:
   ngày 8–15, 100.000đ + 0,10%/ngày, trần 8%. Cấp 3: từ ngày 16, 200.000đ
   + 0,15%/ngày, trần 10%. Tổng phí làm tròn đến 1.000đ rồi giới hạn theo trần
@@ -355,6 +357,13 @@ Migration `008_overdue_penalties.sql` triển khai:
   cho một bản ghi loại đó trên mỗi hóa đơn.
 - Chuyển nhắc quá hạn cũ của hóa đơn còn quá hạn/chưa thanh toán sang lịch sử
   cấp 0 để tránh tạo thông báo cấp 0 trùng.
+
+Migration `011_fix_billing_rules_and_schema_fixes.sql` đổi tên bảng tài liệu
+hợp đồng từ `hop_don_tai_lieu` sang `hop_dong_tai_lieu`, bổ sung
+`hoa_don_phi.ngay_phat_hanh`, đồng bộ view xác định quá hạn theo ngày phát hành,
+và thêm các ràng buộc/trigger bảo vệ tính nhất quán, khóa hóa đơn và chi tiết
+sau khi đã có thanh toán. Migration runner lưu migration đã áp dụng trong
+`schema_migrations`; không chạy thủ công lại migration đã ghi nhận.
 
 ### Hợp đồng API
 
@@ -394,22 +403,23 @@ Các response, quyền và query parameters đã được bổ sung vào `openap
 - Scheduler chỉ áp dụng khi `OVERDUE_PENALTY_ENABLED=true` (mặc định tắt).
 - CLI `penalty:dry`/`penalty:apply` chỉ kết nối local database có tên `*_test`;
   mặc định chạy dry-run.
-- Migration 008 và toàn bộ test suite đã chạy thành công trên local
-  `aoms_phase7_test`. Không thực hiện thay đổi lên Supabase/production.
+- Migrations `001–011` và toàn bộ 48 test đã chạy thành công trên local
+  `aoms_phase7_test`; backend local trả health/database OK. Không thực hiện thay
+  đổi lên Supabase/production.
 
 ### Quyết định và ranh giới vận hành
 
-- Hóa đơn tiếp tục suy ra `QUA_HAN` từ ngày đến hạn khi đọc; trạng thái lưu
-  trong DB không bị đổi thành `QUA_HAN`.
+- Hóa đơn suy ra `QUA_HAN` từ ngày phát hành cộng 15 ngày khi đọc; trạng thái
+  lưu trong DB không bị đổi thành `QUA_HAN`.
 - Nhắc trước hạn không đổi; cảnh báo và phụ thu quá hạn chạy riêng, chỉ với
   hóa đơn `CHUA_THANH_TOAN` không có thanh toán `CHO_DUYET`.
 - `loai_dong` là dấu nhận diện có cấu trúc cho dòng phụ thu; không dựa vào tên
   hiển thị. Báo cáo quá hạn cũng loại hóa đơn chờ duyệt.
 - CLI chính thức hỗ trợ `--dry-run`/`--apply`, mặc định dry-run và chặn mọi DB
   không phải local `*_test`. Scheduler chỉ áp phụ thu khi cờ bật.
-- Migration/job chỉ được áp dụng và kiểm thử trên `aoms_phase7_test`; không
-  thay đổi Supabase/production. Chỉ xem xét môi trường thật sau phê duyệt và
-  quy trình backup riêng.
+- Migration/job đã được áp dụng và kiểm thử trên `aoms_phase7_test`; không thay
+  đổi Supabase/production. Chỉ xem xét môi trường thật sau phê duyệt và quy
+  trình backup riêng.
 
 ### Kiểm chứng triển khai
 
@@ -417,8 +427,9 @@ Các response, quyền và query parameters đã được bổ sung vào `openap
 - Integration tests xác nhận dry-run rollback, không nhân đôi khi chạy lặp,
   cập nhật phụ thu khi tăng cấp, loại trừ thanh toán đang chờ/đã thanh toán,
   quyền Admin và response API.
-- Migration 008 đã áp dụng thành công trên local `aoms_phase7_test`; `npm test`
-  đạt 46/46, không có test bị bỏ qua. Smoke test `/health` local trả database OK.
+- Migrations đến `011` đã áp dụng thành công trên local `aoms_phase7_test`;
+  `npm test` đạt 48/48, không có test bị bỏ qua. Smoke test `/health` local trả
+  database OK.
 
 ## 11. Migration và dữ liệu mẫu
 
@@ -459,9 +470,9 @@ Các response, quyền và query parameters đã được bổ sung vào `openap
 - [x] `GET /health` trả trạng thái server và database.
 - [x] Health check trả `503` khi database không truy cập được.
 - [ ] Không có secret trong log.
-- [x] `npm test` chạy được từ thư mục `backend` (41 test pass trên PostgreSQL local cô lập, 0 skipped trong lần xác minh Phase 7 ngày 23/12/2026).
+- [x] `npm test` chạy được từ thư mục `backend` (48/48 test pass trên PostgreSQL local cô lập sau migration `011`, 0 skipped trong lần xác minh ngày 25/12/2026).
 - [x] Tạo đặc tả OpenAPI cho toàn bộ API trong [`openapi.yaml`](./openapi.yaml).
-- [ ] Bổ sung test cho cảnh báo leo thang/phụ thu Phase 7 theo checklist mục 10.
+- [x] Test cảnh báo leo thang/phụ thu Phase 7 theo checklist mục 10.
 
 ## 13. Thứ tự thực hiện đề xuất
 
@@ -473,7 +484,7 @@ Các response, quyền và query parameters đã được bổ sung vào `openap
 6. Hoàn thành Phase 5: tiện ích và dịch vụ.
 7. Hoàn thành Phase 6: thông báo và báo cáo. [x]
 8. Hoàn thành các luồng hợp đồng thuê/catalog dịch vụ Phase 7 hiện hành.
-9. Triển khai cảnh báo/phụ thu quá hạn sau khi chốt schema và API mục 10.
+9. Review và lập kế hoạch áp dụng migrations/feature Phase 7 lên production sau khi có backup và phê duyệt.
 10. Duy trì test nghiệp vụ end-to-end trên PostgreSQL CI.
 
 Mỗi phase nên được commit riêng trên nhánh `backend`, với format commit đề xuất:

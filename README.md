@@ -43,8 +43,8 @@ Backend đã hoàn thành:
 - Response lỗi/thành công được chuẩn hóa.
 - CORS allowlist, Helmet, rate limit đăng nhập và giới hạn JSON.
 - Timeout PostgreSQL và graceful shutdown.
-- Migrations `001–010` cho schema nền, auth/căn hộ, billing, sự cố, tiện ích/dịch vụ,
-  thông báo, Phase 7, chi tiết hợp đồng và PDF/xác nhận hai bên.
+- Migrations `001–011` cho schema nền, auth/căn hộ, billing, sự cố, tiện ích/dịch vụ,
+  thông báo, Phase 7, chi tiết hợp đồng/PDF và các ràng buộc billing hiện hành.
 - Seed phát triển idempotent với admin, cư dân, tòa nhà, căn hộ và khoản phí mẫu.
 - Phase 3: khoản phí, hóa đơn, thanh toán, duyệt/từ chối, biên lai và công nợ.
 - Phase 4: tạo/theo dõi sự cố, tiếp nhận, phân công kỹ thuật, cập nhật trạng thái và đánh giá.
@@ -57,8 +57,10 @@ Backend đã hoàn thành:
 
 Client không nên tự suy đoán response cho endpoint; dùng hợp đồng API bên dưới.
 Trước khi deploy, chạy `npm run migrate` với `DATABASE_URL` trỏ đến database
-đích; migration `007` bổ sung schema mới nhưng không xóa dữ liệu cũ. Không chạy
-seed phát triển trên production.
+đích; xem xét migration đang chờ và backup trước khi triển khai. Migration `011`
+chuẩn hóa tên bảng tài liệu hợp đồng thành `hop_dong_tai_lieu` và bổ sung ràng
+buộc billing; không chạy seed phát triển trên production. Job phụ thu quá hạn
+mặc định tắt và cần được review riêng trước khi bật ở môi trường thật.
 
 ## Yêu cầu môi trường
 
@@ -128,7 +130,7 @@ $env:AOMS_TEST_DATABASE_URL = "postgresql://postgres@127.0.0.1:5432/aoms_test"
 npm run db:seed:test
 ```
 
-Script yêu cầu migrations `001–007`, không xóa dữ liệu hiện có và từ chối chạy
+Script yêu cầu migrations `001–011`, không xóa dữ liệu hiện có và từ chối chạy
 nếu URL không trỏ tới database local `_test` hoặc bộ dữ liệu đã tồn tại. Các tài
 khoản dữ liệu kiểm thử dùng chung mật khẩu `AomsTest123!`; chỉ dùng trong database
 kiểm thử và không dùng cho production.
@@ -396,6 +398,10 @@ vẹn, không phải chữ ký điện tử có giá trị pháp lý; backend kh
 trắc và không tạo chữ ký thay người dùng. Muốn có chữ ký điện tử pháp lý cần
 tích hợp nhà cung cấp chữ ký phù hợp.
 
+Migration `011_fix_billing_rules_and_schema_fixes.sql` đổi tên bảng cũ
+`hop_don_tai_lieu` thành `hop_dong_tai_lieu`; code backend hiện dùng tên bảng
+chuẩn này.
+
 Body tạo hợp đồng:
 
 ```json
@@ -555,6 +561,13 @@ Code, migration 008, API báo cáo, CLI và kiểm thử cho phụ thu quá hạ
 thêm. Migration và toàn bộ test suite đã chạy thành công trên local
 `aoms_phase7_test`; không migrate hoặc áp dụng phụ thu lên Supabase/production.
 Bật `OVERDUE_PENALTY_ENABLED` chỉ sau khi đối soát kết quả nghiệp vụ.
+
+Migration `011_fix_billing_rules_and_schema_fixes.sql` bổ sung ngày phát hành
+cho hóa đơn, ràng buộc `han_nop >= ngay_phat_hanh`, view trạng thái quá hạn theo
+`ngay_phat_hanh + 15` ngày và trigger khóa hóa đơn/chi tiết khi đã có thanh
+toán. Migrations đến `011` đã được áp dụng trên local `aoms_phase7_test`; tại
+thời điểm xác minh, 48/48 test pass và `/health` báo database OK. Không có
+migration nào được áp dụng lên Supabase/production.
 
 ### Phí, hóa đơn và thanh toán
 
