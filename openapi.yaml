@@ -319,13 +319,13 @@ paths:
           in: query
           schema:
             type: string
-            enum: [CHO_DUYET, DA_DUYET, TU_CHOI, THAT_BAI]
+            enum: [CHO_DUYET, CHO_XAC_NHAN, DA_DUYET, TU_CHOI, THAT_BAI]
       responses:
         default:
           description: Payment list
     post:
       operationId: createPayment
-      summary: Submit a payment; bank transfer auto-approves, direct cash waits for a manager (resident only)
+      summary: Submit a payment; bank transfer auto-approves, direct cash waits for confirmation (resident only)
       requestBody:
         required: true
         content:
@@ -788,7 +788,7 @@ paths:
             default: 20
       responses:
         default:
-          description: Paginated overdue invoice details; only CHUA_THANH_TOAN invoices without a CHO_DUYET payment are listed
+          description: Paginated overdue invoice details; uses the 15-day issue-date threshold and excludes active payments
   /api/bao-cao/su-co:
     get:
       operationId: reportIncidents

@@ -17,12 +17,11 @@ const feeFields = `
 `;
 const invoiceFields = `
     hd.id, hd.can_ho_id, c.ma_can_ho, c.toa_nha_id, t.ten AS ten_toa_nha,
-    hd.thang, hd.tong_tien, hd.han_nop,
-    CASE WHEN hd.trang_thai = 'CHUA_THANH_TOAN' AND hd.han_nop < CURRENT_DATE
-         THEN 'QUA_HAN' ELSE hd.trang_thai END AS trang_thai,
+    hd.thang, hd.tong_tien, hd.han_nop, hd.ngay_phat_hanh,
+    invoice_view.trang_thai_hieu_luc AS trang_thai,
     hd.hop_dong_id, hd.nguon_phat_hanh, hd.cap_canh_bao, hd.so_tien_phat,
     hd.ma_canh_bao,
-    GREATEST(CURRENT_DATE - hd.han_nop, 0)::int AS so_ngay_qua_han,
+    invoice_view.so_ngay_qua_han,
     COALESCE((
         SELECT SUM(ct.thanh_tien)
         FROM chi_tiet_hoa_don ct
@@ -51,6 +50,7 @@ function mapInvoice(row) {
         thang: row.thang,
         tongTien: row.tong_tien,
         hanNop: row.han_nop,
+        ngayPhatHanh: row.ngay_phat_hanh,
         trangThai: row.trang_thai,
         hopDongId: row.hop_dong_id || null,
         nguonPhatHanh: row.nguon_phat_hanh || 'THU_CONG',
@@ -96,6 +96,7 @@ async function loadInvoiceDetails(id) {
          FROM hoa_don_phi hd
          JOIN can_ho c ON c.id = hd.can_ho_id
          JOIN toa_nha t ON t.id = c.toa_nha_id
+         JOIN v_hoa_don_phi_thuc_te invoice_view ON invoice_view.id = hd.id
          WHERE hd.id = $1`,
         [id],
     );
@@ -332,6 +333,7 @@ router.get('/hoa-don', async (req, res, next) => {
              FROM hoa_don_phi hd
              JOIN can_ho c ON c.id = hd.can_ho_id
              JOIN toa_nha t ON t.id = c.toa_nha_id
+                 JOIN v_hoa_don_phi_thuc_te invoice_view ON invoice_view.id = hd.id
              ${where}
              ORDER BY hd.thang DESC, hd.id DESC`,
             params,
@@ -365,8 +367,9 @@ router.post('/thanh-toan', choPhep('CU_DAN'), validateBody(validatePayment), asy
     try {
         await client.query('BEGIN');
         const invoice = await client.query(
-            `SELECT hd.id, hd.tong_tien, hd.trang_thai
+            `SELECT hd.id, hd.tong_tien, invoice_view.trang_thai_hieu_luc AS trang_thai
              FROM hoa_don_phi hd
+             JOIN v_hoa_don_phi_thuc_te invoice_view ON invoice_view.id = hd.id
              JOIN cu_dan cd ON cd.can_ho_id = hd.can_ho_id
              WHERE hd.id = $1 AND cd.nguoi_dung_id = $2
                AND cd.bat_dau <= CURRENT_DATE
@@ -392,13 +395,13 @@ router.post('/thanh-toan', choPhep('CU_DAN'), validateBody(validatePayment), asy
         }
         const pending = await client.query(
             `SELECT 1 FROM thanh_toan
-             WHERE hoa_don_id = $1 AND trang_thai = 'CHO_DUYET'
+             WHERE hoa_don_id = $1 AND trang_thai IN ('CHO_DUYET', 'CHO_XAC_NHAN', 'DA_DUYET')
              FOR UPDATE`,
             [req.body.hoaDonId],
         );
         if (pending.rows.length > 0) {
             await client.query('ROLLBACK');
-            return res.status(409).json({ thanhCong: false, loi: 'Hóa đơn đang có giao dịch chờ duyệt' });
+            return res.status(409).json({ thanhCong: false, loi: 'Hóa đơn đang có giao dịch thanh toán hiệu lực' });
         }
         const paymentMethod = req.body.phuongThuc;
         const automaticTransfer = paymentMethod === 'CHUYEN_KHOAN';
@@ -415,7 +418,7 @@ router.post('/thanh-toan', choPhep('CU_DAN'), validateBody(validatePayment), asy
                 req.body.maGiaoDich.trim(),
                 req.body.soTien,
                 paymentMethod,
-                automaticTransfer ? 'DA_DUYET' : 'CHO_DUYET',
+                automaticTransfer ? 'DA_DUYET' : 'CHO_XAC_NHAN',
                 req.body.ghiChu || null,
                 automaticTransfer,
             ],
@@ -438,11 +441,6 @@ router.post('/thanh-toan', choPhep('CU_DAN'), validateBody(validatePayment), asy
                 ],
             );
             receipt = mapReceipt(receiptResult.rows[0]);
-        } else {
-            await client.query(
-                `UPDATE hoa_don_phi SET trang_thai = 'CHO_DUYET' WHERE id = $1`,
-                [req.body.hoaDonId],
-            );
         }
         await client.query('COMMIT');
         const data = mapPayment(payment.rows[0]);
@@ -461,7 +459,7 @@ router.post('/thanh-toan', choPhep('CU_DAN'), validateBody(validatePayment), asy
     } catch (error) {
         await client.query('ROLLBACK');
         if (error.code === '23505') {
-            return res.status(409).json({ thanhCong: false, loi: 'Mã giao dịch đã tồn tại' });
+            return res.status(409).json({ thanhCong: false, loi: 'Mã giao dịch đã tồn tại hoặc hóa đơn đang có giao dịch thanh toán hiệu lực' });
         }
         next(error);
     } finally {
@@ -478,7 +476,7 @@ router.get('/thanh-toan', async (req, res, next) => {
             where = 'WHERE tt.nguoi_dung_id = $1';
         } else if (req.nguoiDung.vaiTro === 'QUAN_LY') {
             if (req.query.trangThai !== undefined) {
-                if (!['CHO_DUYET', 'DA_DUYET', 'TU_CHOI', 'THAT_BAI'].includes(req.query.trangThai)) {
+                if (!['CHO_DUYET', 'CHO_XAC_NHAN', 'DA_DUYET', 'TU_CHOI', 'THAT_BAI'].includes(req.query.trangThai)) {
                     return res.status(400).json({ thanhCong: false, loi: 'Trạng thái thanh toán không hợp lệ' });
                 }
                 params.push(req.query.trangThai);
@@ -517,7 +515,7 @@ async function resolvePayment(req, res, next, status) {
             return res.status(404).json({ thanhCong: false, loi: 'Không tìm thấy giao dịch' });
         }
         const row = payment.rows[0];
-        if (row.trang_thai !== 'CHO_DUYET') {
+        if (!['CHO_DUYET', 'CHO_XAC_NHAN'].includes(row.trang_thai)) {
             await client.query('ROLLBACK');
             return res.status(409).json({ thanhCong: false, loi: 'Giao dịch không ở trạng thái chờ duyệt' });
         }
@@ -548,13 +546,6 @@ async function resolvePayment(req, res, next, status) {
                 ],
             );
             receipt = mapReceipt(receiptResult.rows[0]);
-        } else {
-            await client.query(
-                `UPDATE hoa_don_phi
-                 SET trang_thai = 'CHUA_THANH_TOAN'
-                 WHERE id = $1 AND trang_thai = 'CHO_DUYET'`,
-                [row.hoa_don_id],
-            );
         }
         await client.query('COMMIT');
         res.json({
@@ -596,7 +587,7 @@ router.get('/hoa-don/:id/bien-lai', validateIdParam('id', 'ID hóa đơn không 
 router.get('/cong-no', async (req, res, next) => {
     try {
         const params = [];
-        let where = `WHERE hd.trang_thai <> 'DA_THANH_TOAN'`;
+        let where = `WHERE invoice_view.trang_thai_hieu_luc <> 'DA_THANH_TOAN'`;
         if (req.nguoiDung.vaiTro === 'CU_DAN') {
             params.push(req.nguoiDung.id);
             where += ` AND EXISTS (
@@ -610,11 +601,11 @@ router.get('/cong-no', async (req, res, next) => {
         }
         const result = await truyVan(
             `SELECT ${invoiceFields},
-                    CASE WHEN hd.trang_thai = 'CHUA_THANH_TOAN' AND hd.han_nop < CURRENT_DATE
-                         THEN 'QUA_HAN' ELSE hd.trang_thai END AS trang_thai_cong_no
+                    invoice_view.trang_thai_hieu_luc AS trang_thai_cong_no
              FROM hoa_don_phi hd
              JOIN can_ho c ON c.id = hd.can_ho_id
              JOIN toa_nha t ON t.id = c.toa_nha_id
+             JOIN v_hoa_don_phi_thuc_te invoice_view ON invoice_view.id = hd.id
              ${where}
              ORDER BY hd.han_nop, hd.id`,
             params,

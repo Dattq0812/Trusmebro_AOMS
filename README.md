@@ -424,8 +424,9 @@ hộ/tháng có khóa idempotent từ DB; hóa đơn thủ công đã tồn tạ
 Không áp dụng tính tiền theo ngày: tháng hợp lệ của hợp đồng được tính đủ tiền
 thuê và phí. Ngày phát hành/ngày đến hạn từ 1–28; hạn thanh toán bằng hoặc trước
 ngày phát hành được chuyển sang tháng kế tiếp. Cư dân nhận thông báo trong ứng
-dụng trước hạn tối đa 3 ngày và một lần khi hóa đơn quá hạn. Hóa đơn đang có
-thanh toán `CHO_DUYET` không bị đổi thành quá hạn.
+dụng trước hạn tối đa 3 ngày. Cảnh báo quá hạn/phụ thu được xử lý khi
+`OVERDUE_PENALTY_ENABLED=true`. Hóa đơn có giao dịch `CHO_DUYET`,
+`CHO_XAC_NHAN` hoặc `DA_DUYET` được giữ trạng thái tương ứng.
 
 Đặt `INVOICE_SCHEDULER_ENABLED=false` để tắt job trong môi trường cần phát hành
 thủ công. `INVOICE_SCHEDULER_INTERVAL_MS` điều chỉnh tần suất (ít nhất 60000
@@ -435,21 +436,20 @@ chưa được tạo.
 `GET /api/nhan-vien/ky-thuat` chỉ dành cho quản lý, hỗ trợ `q`, `page`, `limit`
 (tối đa 100) và trả số sự cố đang được phân công.
 
-#### Cảnh báo leo thang và phụ thu quá hạn — backend đã triển khai, mặc định tắt
+#### Cảnh báo leo thang và phụ thu quá hạn
 
-Tài liệu [Chi_tiet_Phase_7.md](./Chi_tiet_Phase_7.md) mô tả chính sách vận hành
-dự kiến. Đây chưa phải API/schema đã phát hành; client và Android Admin chỉ nên
-chuẩn bị giao diện theo hợp đồng mục tiêu dưới đây, không giả định backend hiện
-đã trả các trường phụ thu/cấp cảnh báo. Hợp đồng API thực thi chỉ được chốt sau
-khi migration, job, OpenAPI và integration tests được triển khai đồng bộ.
+Chính sách được triển khai qua migrations `008` và `011`, job backend, API và
+kiểm thử tích hợp. Job phụ thu vẫn mặc định tắt; trạng thái quá hạn được làm mới
+hằng ngày lúc 00:05 theo múi giờ `Asia/Ho_Chi_Minh`, còn API đọc trạng thái thời
+gian thực từ view.
 
 ##### Quy tắc nghiệp vụ mục tiêu
 
-- Chỉ xét hóa đơn đang `CHUA_THANH_TOAN` và `han_nop < CURRENT_DATE` theo ngày
-  PostgreSQL. Hóa đơn `CHO_DUYET` hoặc `DA_THANH_TOAN` được miễn cảnh báo và
-  phụ thu. Ngày đến hạn vẫn được thanh toán trong cả ngày đó.
-- `d = CURRENT_DATE - han_nop`; 3 ngày đầu quá hạn là ân hạn, chỉ có nhắc nợ,
-  không tính phí. Từ ngày thứ 4, phí được tính lại theo bậc hiện hành:
+- Hóa đơn quá hạn khi ngày Việt Nam lớn hơn `ngay_phat_hanh + 15` (từ ngày thứ
+  16). Hóa đơn có giao dịch `CHO_DUYET`, `CHO_XAC_NHAN` hoặc `DA_DUYET` được bỏ
+  qua cho đến khi giao dịch bị từ chối/thất bại.
+- `d = ngày Việt Nam - (ngay_phat_hanh + 15)`; 3 ngày quá hạn đầu là ân hạn,
+  chỉ có nhắc nợ, không tính phí. Từ ngày thứ 4, phí được tính lại theo bậc:
 
 | Ngày quá hạn | Cấp/mã | Phí cố định | Phí theo ngày sau ân hạn | Trần |
 |---|---|---:|---:|---:|
@@ -466,8 +466,8 @@ job chạy.
 
 ##### Database phụ thu quá hạn
 
-Migration `008_overdue_penalties.sql` triển khai schema tương thích với các bảng
-hiện tại:
+Migrations `008_overdue_penalties.sql` và
+`011_fix_billing_rules_and_schema_fixes.sql` triển khai schema:
 
 | Bảng | Vai trò trong luồng |
 |---|---|
@@ -477,9 +477,10 @@ hiện tại:
 | `hoa_don_nhac_nho` | Tiếp tục phục vụ nhắc trước hạn và dữ liệu nhắc cũ; không dùng một loại `QUA_HAN` duy nhất để đại diện mọi bậc cảnh báo mới. |
 | `hoa_don_canh_bao_qua_han` | Lưu lịch sử/idempotency từng cấp: `hoa_don_id`, `ma_canh_bao`, `cap_canh_bao`, `so_ngay_qua_han`, `tien_goc`, `tien_phat`, `thong_bao_id`, `tao_luc`; unique `(hoa_don_id, ma_canh_bao)`. |
 
-Migration bảo đảm `chi_tiet_hoa_don.khoan_phi_id` nullable, thêm index quét hóa
-đơn chưa thanh toán theo `han_nop`, và đưa các nhắc quá hạn cũ của hóa đơn còn
-quá hạn/chưa thanh toán vào lịch sử cảnh báo cấp 0. Không xóa lịch sử nhắc cũ.
+Migration `008` bảo đảm `chi_tiet_hoa_don.khoan_phi_id` nullable và đưa nhắc quá
+hạn cũ vào lịch sử cảnh báo cấp 0. Migration `011` bổ sung ngày phát hành, index
+quét theo `ngay_phat_hanh`, khóa thanh toán và view trạng thái thời gian thực.
+Không xóa lịch sử nhắc cũ.
 
 ##### API cho client và Admin
 
@@ -507,6 +508,7 @@ Ví dụ response chi tiết (số tiền là chuỗi decimal để giữ chính
   "duLieu": {
     "id": 88,
     "trangThai": "QUA_HAN",
+    "ngayPhatHanh": "2026-12-01",
     "hanNop": "2026-12-19",
     "tienGoc": "10000000.00",
     "tienPhat": "55000.00",
@@ -534,8 +536,9 @@ Danh sách chi tiết quá hạn hiện có endpoint:
 `QUAN_LY`, có phân trang). Job/CLI nội bộ thực hiện preview/apply; không
 tạo endpoint ghi dữ liệu cho client và không cho client gửi số tiền phạt.
 
-Mọi API báo cáo loại `CHO_DUYET` khỏi danh sách quá hạn, nhất quán với quy tắc
-miễn phạt. `openapi.yaml` mô tả endpoint mới. Scheduler chỉ áp dụng phụ thu khi
+Mọi API báo cáo loại các giao dịch đang hiệu lực (`CHO_DUYET`, `CHO_XAC_NHAN`,
+`DA_DUYET`) khỏi danh sách quá hạn, nhất quán với quy tắc miễn phạt.
+`openapi.yaml` mô tả endpoint mới. Scheduler chỉ áp dụng phụ thu khi
 `OVERDUE_PENALTY_ENABLED=true`; cờ mặc định tắt. CLI chỉ chấp nhận database local
 có tên kết thúc `_test`, mặc định dry-run:
 
@@ -580,7 +583,7 @@ Quy trình Phase 3:
      cập nhật hóa đơn `DA_THANH_TOAN`, phát hành biên lai và trả thông tin tài
      khoản mẫu trong `thongTinChuyenKhoan`. Không kết nối ngân hàng/cổng thanh
      toán thật.
-   - `TIEN_MAT`: giao dịch và hóa đơn chuyển sang `CHO_DUYET`; quản lý duyệt
+   - `TIEN_MAT`: giao dịch và hóa đơn chuyển sang `CHO_XAC_NHAN`; quản lý duyệt
      hoặc từ chối như luồng hiện tại. Chỉ phương thức tiền mặt trực tiếp nằm
      trong hàng chờ quản lý.
 
@@ -611,9 +614,9 @@ Body phát hành hóa đơn:
 
 `canHoId` là tùy chọn. Nếu bỏ qua, hệ thống phát hành cho các căn hộ có
 ít nhất một khoản phí. Mỗi căn hộ và tháng chỉ có một hóa đơn.
-`GET /api/cong-no`, danh sách hóa đơn và chi tiết hóa đơn dùng chung quy tắc:
-hóa đơn `CHUA_THANH_TOAN` quá hạn hiển thị `QUA_HAN`; giao dịch đang `CHO_DUYET`
-giữ nguyên trạng thái, không bị đổi thành `QUA_HAN` và không nhận nhắc nợ tự động.
+`GET /api/cong-no`, danh sách hóa đơn và chi tiết hóa đơn dùng chung view trạng
+thái: hóa đơn quá `ngay_phat_hanh + 15` hiển thị `QUA_HAN`; giao dịch đang
+`CHO_DUYET`, `CHO_XAC_NHAN` hoặc `DA_DUYET` giữ trạng thái tương ứng.
 
 ### Sự cố — Phase 4
 

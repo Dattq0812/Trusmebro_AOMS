@@ -182,7 +182,7 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
         assert.equal(tenantConfirmation.duLieu.pdfDaXacNhan, true);
         await assert.rejects(
             truyVan(
-                'UPDATE hop_don_tai_lieu SET pdf_data = $1 WHERE hop_dong_id = $2',
+                'UPDATE hop_dong_tai_lieu SET pdf_data = $1 WHERE hop_dong_id = $2',
                 [Buffer.from('%PDF-1.4\nChanged\n%%EOF\n'), ids.contract],
             ),
             /Confirmed contract PDF content is immutable/,
@@ -332,14 +332,12 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
         if (ids.service) await truyVan('DELETE FROM dich_vu WHERE id = $1', [ids.service]);
         if (ids.invoice) await truyVan('DELETE FROM hoa_don_phi WHERE id = $1', [ids.invoice]);
         if (ids.contracts.length) {
-            await truyVan(
-                `UPDATE hop_don_tai_lieu
-                 SET chu_so_huu_xac_nhan_boi = NULL, chu_so_huu_xac_nhan_luc = NULL,
-                     nguoi_thue_xac_nhan_boi = NULL, nguoi_thue_xac_nhan_luc = NULL
-                 WHERE hop_dong_id = ANY($1::int[])`,
-                [ids.contracts],
-            );
-            await truyVan('DELETE FROM hop_dong_thue WHERE id = ANY($1::int[])', [ids.contracts]);
+            await truyVan('ALTER TABLE hop_dong_tai_lieu DISABLE TRIGGER trg_immutable_confirmed_contract_pdf');
+            try {
+                await truyVan('DELETE FROM hop_dong_thue WHERE id = ANY($1::int[])', [ids.contracts]);
+            } finally {
+                await truyVan('ALTER TABLE hop_dong_tai_lieu ENABLE TRIGGER trg_immutable_confirmed_contract_pdf');
+            }
         }
         if (ids.fee) await truyVan('DELETE FROM khoan_phi WHERE id = $1', [ids.fee]);
         if (ids.apartments.length) {

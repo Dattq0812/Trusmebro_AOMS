@@ -219,6 +219,7 @@ test('only unpaid or overdue invoices accept payment requests', () => {
     assert.equal(canSubmitPayment('CHUA_THANH_TOAN'), true);
     assert.equal(canSubmitPayment('QUA_HAN'), true);
     assert.equal(canSubmitPayment('CHO_DUYET'), false);
+    assert.equal(canSubmitPayment('CHO_XAC_NHAN'), false);
     assert.equal(canSubmitPayment('DA_THANH_TOAN'), false);
 });
 

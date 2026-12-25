@@ -3,6 +3,24 @@ const { overduePenaltyEnabled } = require('../config/env');
 const { calculateLineAmount } = require('../utils/billing');
 const { processOverdueInvoices } = require('./overduePenalty');
 
+const UTC_PLUS_7_MS = 7 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function millisecondsUntilOverdueStatusUpdate(now = new Date()) {
+    const localTime = new Date(now.getTime() + UTC_PLUS_7_MS);
+    let nextLocalRun = Date.UTC(
+        localTime.getUTCFullYear(),
+        localTime.getUTCMonth(),
+        localTime.getUTCDate(),
+        0,
+        5,
+    );
+    if (nextLocalRun <= localTime.getTime()) {
+        nextLocalRun += DAY_MS;
+    }
+    return nextLocalRun - localTime.getTime();
+}
+
 function monthWindow(month) {
     const [year, monthNumber] = month.split('-').map(Number);
     const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
@@ -224,6 +242,8 @@ function startInvoiceScheduler(intervalMs) {
         throw new RangeError('Invoice scheduler interval must be an integer of at least 60000 ms');
     }
     let running = false;
+    let stopped = false;
+    let overdueStatusTimer;
     const run = async () => {
         if (running) {
             return;
@@ -240,12 +260,37 @@ function startInvoiceScheduler(intervalMs) {
     };
     const timer = setInterval(run, intervalMs);
     timer.unref();
+    const scheduleOverdueStatusUpdate = () => {
+        overdueStatusTimer = setTimeout(async () => {
+            try {
+                const result = await pool.query(
+                    `SELECT cap_nhat_hoa_don_qua_han(
+                         (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                     ) AS updated`,
+                );
+                console.log('Overdue invoice statuses updated:', result.rows[0].updated);
+            } catch (error) {
+                console.error('Overdue invoice status update failed:', error.message);
+            } finally {
+                if (!stopped) {
+                    scheduleOverdueStatusUpdate();
+                }
+            }
+        }, millisecondsUntilOverdueStatusUpdate());
+        overdueStatusTimer.unref();
+    };
+    scheduleOverdueStatusUpdate();
     void run();
-    return () => clearInterval(timer);
+    return () => {
+        stopped = true;
+        clearInterval(timer);
+        clearTimeout(overdueStatusTimer);
+    };
 }
 
 module.exports = {
     dueDateFor,
+    millisecondsUntilOverdueStatusUpdate,
     monthWindow,
     issueDueInvoices,
     sendInvoiceReminders,

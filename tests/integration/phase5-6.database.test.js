@@ -161,11 +161,11 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
             }),
         }, 201);
         ids.payment = payment.duLieu.id;
-        assert.equal(payment.duLieu.trangThai, 'CHO_DUYET');
+        assert.equal(payment.duLieu.trangThai, 'CHO_XAC_NHAN');
         const pendingInvoice = await request(`/api/hoa-don/${ids.invoice}`, { headers: resident1 });
-        assert.equal(pendingInvoice.duLieu.trangThai, 'CHO_DUYET');
+        assert.equal(pendingInvoice.duLieu.trangThai, 'CHO_XAC_NHAN');
         await request(`/api/hoa-don/${ids.invoice}/bien-lai`, { headers: resident1 }, 404);
-        const paymentQueue = await request('/api/thanh-toan?trangThai=CHO_DUYET', { headers: manager });
+        const paymentQueue = await request('/api/thanh-toan?trangThai=CHO_XAC_NHAN', { headers: manager });
         assert.ok(paymentQueue.duLieu.some((item) => item.id === ids.payment));
         await request(`/api/thanh-toan/${ids.payment}/duyet`, {
             method: 'PATCH',
@@ -211,7 +211,7 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
         assert.equal(Number(onlinePayment.duLieu.bienLai.soTien), 75);
         const paidOnlineInvoice = await request(`/api/hoa-don/${ids.onlineInvoice}`, { headers: resident2 });
         assert.equal(paidOnlineInvoice.duLieu.trangThai, 'DA_THANH_TOAN');
-        const paymentQueueAfterTransfer = await request('/api/thanh-toan?trangThai=CHO_DUYET', { headers: manager });
+        const paymentQueueAfterTransfer = await request('/api/thanh-toan?trangThai=CHO_XAC_NHAN', { headers: manager });
         assert.ok(!paymentQueueAfterTransfer.duLieu.some((item) => item.id === onlinePayment.duLieu.id));
 
         const technicianUser = await request('/api/nguoi-dung', {
@@ -417,6 +417,22 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
         for (const invoiceId of [ids.invoice, ids.onlineInvoice]) {
             if (invoiceId) {
                 await truyVan('DELETE FROM bien_lai WHERE hoa_don_id = $1', [invoiceId]);
+            }
+        }
+        if (ids.invoice || ids.onlineInvoice) {
+            await truyVan('ALTER TABLE thanh_toan DISABLE TRIGGER trg_thanh_toan_guard_lock');
+            try {
+                await truyVan(
+                    'DELETE FROM thanh_toan WHERE hoa_don_id = ANY($1::int[])',
+                    [[ids.invoice, ids.onlineInvoice].filter(Boolean)],
+                );
+            } finally {
+                await truyVan('ALTER TABLE thanh_toan ENABLE TRIGGER trg_thanh_toan_guard_lock');
+            }
+        }
+        for (const invoiceId of [ids.invoice, ids.onlineInvoice]) {
+            if (invoiceId) {
+                await truyVan('DELETE FROM chi_tiet_hoa_don WHERE hoa_don_id = $1', [invoiceId]);
                 await truyVan('DELETE FROM hoa_don_phi WHERE id = $1', [invoiceId]);
             }
         }

@@ -35,22 +35,27 @@ async function processOverdueInvoices({ dryRun = false, excludeApartments = [] }
             return { dryRun, skipped: true, reason: 'job_already_running' };
         }
 
-        const dateResult = await client.query('SELECT CURRENT_DATE::text AS today');
+        const dateResult = await client.query(
+            `SELECT (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text AS today`,
+        );
         const asOf = dateResult.rows[0].today;
         const invoices = await client.query(
             `SELECT hd.id, hd.can_ho_id, hd.thang, hd.han_nop::text AS han_nop,
-                    hd.tong_tien, hd.so_tien_phat, hd.cap_canh_bao, hd.ma_canh_bao,
-                    c.ma_can_ho, (CURRENT_DATE - hd.han_nop)::int AS days_overdue
+                   hd.ngay_phat_hanh, hd.tong_tien, hd.so_tien_phat,
+                   hd.cap_canh_bao, hd.ma_canh_bao, c.ma_can_ho,
+                   ($1::date - (hd.ngay_phat_hanh + 15))::int AS days_overdue
              FROM hoa_don_phi hd
              JOIN can_ho c ON c.id = hd.can_ho_id
-             WHERE hd.trang_thai = 'CHUA_THANH_TOAN'
-               AND hd.han_nop < CURRENT_DATE
+             WHERE hd.trang_thai IN ('CHUA_THANH_TOAN', 'QUA_HAN')
+               AND $1::date > hd.ngay_phat_hanh + 15
                AND NOT EXISTS (
                    SELECT 1 FROM thanh_toan tt
-                   WHERE tt.hoa_don_id = hd.id AND tt.trang_thai = 'CHO_DUYET'
+                   WHERE tt.hoa_don_id = hd.id
+                     AND tt.trang_thai IN ('CHO_DUYET', 'CHO_XAC_NHAN', 'DA_DUYET')
                )
-             ORDER BY hd.han_nop, hd.id
-             FOR UPDATE OF hd SKIP LOCKED`,
+            ORDER BY hd.ngay_phat_hanh, hd.id
+            FOR UPDATE OF hd SKIP LOCKED`,
+            [asOf],
         );
 
         const stats = {
@@ -179,10 +184,10 @@ async function processOverdueInvoices({ dryRun = false, excludeApartments = [] }
                  SELECT $1, cd.nguoi_dung_id
                  FROM cu_dan cd
                  WHERE cd.can_ho_id = $2
-                   AND cd.bat_dau <= CURRENT_DATE
-                   AND (cd.ket_thuc IS NULL OR cd.ket_thuc >= CURRENT_DATE)
+                   AND cd.bat_dau <= $3::date
+                   AND (cd.ket_thuc IS NULL OR cd.ket_thuc >= $3::date)
                  ON CONFLICT (thong_bao_id, nguoi_dung_id) DO NOTHING`,
-                [notification.rows[0].id, invoice.can_ho_id],
+                [notification.rows[0].id, invoice.can_ho_id, asOf],
             );
             if (recipients.rowCount === 0) {
                 throw new Error(`Không thể phát cảnh báo hóa đơn #${invoice.id}: căn hộ không có cư dân đang hiệu lực.`);

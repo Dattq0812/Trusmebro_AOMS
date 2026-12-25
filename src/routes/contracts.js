@@ -33,7 +33,7 @@ const contractSelect = `
     JOIN toa_nha t ON t.id = c.toa_nha_id
     JOIN nguoi_dung nd ON nd.id = hd.nguoi_thue_id
     LEFT JOIN nguoi_dung owner ON owner.id = hd.nguoi_cho_thue_id
-    LEFT JOIN hop_don_tai_lieu document ON document.hop_dong_id = hd.id
+    LEFT JOIN hop_dong_tai_lieu document ON document.hop_dong_id = hd.id
 `;
 
 function mapContract(row) {
@@ -227,7 +227,7 @@ router.put(
             }
             const existing = await client.query(
                 `SELECT chu_so_huu_xac_nhan_luc, nguoi_thue_xac_nhan_luc
-                 FROM hop_don_tai_lieu WHERE hop_dong_id = $1 FOR UPDATE`,
+                 FROM hop_dong_tai_lieu WHERE hop_dong_id = $1 FOR UPDATE`,
                 [req.params.id],
             );
             if (existing.rowCount > 0
@@ -236,7 +236,7 @@ router.put(
                 return res.status(409).json({ thanhCong: false, loi: 'Không thể thay PDF sau khi một bên đã xác nhận' });
             }
             await client.query(
-                `INSERT INTO hop_don_tai_lieu
+                `INSERT INTO hop_dong_tai_lieu
                  (hop_dong_id, pdf_data, sha256, file_size, tai_len_boi)
                  VALUES ($1, $2, $3, $4, $5)
                  ON CONFLICT (hop_dong_id) DO UPDATE
@@ -279,7 +279,7 @@ router.get('/:id/tai-lieu', validateId, async (req, res, next) => {
             return res.status(403).json({ thanhCong: false, loi: 'Không có quyền xem PDF hợp đồng này' });
         }
         const document = await truyVan(
-            'SELECT pdf_data FROM hop_don_tai_lieu WHERE hop_dong_id = $1',
+            'SELECT pdf_data FROM hop_dong_tai_lieu WHERE hop_dong_id = $1',
             [req.params.id],
         );
         if (document.rowCount === 0) {
@@ -322,7 +322,7 @@ router.post('/:id/xac-nhan', validateId, async (req, res, next) => {
             return res.status(403).json({ thanhCong: false, loi: 'Chỉ chủ sở hữu hoặc người thuê trong hợp đồng mới được xác nhận' });
         }
         const document = await client.query(
-            'SELECT id FROM hop_don_tai_lieu WHERE hop_dong_id = $1 FOR UPDATE',
+            'SELECT id FROM hop_dong_tai_lieu WHERE hop_dong_id = $1 FOR UPDATE',
             [req.params.id],
         );
         if (document.rowCount === 0) {
@@ -330,11 +330,11 @@ router.post('/:id/xac-nhan', validateId, async (req, res, next) => {
             return res.status(409).json({ thanhCong: false, loi: 'Cần đính kèm PDF trước khi xác nhận hợp đồng' });
         }
         const confirmation = party === 'owner'
-            ? `UPDATE hop_don_tai_lieu
+            ? `UPDATE hop_dong_tai_lieu
                SET chu_so_huu_xac_nhan_boi = COALESCE(chu_so_huu_xac_nhan_boi, $1),
                    chu_so_huu_xac_nhan_luc = COALESCE(chu_so_huu_xac_nhan_luc, NOW())
                WHERE hop_dong_id = $2`
-            : `UPDATE hop_don_tai_lieu
+            : `UPDATE hop_dong_tai_lieu
                SET nguoi_thue_xac_nhan_boi = COALESCE(nguoi_thue_xac_nhan_boi, $1),
                    nguoi_thue_xac_nhan_luc = COALESCE(nguoi_thue_xac_nhan_luc, NOW())
                WHERE hop_dong_id = $2`;
@@ -382,7 +382,7 @@ router.patch('/:id', choPhep('QUAN_LY'), validateId, validateBody(validateContra
             return res.status(409).json({ thanhCong: false, loi: 'Chỉ hợp đồng bản nháp mới được chỉnh sửa' });
         }
         const documentConfirmation = await client.query(
-            `SELECT 1 FROM hop_don_tai_lieu
+            `SELECT 1 FROM hop_dong_tai_lieu
              WHERE hop_dong_id = $1
                AND (chu_so_huu_xac_nhan_luc IS NOT NULL OR nguoi_thue_xac_nhan_luc IS NOT NULL)`,
             [req.params.id],
@@ -461,7 +461,7 @@ router.post('/:id/ky', choPhep('QUAN_LY'), validateId, async (req, res, next) =>
             return res.status(409).json({ thanhCong: false, loi: 'Hợp đồng không ở trạng thái bản nháp' });
         }
         const documentConfirmation = await client.query(
-            `SELECT 1 FROM hop_don_tai_lieu
+            `SELECT 1 FROM hop_dong_tai_lieu
              WHERE hop_dong_id = $1
                AND chu_so_huu_xac_nhan_luc IS NOT NULL
                AND nguoi_thue_xac_nhan_luc IS NOT NULL

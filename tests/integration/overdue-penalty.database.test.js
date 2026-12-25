@@ -22,7 +22,7 @@ test('overdue penalties are transactional, idempotent, tiered, and exclude pendi
     skip: !testDatabaseUrl,
 }, async () => {
     const marker = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-    const ids = { users: [], apartments: [], invoices: [], notificationIds: [], building: null };
+    const ids = { users: [], apartments: [], invoices: [], payments: [], notificationIds: [], building: null };
     let server;
 
     try {
@@ -42,7 +42,12 @@ test('overdue penalties are transactional, idempotent, tiered, and exclude pendi
             ids.users.push({ id: user.rows[0].id, role });
         }
 
-        const apartmentCodes = [`OVP-${marker}-U`, `OVP-${marker}-P`, `OVP-${marker}-D`];
+        const apartmentCodes = [
+            `OVP-${marker}-U`,
+            `OVP-${marker}-P`,
+            `OVP-${marker}-D`,
+            `OVP-${marker}-B`,
+        ];
         for (const code of apartmentCodes) {
             const apartment = await truyVan(
                 `INSERT INTO can_ho (toa_nha_id, ma_can_ho, dien_tich)
@@ -57,13 +62,28 @@ test('overdue penalties are transactional, idempotent, tiered, and exclude pendi
             );
         }
 
-        const month = (await truyVan("SELECT TO_CHAR(CURRENT_DATE, 'YYYY-MM') AS month")).rows[0].month;
-        const invoiceStatuses = ['CHUA_THANH_TOAN', 'CHUA_THANH_TOAN', 'DA_THANH_TOAN'];
+        const month = (await truyVan(
+            `SELECT TO_CHAR((NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, 'YYYY-MM') AS month`,
+        )).rows[0].month;
+        const invoiceStatuses = [
+            'CHUA_THANH_TOAN',
+            'CHUA_THANH_TOAN',
+            'DA_THANH_TOAN',
+            'CHUA_THANH_TOAN',
+        ];
         for (let index = 0; index < apartmentCodes.length; index += 1) {
+            const daysSinceIssue = index === 3 ? 15 : 19;
             const invoice = await truyVan(
-                `INSERT INTO hoa_don_phi (can_ho_id, thang, tong_tien, han_nop, trang_thai)
-                 VALUES ($1, $2, 10000000, CURRENT_DATE - 4, $3) RETURNING id`,
-                [ids.apartments[index], month, invoiceStatuses[index]],
+                `INSERT INTO hoa_don_phi
+                 (can_ho_id, thang, tong_tien, han_nop, ngay_phat_hanh, trang_thai)
+                 VALUES (
+                     $1, $2, 10000000,
+                     (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - 4,
+                     (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - $4,
+                     $3
+                 )
+                 RETURNING id`,
+                [ids.apartments[index], month, invoiceStatuses[index], daysSinceIssue],
             );
             ids.invoices.push(invoice.rows[0].id);
             await truyVan(
@@ -73,12 +93,21 @@ test('overdue penalties are transactional, idempotent, tiered, and exclude pendi
                 [invoice.rows[0].id],
             );
         }
-        await truyVan(
+        const payment = await truyVan(
             `INSERT INTO thanh_toan
              (hoa_don_id, nguoi_dung_id, ma_giao_dich, so_tien, phuong_thuc, trang_thai)
-             VALUES ($1, $2, $3, 10000000, 'TIEN_MAT', 'CHO_DUYET')`,
+             VALUES ($1, $2, $3, 10000000, 'TIEN_MAT', 'CHO_XAC_NHAN')
+             RETURNING id`,
             [ids.invoices[1], ids.users[1].id, `OVP-${marker}-PAYMENT`],
         );
+        ids.payments.push(payment.rows[0].id);
+        const graceBoundary = await truyVan(
+            `SELECT trang_thai_hieu_luc, so_ngay_qua_han
+             FROM v_hoa_don_phi_thuc_te WHERE id = $1`,
+            [ids.invoices[3]],
+        );
+        assert.equal(graceBoundary.rows[0].trang_thai_hieu_luc, 'CHUA_THANH_TOAN');
+        assert.equal(graceBoundary.rows[0].so_ngay_qua_han, 0);
         const excludeApartmentCodes = (await truyVan(
             'SELECT ma_can_ho FROM can_ho WHERE ma_can_ho <> $1',
             [apartmentCodes[0]],
@@ -135,7 +164,9 @@ test('overdue penalties are transactional, idempotent, tiered, and exclude pendi
         assert.equal(repeated.alertsCreated, 0);
 
         await truyVan(
-            'UPDATE hoa_don_phi SET han_nop = CURRENT_DATE - 8 WHERE id = $1',
+            `UPDATE hoa_don_phi
+             SET ngay_phat_hanh = (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - 23
+             WHERE id = $1`,
             [ids.invoices[0]],
         );
         const escalated = await processOverdueInvoices({
@@ -201,6 +232,15 @@ test('overdue penalties are transactional, idempotent, tiered, and exclude pendi
                 [ids.invoices],
             );
             ids.notificationIds.push(...notifications.rows.map((row) => row.thong_bao_id));
+            if (ids.payments.length) {
+                await truyVan(
+                    `UPDATE thanh_toan SET trang_thai = 'TU_CHOI'
+                     WHERE id = ANY($1::int[]) AND trang_thai IN ('CHO_DUYET', 'CHO_XAC_NHAN')`,
+                    [ids.payments],
+                );
+                await truyVan('DELETE FROM thanh_toan WHERE id = ANY($1::int[])', [ids.payments]);
+            }
+            await truyVan('DELETE FROM chi_tiet_hoa_don WHERE hoa_don_id = ANY($1::int[])', [ids.invoices]);
             await truyVan('DELETE FROM hoa_don_phi WHERE id = ANY($1::int[])', [ids.invoices]);
         }
         if (ids.notificationIds.length) {

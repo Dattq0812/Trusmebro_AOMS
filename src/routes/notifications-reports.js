@@ -203,16 +203,16 @@ router.get('/bao-cao/cong-no', choPhep('QUAN_LY'), validateFilters, async (req, 
         const where = addReportFilters(params, req.query, 'c.toa_nha_id', 'to_date(hd.thang || \'-01\', \'YYYY-MM-DD\')');
         const result = await truyVan(
             `SELECT hd.thang, c.toa_nha_id, t.ten AS ten_toa_nha,
-                    COUNT(*) FILTER (WHERE hd.trang_thai <> 'DA_THANH_TOAN')::int AS so_hoa_don_no,
-                    COALESCE(SUM(hd.tong_tien) FILTER (WHERE hd.trang_thai <> 'DA_THANH_TOAN'), 0)::numeric(15, 2) AS tong_cong_no,
+                    COUNT(*) FILTER (WHERE invoice_view.trang_thai_hieu_luc <> 'DA_THANH_TOAN')::int AS so_hoa_don_no,
+                    COALESCE(SUM(hd.tong_tien) FILTER (WHERE invoice_view.trang_thai_hieu_luc <> 'DA_THANH_TOAN'), 0)::numeric(15, 2) AS tong_cong_no,
                     COUNT(*) FILTER (
-                        WHERE hd.trang_thai = 'CHUA_THANH_TOAN'
-                          AND hd.han_nop < CURRENT_DATE
+                        WHERE invoice_view.trang_thai_hieu_luc = 'QUA_HAN'
                     )::int AS so_hoa_don_qua_han,
                     COALESCE(SUM(hd.so_tien_phat) FILTER (
-                        WHERE hd.trang_thai <> 'DA_THANH_TOAN'
+                        WHERE invoice_view.trang_thai_hieu_luc <> 'DA_THANH_TOAN'
                     ), 0)::numeric(15, 2) AS tong_phu_thu
              FROM hoa_don_phi hd
+             JOIN v_hoa_don_phi_thuc_te invoice_view ON invoice_view.id = hd.id
              JOIN can_ho c ON c.id = hd.can_ho_id
              JOIN toa_nha t ON t.id = c.toa_nha_id
              ${where}
@@ -256,12 +256,7 @@ router.get('/bao-cao/cong-no/chi-tiet', choPhep('QUAN_LY'), async (req, res, nex
 
     try {
         const conditions = [
-            `hd.trang_thai = 'CHUA_THANH_TOAN'`,
-            'hd.han_nop < CURRENT_DATE',
-            `NOT EXISTS (
-                SELECT 1 FROM thanh_toan tt
-                WHERE tt.hoa_don_id = hd.id AND tt.trang_thai = 'CHO_DUYET'
-            )`,
+            `invoice_view.trang_thai_hieu_luc = 'QUA_HAN'`,
         ];
         const params = [];
         if (req.query.thang !== undefined) {
@@ -280,6 +275,7 @@ router.get('/bao-cao/cong-no/chi-tiet', choPhep('QUAN_LY'), async (req, res, nex
         const count = await truyVan(
             `SELECT COUNT(*)::int AS total
              FROM hoa_don_phi hd
+            JOIN v_hoa_don_phi_thuc_te invoice_view ON invoice_view.id = hd.id
              JOIN can_ho c ON c.id = hd.can_ho_id
              ${where}`,
             params,
@@ -289,13 +285,14 @@ router.get('/bao-cao/cong-no/chi-tiet', choPhep('QUAN_LY'), async (req, res, nex
             `SELECT hd.id, hd.can_ho_id, c.ma_can_ho, c.toa_nha_id,
                     t.ten AS ten_toa_nha, hd.thang, hd.han_nop,
                     hd.tong_tien, hd.so_tien_phat, hd.cap_canh_bao,
-                    hd.ma_canh_bao, (CURRENT_DATE - hd.han_nop)::int AS so_ngay_qua_han,
+                    hd.ma_canh_bao, invoice_view.so_ngay_qua_han,
                     COALESCE((
                         SELECT SUM(ct.thanh_tien)
                         FROM chi_tiet_hoa_don ct
                         WHERE ct.hoa_don_id = hd.id AND ct.loai_dong <> 'PHU_THU_QUA_HAN'
                     ), 0)::numeric(15, 2) AS tien_goc
              FROM hoa_don_phi hd
+             JOIN v_hoa_don_phi_thuc_te invoice_view ON invoice_view.id = hd.id
              JOIN can_ho c ON c.id = hd.can_ho_id
              JOIN toa_nha t ON t.id = c.toa_nha_id
              ${where}
