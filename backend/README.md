@@ -53,13 +53,55 @@ Backend đã hoàn thành:
 - Phase 6: thông báo theo phạm vi, trạng thái đã đọc và báo cáo quản lý.
 - Phase 7: hợp đồng thuê, tự động lập hóa đơn/nhắc hạn, catalog và đặt dịch vụ có quota,
   tra cứu nhân viên kỹ thuật và hồ sơ chi tiết căn hộ.
+- Phase 8: cảnh báo quá hạn theo cấp, phụ thu idempotent, metadata hóa đơn và báo cáo công nợ chi tiết; scheduler phụ thu mặc định tắt.
 - Unit/API tests và database integration tests cho các luồng billing, sự cố, dịch vụ,
-  thông báo và Phase 7.
+  thông báo, Phase 7 và logic phụ thu Phase 8.
 
 Client không nên tự suy đoán response cho endpoint; dùng hợp đồng API bên dưới.
 Trước khi deploy, chạy `npm run migrate` với `DATABASE_URL` trỏ đến database
-đích; migration `007` bổ sung schema mới nhưng không xóa dữ liệu cũ. Không chạy
-seed phát triển trên production.
+đích; migrations `007` và `008` bổ sung schema mới nhưng không xóa dữ liệu cũ.
+Migration `008` và job phụ thu cần được review/backup trước khi áp dụng; giữ
+`OVERDUE_PENALTY_ENABLED=false` cho đến khi có phê duyệt. Không chạy seed phát
+triển trên production.
+
+## Tiến độ đồng bộ client và backend (25/12/2026)
+
+Đây là đối chiếu mã nguồn tĩnh; chưa thay thế build, integration test với đúng
+database hoặc xác minh backend production đang chạy.
+
+| Luồng | Flutter Client (cư dân) | Android Admin (quản lý/kỹ thuật) |
+|---|---|---|
+| Đăng nhập và phân quyền | Đăng nhập `CU_DAN`, gọi `/api/me`, lưu JWT bằng secure storage. | Hỗ trợ phiên `QUAN_LY`/`KY_THUAT`; backend vẫn là nơi quyết định quyền. |
+| Căn hộ | Đọc hồ sơ mở rộng như tầng/phòng, trạng thái và mã đồng hồ. | Quản lý căn hộ/cư dân cơ bản; model hiện chưa có các trường hồ sơ mở rộng. |
+| Hóa đơn và thanh toán | Model/UI hỗ trợ tiền gốc, phụ thu, cấp cảnh báo và phương thức thanh toán theo API backend mới. | Có quy trình hóa đơn/thanh toán cơ bản; chưa hiển thị metadata phụ thu hoặc nguồn phát hành mới. |
+| Hợp đồng | Có danh sách/chi tiết, tải PDF và xác nhận của các bên theo nhánh client hiện tại. | Chưa có màn/API quản lý hợp đồng, tài liệu PDF, ký và chấm dứt. |
+| Dịch vụ | Có catalog, slot/quota, đặt/hủy dịch vụ; vẫn hỗ trợ tiện ích và đăng ký kiểu cũ. | Có tiện ích và luồng đăng ký cơ bản; chưa có catalog/booking dịch vụ theo slot và quota. |
+| Công nợ và kỹ thuật | Hiển thị phụ thu trong hóa đơn cư dân; không dùng báo cáo quản trị. | Chưa gọi báo cáo công nợ quá hạn chi tiết hoặc danh bạ `/api/nhan-vien/ky-thuat`. |
+
+### Trạng thái các nhánh
+
+- `Main` (`1d97338`) đã nhận phần backend Phase 7, migrations đến `007`.
+- Nhánh monorepo `integrate/backend-phase7-main` (`35c7e95`) có thêm backend
+  Phase 8/migration `008`; nhánh này chưa được nhập vào `Main`.
+- Nhánh backend độc lập `backend` (`690329a`) đã có migrations `001–011`, gồm
+  xác nhận PDF hợp đồng và các sửa đổi quy tắc/schema hóa đơn sau Phase 8. Các
+  migrations `009–011` và code tương ứng chưa được đưa vào nhánh monorepo này.
+- Nhánh Flutter client mới nhất đã có các luồng hợp đồng/PDF, phụ thu và catalog
+  dịch vụ. Nhánh Android Admin hiện chưa phản ánh các API quản trị mới nêu trên.
+- Nội dung Flutter/Android Admin trong workspace khác các snapshot đã push; hãy
+  đối chiếu/review thay đổi trước khi phát hành, không coi tên nhánh là bằng
+  chứng rằng mã nguồn local và remote giống nhau.
+
+### Việc còn lại trước khi phát hành đồng bộ
+
+1. Đưa backend migrations `009–011` cùng API/job liên quan vào nhánh monorepo
+   sau khi review, rồi hợp nhất nhánh tích hợp vào `Main`.
+2. Bổ sung Android Admin cho quản lý hợp đồng, catalog dịch vụ/slot/quota, hồ sơ
+   căn hộ mở rộng và hiển thị/báo cáo phụ thu quá hạn.
+3. Chạy build/test client và integration test backend trên PostgreSQL test DB
+   cùng migrations tương ứng; đối chiếu lại URL backend của từng bản ứng dụng.
+4. Giữ `OVERDUE_PENALTY_ENABLED=false` trên production cho đến khi chính sách,
+   migrations, backup và quy trình vận hành được duyệt.
 
 ## Yêu cầu môi trường
 
@@ -129,7 +171,7 @@ $env:AOMS_TEST_DATABASE_URL = "postgresql://postgres@127.0.0.1:5432/aoms_test"
 npm run db:seed:test
 ```
 
-Script yêu cầu migrations `001–007`, không xóa dữ liệu hiện có và từ chối chạy
+Script yêu cầu migrations `001–008`, không xóa dữ liệu hiện có và từ chối chạy
 nếu URL không trỏ tới database local `_test` hoặc bộ dữ liệu đã tồn tại. Các tài
 khoản dữ liệu kiểm thử dùng chung mật khẩu `AomsTest123!`; chỉ dùng trong database
 kiểm thử và không dùng cho production.
@@ -346,7 +388,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
 
 ## API theo giai đoạn
 
-Các nhóm API Phase 1–7 dưới đây đã được triển khai. Mọi API nghiệp vụ yêu cầu
+Các nhóm API Phase 1–8 dưới đây đã được triển khai trong backend của nhánh này. Mọi API nghiệp vụ yêu cầu
 JWT; quyền truy cập theo vai trò và phạm vi dữ liệu được backend kiểm tra.
 OpenAPI spec đầy đủ nằm tại [openapi.yaml](./openapi.yaml).
 
@@ -436,8 +478,9 @@ Các API hóa đơn hiện hữu trả `tienGoc`, `tienPhat`, `soNgayQuaHan`,
 `capCanhBao`, `maCanhBao`; chi tiết đánh dấu dòng phụ thu bằng
 `loaiDong: "PHU_THU_QUA_HAN"`. Admin có thể xem danh sách chi tiết qua hạn tại
 `GET /api/bao-cao/cong-no/chi-tiet?capCanhBao=1&page=1&limit=20` (chỉ
-`QUAN_LY`). Flutter và Android Admin hiện chưa được tích hợp các trường/API
-Phase 8 này; client không được tự tính phụ thu.
+`QUAN_LY`). Flutter Client đã có model và giao diện hóa đơn cho metadata phụ thu;
+Android Admin chưa tích hợp các trường này hoặc API báo cáo chi tiết. Client
+không được tự tính phụ thu.
 
 Job có cờ opt-in `OVERDUE_PENALTY_ENABLED=false` theo mặc định. CLI
 `npm run penalty:dry` chạy preview; chỉ dùng `npm run penalty:apply` sau khi
