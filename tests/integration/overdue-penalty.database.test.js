@@ -68,7 +68,7 @@ test('overdue penalties are transactional, idempotent, tiered, and exclude pendi
         const invoiceStatuses = [
             'CHUA_THANH_TOAN',
             'CHUA_THANH_TOAN',
-            'DA_THANH_TOAN',
+            'CHUA_THANH_TOAN',
             'CHUA_THANH_TOAN',
         ];
         for (let index = 0; index < apartmentCodes.length; index += 1) {
@@ -79,7 +79,7 @@ test('overdue penalties are transactional, idempotent, tiered, and exclude pendi
                  VALUES (
                      $1, $2, 10000000,
                      (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - 4,
-                     (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - $4,
+                     (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - $4::int,
                      $3
                  )
                  RETURNING id`,
@@ -93,6 +93,14 @@ test('overdue penalties are transactional, idempotent, tiered, and exclude pendi
                 [invoice.rows[0].id],
             );
         }
+        const paidPayment = await truyVan(
+            `INSERT INTO thanh_toan
+             (hoa_don_id, nguoi_dung_id, ma_giao_dich, so_tien, phuong_thuc, trang_thai)
+             VALUES ($1, $2, $3, 10000000, 'CHUYEN_KHOAN', 'DA_DUYET')
+             RETURNING id`,
+            [ids.invoices[2], ids.users[1].id, `OVP-${marker}-PAID`],
+        );
+        ids.payments.push(paidPayment.rows[0].id);
         const payment = await truyVan(
             `INSERT INTO thanh_toan
              (hoa_don_id, nguoi_dung_id, ma_giao_dich, so_tien, phuong_thuc, trang_thai)
@@ -146,7 +154,7 @@ test('overdue penalties are transactional, idempotent, tiered, and exclude pendi
              WHERE hd.id = ANY($1::int[]) AND ct.id IS NULL AND warning.id IS NULL`,
             [ids.invoices.slice(1)],
         );
-        assert.equal(excludedInvoices.rows[0].count, 2);
+        assert.equal(excludedInvoices.rows[0].count, 3);
 
         const applied = await processOverdueInvoices({
             excludeApartments: excludeApartmentCodes,
@@ -232,16 +240,18 @@ test('overdue penalties are transactional, idempotent, tiered, and exclude pendi
                 [ids.invoices],
             );
             ids.notificationIds.push(...notifications.rows.map((row) => row.thong_bao_id));
-            if (ids.payments.length) {
-                await truyVan(
-                    `UPDATE thanh_toan SET trang_thai = 'TU_CHOI'
-                     WHERE id = ANY($1::int[]) AND trang_thai IN ('CHO_DUYET', 'CHO_XAC_NHAN')`,
-                    [ids.payments],
-                );
+            await truyVan('DELETE FROM bien_lai WHERE hoa_don_id = ANY($1::int[])', [ids.invoices]);
+            await truyVan('ALTER TABLE thanh_toan DISABLE TRIGGER trg_thanh_toan_guard_lock');
+            await truyVan('ALTER TABLE chi_tiet_hoa_don DISABLE TRIGGER trg_chi_tiet_hoa_don_guard_lock');
+            try {
+                await truyVan('DELETE FROM hoa_don_canh_bao_qua_han WHERE hoa_don_id = ANY($1::int[])', [ids.invoices]);
                 await truyVan('DELETE FROM thanh_toan WHERE id = ANY($1::int[])', [ids.payments]);
+                await truyVan('DELETE FROM chi_tiet_hoa_don WHERE hoa_don_id = ANY($1::int[])', [ids.invoices]);
+                await truyVan('DELETE FROM hoa_don_phi WHERE id = ANY($1::int[])', [ids.invoices]);
+            } finally {
+                await truyVan('ALTER TABLE chi_tiet_hoa_don ENABLE TRIGGER trg_chi_tiet_hoa_don_guard_lock');
+                await truyVan('ALTER TABLE thanh_toan ENABLE TRIGGER trg_thanh_toan_guard_lock');
             }
-            await truyVan('DELETE FROM chi_tiet_hoa_don WHERE hoa_don_id = ANY($1::int[])', [ids.invoices]);
-            await truyVan('DELETE FROM hoa_don_phi WHERE id = ANY($1::int[])', [ids.invoices]);
         }
         if (ids.notificationIds.length) {
             await truyVan('DELETE FROM thong_bao WHERE id = ANY($1::int[])', [ids.notificationIds]);

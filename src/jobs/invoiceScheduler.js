@@ -92,8 +92,9 @@ async function issueDueInvoices() {
                 );
                 const invoice = await client.query(
                     `INSERT INTO hoa_don_phi
-                     (can_ho_id, hop_dong_id, thang, tong_tien, han_nop, trang_thai, nguon_phat_hanh)
-                     VALUES ($1, $2, $3, 0, $4, 'CHUA_THANH_TOAN', 'TU_DONG')
+                     (can_ho_id, hop_dong_id, thang, tong_tien, han_nop,
+                      ngay_phat_hanh, trang_thai, nguon_phat_hanh)
+                     VALUES ($1, $2, $3, 0, $4, $5, 'CHUA_THANH_TOAN', 'TU_DONG')
                      ON CONFLICT (can_ho_id, thang) DO NOTHING
                      RETURNING id`,
                     [
@@ -101,6 +102,7 @@ async function issueDueInvoices() {
                         contract.id,
                         month,
                         dueDateFor(month, contract.ngay_phat_hanh, contract.ngay_den_han),
+                        `${month}-${String(contract.ngay_phat_hanh).padStart(2, '0')}`,
                     ],
                 );
                 if (invoice.rows.length === 0) {

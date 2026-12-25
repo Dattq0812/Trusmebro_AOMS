@@ -185,7 +185,7 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
                 'UPDATE hop_dong_tai_lieu SET pdf_data = $1 WHERE hop_dong_id = $2',
                 [Buffer.from('%PDF-1.4\nChanged\n%%EOF\n'), ids.contract],
             ),
-            /Confirmed contract PDF content is immutable/,
+            /Confirmed contract PDF content and metadata are immutable/,
         );
         const documentDownload = await fetch(`${baseUrl}/api/hop-dong/${ids.contract}/tai-lieu`, {
             headers: tenant,

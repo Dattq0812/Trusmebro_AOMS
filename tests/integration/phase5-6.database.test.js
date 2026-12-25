@@ -429,10 +429,19 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
             } finally {
                 await truyVan('ALTER TABLE thanh_toan ENABLE TRIGGER trg_thanh_toan_guard_lock');
             }
+            await truyVan('ALTER TABLE chi_tiet_hoa_don DISABLE TRIGGER trg_chi_tiet_hoa_don_guard_lock');
+            try {
+                for (const invoiceId of [ids.invoice, ids.onlineInvoice]) {
+                    if (invoiceId) {
+                        await truyVan('DELETE FROM chi_tiet_hoa_don WHERE hoa_don_id = $1', [invoiceId]);
+                    }
+                }
+            } finally {
+                await truyVan('ALTER TABLE chi_tiet_hoa_don ENABLE TRIGGER trg_chi_tiet_hoa_don_guard_lock');
+            }
         }
         for (const invoiceId of [ids.invoice, ids.onlineInvoice]) {
             if (invoiceId) {
-                await truyVan('DELETE FROM chi_tiet_hoa_don WHERE hoa_don_id = $1', [invoiceId]);
                 await truyVan('DELETE FROM hoa_don_phi WHERE id = $1', [invoiceId]);
             }
         }

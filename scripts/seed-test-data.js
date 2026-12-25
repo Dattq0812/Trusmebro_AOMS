@@ -26,6 +26,7 @@ const requiredMigrations = [
     '008_overdue_penalties.sql',
     '009_contract_details.sql',
     '010_contract_pdf_confirmations.sql',
+    '011_fix_billing_rules_and_schema_fixes.sql',
 ];
 
 function futureDate(days, hour = 9) {
@@ -167,7 +168,7 @@ async function seed() {
             const invoiceId = await insertId(
                 client,
                 `INSERT INTO hoa_don_phi (can_ho_id, thang, tong_tien, han_nop, trang_thai)
-                 VALUES ($1, $2, $3, $4, 'DA_THANH_TOAN') RETURNING id`,
+                 VALUES ($1, $2, $3, $4, 'CHUA_THANH_TOAN') RETURNING id`,
                 [apartmentId, currentMonth, amount, dueDate],
             );
             invoices.push(invoiceId);
@@ -189,7 +190,7 @@ async function seed() {
                     resident.id,
                     `AOMS-TEST-TXN-${number}`,
                     amount,
-                    index % 2 === 0 ? 'CHUYEN_KHOAN' : 'VI_DIEN_TU',
+                    index % 2 === 0 ? 'CHUYEN_KHOAN' : 'TIEN_MAT',
                     'Thanh toán dữ liệu thử nghiệm',
                     managerId,
                 ],
