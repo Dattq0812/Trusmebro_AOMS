@@ -15,7 +15,7 @@ public class HoaDon {
     public String thang;
     public BigDecimal tongTien;
     public String hanNop;
-    /** CHUA_THANH_TOAN, CHO_DUYET, DA_THANH_TOAN; cong-no also reports QUA_HAN. */
+    /** CHUA_THANH_TOAN, CHO_DUYET, CHO_XAC_NHAN, DA_THANH_TOAN, QUA_HAN. */
     public String trangThai;
     /** Fee lines; only filled by GET /api/hoa-don/:id. */
     public List<ChiTiet> chiTiet = new ArrayList<>();

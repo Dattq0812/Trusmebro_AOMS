@@ -112,13 +112,15 @@ final class Ui {
         }
     }
 
-    /** Invoice status pill (CHUA_THANH_TOAN, CHO_DUYET, DA_THANH_TOAN). */
+    /** Invoice status pill (CHUA_THANH_TOAN, CHO_DUYET, CHO_XAC_NHAN, DA_THANH_TOAN, QUA_HAN). */
     static void nhanHoaDon(TextView pill, String trangThai) {
         pill.setVisibility(View.VISIBLE);
         if ("DA_THANH_TOAN".equals(trangThai)) {
             nhan(pill, pill.getContext().getString(R.string.da_thanh_toan), R.color.status_ok_bg, R.color.status_ok_fg);
-        } else if ("CHO_DUYET".equals(trangThai)) {
+        } else if ("CHO_DUYET".equals(trangThai) || "CHO_XAC_NHAN".equals(trangThai)) {
             nhan(pill, pill.getContext().getString(R.string.cho_duyet), R.color.status_warn_bg, R.color.status_warn_fg);
+        } else if ("QUA_HAN".equals(trangThai)) {
+            nhan(pill, pill.getContext().getString(R.string.qua_han), R.color.status_bad_bg, R.color.status_bad_fg);
         } else {
             nhan(pill, pill.getContext().getString(R.string.chua_thanh_toan), R.color.status_bad_bg, R.color.status_bad_fg);
         }

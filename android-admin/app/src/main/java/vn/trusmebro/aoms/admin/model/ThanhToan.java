@@ -9,9 +9,15 @@ public class ThanhToan {
     public int nguoiDungId;
     public String maGiaoDich;
     public BigDecimal soTien;
+    /** CHUYEN_KHOAN or TIEN_MAT; free text on payments made before the backend fixed the list. */
     public String phuongThuc;
-    /** CHO_DUYET, DA_DUYET, TU_CHOI, THAT_BAI */
+    /** CHO_DUYET, CHO_XAC_NHAN (cash to be confirmed), DA_DUYET, TU_CHOI, THAT_BAI */
     public String trangThai;
     public String ghiChu;
     public String taoLuc;
+
+    /** Still needs the manager to approve or reject it. */
+    public boolean choXuLy() {
+        return "CHO_DUYET".equals(trangThai) || "CHO_XAC_NHAN".equals(trangThai);
+    }
 }

@@ -94,8 +94,15 @@ public final class BillingRepository {
         return ApiClient.goi(context, api.phatHanh(ApiResponse.body("thang", thang, "hanNop", hanNop))).duLieu.soLuong;
     }
 
+    /** Filtered here, not by ?trangThai=: older backends answer 400 to CHO_XAC_NHAN. */
     public List<ThanhToan> thanhToanChoDuyet() throws Exception {
-        return ApiClient.goi(context, api.thanhToan("CHO_DUYET")).duLieu;
+        List<ThanhToan> cho = new ArrayList<>();
+        for (ThanhToan tt : ApiClient.goi(context, api.thanhToan(null)).duLieu) {
+            if (tt.choXuLy()) {
+                cho.add(tt);
+            }
+        }
+        return cho;
     }
 
     /** Approve: backend marks the invoice paid and issues a receipt in one transaction. */
