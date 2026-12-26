@@ -31,6 +31,11 @@
             android:name=".ui.ResidentFormActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.ContractFormActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.ContractDetailActivity" android:exported="false" />
         <activity android:name=".ui.HostActivity" android:exported="false" />
         <activity android:name=".ui.IncidentDetailActivity" android:exported="false" />
         <activity android:name=".ui.InvoiceDetailActivity" android:exported="false" />
