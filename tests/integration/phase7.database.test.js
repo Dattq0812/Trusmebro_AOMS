@@ -278,7 +278,8 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
         assert.equal(repeatedIssue.issued, 0);
 
         const technicians = await request('/api/nhan-vien/ky-thuat', { headers: manager });
-        assert.ok(technicians.duLieu.some((item) => item.email === ids.users[3].email));
+        const technician = technicians.duLieu.find((item) => item.email === ids.users[3].email);
+        assert.equal(technician.soSuCoDangXuLy, 0);
 
         const service = await request('/api/dich-vu', {
             method: 'POST',
