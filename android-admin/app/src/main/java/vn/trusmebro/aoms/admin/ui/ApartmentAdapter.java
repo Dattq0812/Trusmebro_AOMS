@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.databinding.ItemApartmentBinding;
@@ -28,6 +29,7 @@ final class ApartmentAdapter extends ListAdapter<CanHo, ApartmentAdapter.Holder>
         public boolean areContentsTheSame(@NonNull CanHo a, @NonNull CanHo b) {
             return a.maCanHo.equals(b.maCanHo)
                     && a.tenToaNha.equals(b.tenToaNha)
+                    && Objects.equals(a.tang, b.tang)
                     && a.dienTich.compareTo(b.dienTich) == 0
                     && a.hoTen(null).equals(b.hoTen(null));
         }
@@ -53,9 +55,9 @@ final class ApartmentAdapter extends ListAdapter<CanHo, ApartmentAdapter.Holder>
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         CanHo canHo = getItem(position);
-        holder.binding.txtMaCanHo.setText(canHo.maCanHo);
-        holder.binding.txtToaNha.setText(canHo.tenToaNha);
         Context c = holder.itemView.getContext();
+        holder.binding.txtMaCanHo.setText(canHo.maCanHo);
+        holder.binding.txtToaNha.setText(Ui.cham(canHo.tenToaNha, canHo.tang == null ? null : c.getString(R.string.tang_x, canHo.tang)));
         holder.binding.txtDienTich.setText(c.getString(R.string.dien_tich_m2, Ui.so(canHo.dienTich)));
         holder.binding.txtCuDan.setText(cuDan(c, canHo));
         holder.binding.getRoot().setOnClickListener(v -> onClick.onClick(canHo));

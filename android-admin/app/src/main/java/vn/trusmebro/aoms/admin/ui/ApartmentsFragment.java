@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.google.android.material.chip.Chip;
+import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -28,6 +29,7 @@ import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.databinding.FragmentApartmentsBinding;
 import vn.trusmebro.aoms.admin.model.CanHo;
+import vn.trusmebro.aoms.admin.model.ToaNha;
 
 /** Apartment list with who lives where, a search box and one filter chip per building (filtered on the phone). */
 public class ApartmentsFragment extends Fragment {
@@ -79,7 +81,49 @@ public class ApartmentsFragment extends Fragment {
                 apLoc();
             }
         });
+        binding.fab.setOnClickListener(v -> themCanHo());
         taiDanhSach();
+    }
+
+    /** Loads the buildings first: a new building without apartments is not in the list on screen. */
+    private void themCanHo() {
+        binding.swipe.setRefreshing(true);
+        Async.run(repository::toaNha, new Async.Callback<List<ToaNha>>() {
+            @Override
+            public void onSuccess(List<ToaNha> toaNha) {
+                if (binding == null) {
+                    return;
+                }
+                binding.swipe.setRefreshing(false);
+                if (toaNha.isEmpty()) {
+                    thongBao(getString(R.string.can_toa_nha_truoc));
+                    return;
+                }
+                String chon = toaNha.size() == 1 ? toaNha.get(0).ten : null;
+                for (ToaNha item : toaNha) {
+                    chon = item.id == toaNhaLoc ? item.ten : chon;
+                }
+                ApartmentDialog.mo(requireActivity(), ToaNha.theoTen(toaNha), null, chon, canHo -> {
+                    if (binding != null) {
+                        thongBao(getString(R.string.da_luu_x, canHo.maCanHo));
+                        taiDanhSach();
+                    }
+                });
+            }
+
+            @Override
+            public void onError(Exception error) {
+                if (binding == null || Ui.hetPhien(requireActivity(), error)) {
+                    return;
+                }
+                binding.swipe.setRefreshing(false);
+                thongBao(ApiException.thongBao(error));
+            }
+        });
+    }
+
+    private void thongBao(String message) {
+        Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).setAnchorView(binding.fab).show();
     }
 
     @Override

@@ -12,7 +12,6 @@ import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -21,25 +20,21 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import vn.trusmebro.aoms.admin.R;
-import vn.trusmebro.aoms.admin.billing.KiemTra;
 import vn.trusmebro.aoms.admin.data.ApartmentRepository;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.BillingRepository;
 import vn.trusmebro.aoms.admin.data.ContractRepository;
 import vn.trusmebro.aoms.admin.databinding.ActivityApartmentDetailBinding;
-import vn.trusmebro.aoms.admin.databinding.DialogApartmentBinding;
 import vn.trusmebro.aoms.admin.databinding.ItemResidentBinding;
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.HoaDon;
 import vn.trusmebro.aoms.admin.model.HopDong;
+import vn.trusmebro.aoms.admin.model.ToaNha;
 
 /**
  * One apartment. Tab "Cư dân": add a resident or end a stay (with confirmation). Tab "Hóa đơn": the
@@ -201,7 +196,9 @@ public class ApartmentDetailActivity extends AppCompatActivity {
                         dangTai(false);
                         canHo = result.canHo;
                         binding.txtMaCanHo.setText(canHo.maCanHo);
-                        binding.txtThongTin.setText(getString(R.string.toa_dien_tich, canHo.tenToaNha, Ui.so(canHo.dienTich)));
+                        binding.txtThongTin.setText(Ui.cham(canHo.tenToaNha,
+                                canHo.tang == null ? null : getString(R.string.tang_x, canHo.tang),
+                                getString(R.string.dien_tich_m2, Ui.so(canHo.dienTich))));
                         binding.tabs.getTabAt(0).setText(getString(R.string.tab_dem, getString(R.string.tab_cu_dan), canHo.cuDan.size()));
                         binding.tabs.getTabAt(1).setText(getString(R.string.tab_dem, getString(R.string.tab_hoa_don_ngan), result.hoaDon.size()));
                         binding.tabs.getTabAt(2).setText(getString(R.string.tab_dem, getString(R.string.hop_dong), result.hopDong.size()));
@@ -233,21 +230,21 @@ public class ApartmentDetailActivity extends AppCompatActivity {
                 : tab == 1 ? R.string.chua_co_hoa_don : R.string.chua_co_hop_dong));
     }
 
-    /** Edit code, area or building; only changed fields are sent. Buildings come from the apartment list. */
     private void suaCanHo() {
         dangTai(true);
-        Async.run(() -> repository.danhSach(), new Async.Callback<List<CanHo>>() {
+        Async.run(repository::toaNha, new Async.Callback<List<ToaNha>>() {
             @Override
-            public void onSuccess(List<CanHo> tatCa) {
+            public void onSuccess(List<ToaNha> toaNha) {
                 if (isFinishing()) {
                     return; // user left while loading; showing a dialog on a finished activity crashes
                 }
                 dangTai(false);
-                Map<String, Integer> toaNha = new LinkedHashMap<>();
-                for (CanHo item : tatCa) {
-                    toaNha.put(item.tenToaNha, item.toaNhaId);
-                }
-                moHopThoaiSua(toaNha);
+                ApartmentDialog.mo(ApartmentDetailActivity.this, ToaNha.theoTen(toaNha), canHo, null, daLuu -> {
+                    setResult(RESULT_OK);
+                    Snackbar.make(binding.getRoot(), R.string.da_cap_nhat_can_ho, Snackbar.LENGTH_SHORT)
+                            .setAnchorView(binding.fabThem.getVisibility() == View.VISIBLE ? binding.fabThem : null).show();
+                    tai();
+                });
             }
 
             @Override
@@ -256,58 +253,6 @@ public class ApartmentDetailActivity extends AppCompatActivity {
                 if (!Ui.hetPhien(ApartmentDetailActivity.this, error)) {
                     Snackbar.make(binding.getRoot(), ApiException.thongBao(error), Snackbar.LENGTH_LONG).show();
                 }
-            }
-        });
-    }
-
-    private void moHopThoaiSua(Map<String, Integer> toaNha) {
-        DialogApartmentBinding form = DialogApartmentBinding.inflate(getLayoutInflater());
-        form.edtToaNha.setSimpleItems(toaNha.keySet().toArray(new String[0]));
-        form.edtToaNha.setText(canHo.tenToaNha, false);
-        form.edtMaCanHo.setText(canHo.maCanHo);
-        form.edtDienTich.setText(canHo.dienTich.stripTrailingZeros().toPlainString());
-        Ui.xoaLoiKhiSua(form.layoutMaCanHo, form.layoutDienTich);
-        Ui.hopThoaiForm(this, getString(R.string.sua_can_ho), form.getRoot(), R.string.luu, dialog -> {
-            String ma = Ui.chu(form.layoutMaCanHo);
-            String dienTichText = Ui.chu(form.layoutDienTich);
-            Integer toaNhaId = toaNha.get(String.valueOf(form.edtToaNha.getText()));
-            form.layoutMaCanHo.setError(KiemTra.batBuoc(ma, getString(R.string.ma_can_ho), 20));
-            form.layoutDienTich.setError(KiemTra.dienTich(dienTichText));
-            if (!Ui.hopLe(form.layoutMaCanHo, form.layoutDienTich)) {
-                return false;
-            }
-            BigDecimal dienTich = new BigDecimal(dienTichText);
-            String maMoi = ma.equals(canHo.maCanHo) ? null : ma;
-            BigDecimal dienTichMoi = dienTich.compareTo(canHo.dienTich) == 0 ? null : dienTich;
-            Integer toaNhaMoi = toaNhaId == null || toaNhaId == canHo.toaNhaId ? null : toaNhaId;
-            if (maMoi == null && dienTichMoi == null && toaNhaMoi == null) {
-                return true; // nothing changed; the backend rejects an empty PATCH
-            }
-            luuCanHo(dialog, form, maMoi, dienTichMoi, toaNhaMoi);
-            return false;
-        });
-    }
-
-    private void luuCanHo(AlertDialog dialog, DialogApartmentBinding form, String ma, BigDecimal dienTich, Integer toaNhaId) {
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
-        Async.run(() -> repository.suaCanHo(canHoId, ma, dienTich, toaNhaId), new Async.Callback<CanHo>() {
-            @Override
-            public void onSuccess(CanHo result) {
-                dialog.dismiss();
-                setResult(RESULT_OK);
-                Snackbar.make(binding.getRoot(), R.string.da_cap_nhat_can_ho, Snackbar.LENGTH_SHORT)
-                        .setAnchorView(binding.fabThem.getVisibility() == View.VISIBLE ? binding.fabThem : null).show();
-                tai();
-            }
-
-            @Override
-            public void onError(Exception error) {
-                if (Ui.hetPhien(ApartmentDetailActivity.this, error)) {
-                    return;
-                }
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                // 409 duplicate code, 400 unknown building: both messages name the problem.
-                form.layoutMaCanHo.setError(ApiException.thongBao(error));
             }
         });
     }

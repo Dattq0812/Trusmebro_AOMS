@@ -3,10 +3,12 @@ package vn.trusmebro.aoms.admin.data;
 import android.content.Context;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.NguoiDung;
+import vn.trusmebro.aoms.admin.model.ToaNha;
 
 /** Apartments and their residents (backend src/routes/apartments.js, users.js). */
 public final class ApartmentRepository {
@@ -26,10 +28,35 @@ public final class ApartmentRepository {
         return ApiClient.goi(context, api.chiTietCanHo(id)).duLieu;
     }
 
-    /** PATCH /api/can-ho/:id; pass null for a field to leave it unchanged. Area only affects later invoices. */
-    public CanHo suaCanHo(int id, String maCanHo, BigDecimal dienTich, Integer toaNhaId) throws Exception {
+    /** A server without /api/toa-nha answers 404: use the buildings seen in the apartment list instead. */
+    public List<ToaNha> toaNha() throws Exception {
+        try {
+            return ApiClient.goi(context, api.toaNha()).duLieu;
+        } catch (ApiException e) {
+            if (e.status != 404) {
+                throw e;
+            }
+            return new ArrayList<>(ToaNha.tuCanHo(danhSach()).values());
+        }
+    }
+
+    public ToaNha taoToaNha(String ten, String diaChi) throws Exception {
+        return ApiClient.goi(context, api.taoToaNha(ApiResponse.body("ten", ten, "diaChi", diaChi))).duLieu;
+    }
+
+    public ToaNha suaToaNha(int id, String ten, String diaChi) throws Exception {
+        return ApiClient.goi(context, api.suaToaNha(id, ApiResponse.body("ten", ten, "diaChi", diaChi))).duLieu;
+    }
+
+    public CanHo taoCanHo(int toaNhaId, String maCanHo, int tang, BigDecimal dienTich) throws Exception {
+        return ApiClient.goi(context, api.taoCanHo(ApiResponse.body(
+                "toaNhaId", toaNhaId, "maCanHo", maCanHo, "tang", tang, "dienTich", dienTich))).duLieu;
+    }
+
+    /** Area only affects later invoices. */
+    public CanHo suaCanHo(int id, int toaNhaId, String maCanHo, int tang, BigDecimal dienTich) throws Exception {
         return ApiClient.goi(context, api.suaCanHo(id, ApiResponse.body(
-                "maCanHo", maCanHo, "dienTich", dienTich, "toaNhaId", toaNhaId))).duLieu;
+                "toaNhaId", toaNhaId, "maCanHo", maCanHo, "tang", tang, "dienTich", dienTich))).duLieu;
     }
 
     /** POST /api/nguoi-dung with role CU_DAN; returns the new user's id. */

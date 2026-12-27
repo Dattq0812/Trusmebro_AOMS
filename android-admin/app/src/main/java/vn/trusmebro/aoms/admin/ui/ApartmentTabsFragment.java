@@ -14,7 +14,7 @@ import com.google.android.material.tabs.TabLayout;
 import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.databinding.FragmentApartmentTabsBinding;
 
-/** The same complex seen two ways: by apartment or by the people living there. */
+/** The same complex seen three ways: by apartment, by the people living there or by building. */
 public class ApartmentTabsFragment extends Fragment {
     private FragmentApartmentTabsBinding binding;
 
@@ -50,7 +50,8 @@ public class ApartmentTabsFragment extends Fragment {
 
     private void mo(int tab) {
         getChildFragmentManager().beginTransaction()
-                .replace(R.id.khungTab, tab == 0 ? new ApartmentsFragment() : new ResidentsFragment())
+                .replace(R.id.khungTab, tab == 0 ? new ApartmentsFragment()
+                        : tab == 1 ? new ResidentsFragment() : new BuildingsFragment())
                 .commit();
     }
 

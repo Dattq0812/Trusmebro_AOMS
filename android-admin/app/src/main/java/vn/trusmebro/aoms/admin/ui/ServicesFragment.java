@@ -36,9 +36,9 @@ import vn.trusmebro.aoms.admin.data.ServiceRepository;
 import vn.trusmebro.aoms.admin.databinding.DialogFacilityBinding;
 import vn.trusmebro.aoms.admin.databinding.DialogSlotBinding;
 import vn.trusmebro.aoms.admin.databinding.FragmentListBinding;
-import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.DangKy;
 import vn.trusmebro.aoms.admin.model.TienIch;
+import vn.trusmebro.aoms.admin.model.ToaNha;
 
 /**
  * Residents' services for the manager: facilities and their bookable time slots (capacity is
@@ -51,7 +51,7 @@ public class ServicesFragment extends Fragment {
     private FragmentListBinding binding;
     private ServiceRepository repository;
     private int tab;
-    /** Building name → id, from the apartment list (there is no /toa-nha endpoint). */
+    /** Building name → id. */
     private final Map<String, Integer> toaNha = new LinkedHashMap<>();
 
     private final CardAdapter<TienIch> tienIchAdapter = new CardAdapter<>(this::hienTienIch);
@@ -114,9 +114,7 @@ public class ServicesFragment extends Fragment {
             ApartmentRepository canHoRepo = new ApartmentRepository(requireContext());
             Async.run(() -> {
                 if (toaNha.isEmpty()) {
-                    for (CanHo canHo : canHoRepo.danhSach()) {
-                        toaNha.put(canHo.tenToaNha, canHo.toaNhaId);
-                    }
+                    toaNha.putAll(ToaNha.theoTen(canHoRepo.toaNha()));
                 }
                 return repository.tienIch();
             }, new Callback<List<TienIch>>(dangTab) {

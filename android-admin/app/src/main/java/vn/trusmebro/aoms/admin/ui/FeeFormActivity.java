@@ -24,8 +24,8 @@ import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.BillingRepository;
 import vn.trusmebro.aoms.admin.databinding.ActivityFeeFormBinding;
-import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.KhoanPhi;
+import vn.trusmebro.aoms.admin.model.ToaNha;
 
 /**
  * Create or edit a fee. Field text survives rotation through the EditTexts' own saved state;
@@ -44,7 +44,7 @@ public class FeeFormActivity extends AppCompatActivity {
     private BillingRepository billing;
     private int khoanPhiId;          // 0 = create
     private int toaNhaId;            // selected building
-    /** Building name to id, built from the apartment list (there is no /toa-nha endpoint yet). */
+    /** Building name to id. */
     private final Map<String, Integer> toaNha = new LinkedHashMap<>();
 
     static Intent suaIntent(Context context, KhoanPhi phi) {
@@ -118,13 +118,11 @@ public class FeeFormActivity extends AppCompatActivity {
 
     private void taiToaNha() {
         dangTai(true);
-        Async.run(() -> new ApartmentRepository(this).danhSach(), new Async.Callback<List<CanHo>>() {
+        Async.run(new ApartmentRepository(this)::toaNha, new Async.Callback<List<ToaNha>>() {
             @Override
-            public void onSuccess(List<CanHo> canHo) {
+            public void onSuccess(List<ToaNha> result) {
                 dangTai(false);
-                for (CanHo item : canHo) {
-                    toaNha.put(item.tenToaNha, item.toaNhaId);
-                }
+                toaNha.putAll(ToaNha.theoTen(result));
                 binding.edtToaNha.setSimpleItems(toaNha.keySet().toArray(new String[0]));
                 if (toaNha.size() == 1 && toaNhaId == 0) {
                     toaNhaId = toaNha.values().iterator().next();
