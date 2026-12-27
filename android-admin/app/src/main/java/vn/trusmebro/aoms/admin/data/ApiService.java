@@ -73,7 +73,7 @@ public interface ApiService {
     // --- Leases: draft → PDF → both sides confirm (resident app) → signed → ended ---
 
     @GET("api/hop-dong")
-    Call<ApiResponse<List<HopDong>>> hopDong(@Query("canHoId") int canHoId);
+    Call<ApiResponse<List<HopDong>>> hopDong(@Query("canHoId") Integer canHoId);
 
     @GET("api/hop-dong/{id}")
     Call<ApiResponse<HopDong>> chiTietHopDong(@Path("id") int id);

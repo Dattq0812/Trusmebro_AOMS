@@ -20,6 +20,8 @@ public class HostActivity extends AppCompatActivity {
     static final String THU_PHI = "thu_phi";
     /** Same screen as THU_PHI, opened on the "Công nợ" tab. */
     static final String CONG_NO = "cong_no";
+    /** Leases, opened on the "Sắp hết hạn" filter. */
+    static final String HOP_DONG = "hop_dong";
     private static final String EXTRA_MAN_HINH = "manHinh";
 
     static Intent intent(Context context, String manHinh) {
@@ -53,6 +55,10 @@ public class HostActivity extends AppCompatActivity {
             case CONG_NO:
                 binding.toolbar.setTitle(R.string.tab_thu_phi);
                 fragment = PaymentsFragment.moTab(1);
+                break;
+            case HOP_DONG:
+                binding.toolbar.setTitle(R.string.hop_dong);
+                fragment = ContractsFragment.sapHetHan();
                 break;
             case THONG_BAO:
                 binding.toolbar.setTitle(R.string.thong_bao);

@@ -26,6 +26,17 @@ public class ThangTest {
         assertEquals("2026-12", Thang.cua("2026-11-30T17:00:00.000Z"));
         assertEquals("2026-11", Thang.cua("2026-11-30T16:59:59.000Z"));
         assertEquals("2026-12", Thang.cua("2026-12-05"));
+        assertEquals("2026-12", Thang.cua("2026-12"));
         assertEquals("", Thang.cua(null));
+    }
+
+    @Test
+    public void ngayVaSoNgay() {
+        assertEquals("2026-12-01", Thang.ngay("2026-11-30T17:00:00.000Z"));
+        assertEquals("2026-12-05", Thang.ngay("2026-12-05"));
+        assertEquals("", Thang.ngay(null));
+        assertEquals(0, Thang.soNgay("2026-12-28", "2026-12-28"));
+        assertEquals(4, Thang.soNgay("2026-12-28", "2027-01-01"));
+        assertEquals(-1, Thang.soNgay("2027-01-01", "2026-12-31"));
     }
 }
