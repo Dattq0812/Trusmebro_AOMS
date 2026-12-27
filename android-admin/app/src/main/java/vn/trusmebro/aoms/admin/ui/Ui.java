@@ -240,6 +240,13 @@ final class Ui {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
     }
 
+    /** Now, in the backend's timestamp format, for {@link #thoiGianTuServer}. */
+    static String bayGioUtc() {
+        SimpleDateFormat utc = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
+        utc.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return utc.format(new Date());
+    }
+
     static String hienNgay(String iso) {
         if (iso == null || iso.length() < 10) {
             return "";

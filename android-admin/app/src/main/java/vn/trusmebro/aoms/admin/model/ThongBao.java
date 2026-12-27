@@ -14,4 +14,6 @@ public class ThongBao {
     public Integer canHoId;
     public String taoLuc;
     public int soNguoiNhan;
+    /** Set only on a draft saved on this phone (NhapStore); null for a notification that was sent. */
+    public String maNhap;
 }

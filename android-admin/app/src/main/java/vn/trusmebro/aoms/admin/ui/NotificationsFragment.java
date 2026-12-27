@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.util.Collections;
@@ -25,19 +26,36 @@ import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.data.ApartmentRepository;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
+import vn.trusmebro.aoms.admin.data.NhapStore;
 import vn.trusmebro.aoms.admin.data.ServiceRepository;
 import vn.trusmebro.aoms.admin.databinding.FragmentListBinding;
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.ThongBao;
 
-/** Notifications the management has sent, newest first, with how many residents received each. */
+/** Drafts saved on this phone, then the notifications sent, newest first, with how many residents received each. */
 public class NotificationsFragment extends Fragment {
     private FragmentListBinding binding;
 
     private final CardAdapter<ThongBao> adapter = new CardAdapter<>((b, tb) -> {
         b.txtTieuDe.setText(tb.tieuDe);
         b.txtChiTiet.setText(tb.noiDung);
-        b.txtPhu.setText(getString(R.string.thong_bao_phu, phamVi(tb), tb.soNguoiNhan, Ui.thoiGianTuServer(tb.taoLuc)));
+        b.txtNhan.setVisibility(View.VISIBLE);
+        if (tb.maNhap == null) {
+            Ui.nhan(b.txtNhan, getString(R.string.da_gui), R.color.status_ok_bg, R.color.status_ok_fg);
+            b.txtPhu.setText(getString(R.string.thong_bao_phu, phamVi(tb), tb.soNguoiNhan, Ui.thoiGianTuServer(tb.taoLuc)));
+            return;
+        }
+        Ui.nhan(b.txtNhan, getString(R.string.nhap_chua_gui), R.color.status_warn_bg, R.color.status_warn_fg);
+        if (tb.tieuDe.isEmpty()) {
+            b.txtTieuDe.setText(R.string.chua_co_tieu_de);
+        }
+        b.txtPhu.setText(Ui.cham(phamVi(tb), getString(R.string.luu_luc, Ui.thoiGianTuServer(tb.taoLuc))));
+        b.layoutNut.setVisibility(View.VISIBLE);
+        b.btnPhu.setText(R.string.xoa);
+        b.btnPhu.setOnClickListener(v -> xoaNhap(tb));
+        b.btnChinh.setText(R.string.sua_va_gui);
+        b.btnChinh.setOnClickListener(v -> moNhap(tb));
+        b.getRoot().setOnClickListener(v -> moNhap(tb));
     });
 
     private final ActivityResultLauncher<Intent> moForm = registerForActivityResult(
@@ -47,8 +65,38 @@ public class NotificationsFragment extends Fragment {
                     Snackbar.make(binding.getRoot(), getString(R.string.da_gui_den, soNguoi), Snackbar.LENGTH_LONG)
                             .setAnchorView(binding.fab).show();
                     taiDuLieu();
+                } else if (result.getResultCode() == NotificationFormActivity.DA_LUU_NHAP && binding != null) {
+                    hien();
                 }
             });
+
+    private List<ThongBao> daGui = Collections.emptyList();
+
+    private void moNhap(ThongBao tb) {
+        moForm.launch(NotificationFormActivity.suaNhap(requireContext(), tb.maNhap));
+    }
+
+    private void xoaNhap(ThongBao tb) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.xoa_nhap_hoi)
+                .setMessage(tb.tieuDe.isEmpty() ? tb.noiDung : tb.tieuDe)
+                .setNegativeButton(R.string.huy, null)
+                .setPositiveButton(R.string.xoa, (d, w) -> {
+                    new NhapStore(requireContext()).xoa(tb.maNhap);
+                    hien();
+                })
+                .show();
+    }
+
+    private void hien() {
+        List<ThongBao> rows = new NhapStore(requireContext()).danhSach();
+        int soNhap = rows.size();
+        rows.addAll(daGui);
+        adapter.setData(rows);
+        binding.txtTomTat.setText(Ui.cham(soNhap == 0 ? null : getString(R.string.so_nhap, soNhap),
+                getString(R.string.so_thong_bao, daGui.size())));
+        hienTrangThai(rows.isEmpty() ? getString(R.string.chua_gui_thong_bao) : null);
+    }
 
     /** Names for the ids a notification targets (the list only returns ids). */
     private final Map<Integer, String> tenToaNha = new HashMap<>();
@@ -104,9 +152,8 @@ public class NotificationsFragment extends Fragment {
                     return;
                 }
                 binding.swipe.setRefreshing(false);
-                adapter.setData(rows);
-                binding.txtTomTat.setText(getString(R.string.so_thong_bao, rows.size()));
-                hienTrangThai(rows.isEmpty() ? getString(R.string.chua_gui_thong_bao) : null);
+                daGui = rows;
+                hien();
             }
 
             @Override
@@ -115,7 +162,9 @@ public class NotificationsFragment extends Fragment {
                     return;
                 }
                 binding.swipe.setRefreshing(false);
-                adapter.setData(Collections.emptyList());
+                daGui = Collections.emptyList();
+                hien();
+                binding.txtTomTat.setText("");
                 hienTrangThai(getString(R.string.keo_thu_lai, ApiException.thongBao(error)));
             }
         });

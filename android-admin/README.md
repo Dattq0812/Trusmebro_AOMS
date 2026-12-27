@@ -38,6 +38,9 @@ Backend vẫn kiểm tra quyền ở mọi API; app chỉ ẩn những gì vai t
 Sức chứa khung giờ được backend kiểm tra trong transaction khi cư dân đặt chỗ (app cư dân); app này tạo khung giờ
 (không vượt sức chứa tiện ích, phải ở tương lai, gửi kèm múi giờ thiết bị) và theo dõi số chỗ đã đặt.
 
+Thông báo chưa gửi có thể **lưu nháp** để sửa hoặc gửi sau. Nháp nằm trên máy đang dùng, tách theo tài khoản và máy chủ;
+máy khác không thấy và gỡ app thì mất.
+
 Hạn nộp ở màn Hóa đơn chỉ đổi sau khi bấm **Đổi** và xác nhận; hạn mới áp dụng cho các hóa đơn sắp gửi, hóa đơn đã gửi
 giữ hạn cũ. Muốn biết tiền thu trong một ngày hay một khoảng ngày thì vào Thu phí › **Đã thu** và chọn ngày.
 
@@ -131,6 +134,7 @@ Test giao diện (Espresso) chạy trên emulator đang mở, không cần backe
 - `InvoiceFragmentTest`: xoay màn hình vẫn giữ hạn nộp đã chọn và đủ 6 tháng trong ô chọn tháng.
 - `LoginActivityTest`: màn đăng nhập báo lỗi khi bỏ trống email/mật khẩu; hộp chọn máy chủ lưu Render khi bấm Lưu,
   báo lỗi và không lưu khi địa chỉ sai, giữ nguyên máy chủ khi bấm Hủy.
+- `NhapThongBaoTest`: không lưu nháp trống; sửa nháp giữ đúng nơi nhận, xoay màn hình không mất chữ, không sinh bản trùng.
 - Test xóa phiên đăng nhập và máy chủ đã lưu của app trên máy chạy test.
 - Tắt hiệu ứng chuyển cảnh trong Developer options trước khi chạy. Đã chạy qua trên emulator Android 11 (API 30);
   emulator bản preview API 37 không trao focus cho app nên Espresso không chạy được.

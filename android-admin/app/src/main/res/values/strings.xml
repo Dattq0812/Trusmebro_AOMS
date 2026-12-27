@@ -413,6 +413,16 @@
     <string name="da_gui_den">Đã gửi đến %1$d cư dân</string>
     <string name="so_thong_bao">%1$d thông báo đã gửi</string>
     <string name="chua_gui_thong_bao">Chưa gửi thông báo nào</string>
+    <string name="da_gui">Đã gửi</string>
+    <string name="nhap_chua_gui">Nháp · chưa gửi</string>
+    <string name="so_nhap">%1$d bản nháp</string>
+    <string name="luu_nhap">Lưu nháp</string>
+    <string name="da_luu_nhap">Đã lưu nháp trên máy này</string>
+    <string name="nhap_trong">Nhập tiêu đề hoặc nội dung trước khi lưu nháp</string>
+    <string name="chua_co_tieu_de">(Chưa có tiêu đề)</string>
+    <string name="luu_luc">lưu lúc %1$s</string>
+    <string name="sua_va_gui">Sửa và gửi</string>
+    <string name="xoa_nhap_hoi">Xóa bản nháp?</string>
 
     <string name="hoa_don_thang_x">Hóa đơn tháng %1$s</string>
     <string name="stat_tren_tong">trên tổng phải thu</string>

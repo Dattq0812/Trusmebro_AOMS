@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -12,16 +13,19 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.billing.KiemTra;
 import vn.trusmebro.aoms.admin.data.ApartmentRepository;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
+import vn.trusmebro.aoms.admin.data.NhapStore;
 import vn.trusmebro.aoms.admin.data.ServiceRepository;
 import vn.trusmebro.aoms.admin.databinding.ActivityNotificationFormBinding;
 import vn.trusmebro.aoms.admin.model.CanHo;
@@ -34,6 +38,9 @@ import vn.trusmebro.aoms.admin.model.ThongBao;
  */
 public class NotificationFormActivity extends AppCompatActivity {
     static final String KET_QUA = "soNguoiNhan";
+    /** Result code when the form was saved as a draft instead of sent. */
+    static final int DA_LUU_NHAP = RESULT_FIRST_USER;
+    private static final String EXTRA_MA_NHAP = "maNhap";
     private static final String EXTRA_CAN_HO_ID = "canHoId";
     private static final String[] PHAM_VI = {ThongBao.TOAN_KHU, ThongBao.TOA_NHA, ThongBao.CAN_HO};
     private String[] nhanPhamVi;
@@ -49,6 +56,15 @@ public class NotificationFormActivity extends AppCompatActivity {
         return new Intent(context, NotificationFormActivity.class).putExtra(EXTRA_CAN_HO_ID, canHoId);
     }
 
+    /** Opens a saved draft to edit or send. */
+    static Intent suaNhap(Context context, String maNhap) {
+        return new Intent(context, NotificationFormActivity.class).putExtra(EXTRA_MA_NHAP, maNhap);
+    }
+
+    private NhapStore nhapStore;
+    /** The draft being edited, or null for a new notification. */
+    private ThongBao nhap;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         EdgeToEdge.enable(this);
@@ -58,10 +74,18 @@ public class NotificationFormActivity extends AppCompatActivity {
         Ui.padSystemBars(binding.getRoot());
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
+        nhapStore = new NhapStore(this);
+        nhap = nhapStore.tim(getIntent().getStringExtra(EXTRA_MA_NHAP));
         nhanPhamVi = getResources().getStringArray(R.array.pham_vi_thong_bao);
         Ui.danhSachChon(binding.edtPhamVi, nhanPhamVi);
         if (savedInstanceState == null) {
-            binding.edtPhamVi.setText(nhanPhamVi[getIntent().hasExtra(EXTRA_CAN_HO_ID) ? 2 : 0], false);
+            int phamVi = getIntent().hasExtra(EXTRA_CAN_HO_ID) ? 2 : 0;
+            if (nhap != null) {
+                phamVi = Arrays.asList(PHAM_VI).indexOf(nhap.phamVi);
+                binding.edtTieuDe.setText(nhap.tieuDe);
+                binding.edtNoiDung.setText(nhap.noiDung);
+            }
+            binding.edtPhamVi.setText(nhanPhamVi[phamVi], false);
         }
         binding.edtPhamVi.setOnItemClickListener((p, v, pos, id) -> {
             binding.edtDoiTuong.setText("", false);
@@ -74,6 +98,7 @@ public class NotificationFormActivity extends AppCompatActivity {
         });
         Ui.xoaLoiKhiSua(binding.layoutTieuDe, binding.layoutNoiDung);
         binding.btnGui.setOnClickListener(v -> gui());
+        binding.btnLuuNhap.setOnClickListener(v -> luuNhap());
         taiDanhSach();
     }
 
@@ -134,13 +159,15 @@ public class NotificationFormActivity extends AppCompatActivity {
             public void onSuccess(List<CanHo> rows) {
                 dangTai(false);
                 tatCa = rows;
-                int chonSan = getIntent().getIntExtra(EXTRA_CAN_HO_ID, 0);
+                int phamVi = phamVi();
+                Integer chonSan = doiTuongBanDau(phamVi);
                 for (CanHo item : rows) {
                     String nhan = item.maCanHo + " · " + item.tenToaNha;
                     toaNha.put(item.tenToaNha, item.toaNhaId);
                     canHo.put(nhan, item.id);
-                    if (item.id == chonSan && phamVi() == 2 && binding.edtDoiTuong.length() == 0) {
-                        binding.edtDoiTuong.setText(nhan, false);
+                    if (chonSan != null && chonSan == (phamVi == 1 ? item.toaNhaId : item.id)
+                            && binding.edtDoiTuong.length() == 0) {
+                        binding.edtDoiTuong.setText(phamVi == 1 ? item.tenToaNha : nhan, false);
                     }
                 }
                 capNhatDoiTuong();
@@ -155,6 +182,42 @@ public class NotificationFormActivity extends AppCompatActivity {
                 }
             }
         });
+    }
+
+    /** The building or apartment the form was opened with (from a draft or an apartment), if any. */
+    private Integer doiTuongBanDau(int phamVi) {
+        if (phamVi == 0 || (nhap != null && !PHAM_VI[phamVi].equals(nhap.phamVi))) {
+            return null;
+        }
+        if (nhap != null) {
+            return phamVi == 1 ? nhap.toaNhaId : nhap.canHoId;
+        }
+        int canHoId = getIntent().getIntExtra(EXTRA_CAN_HO_ID, 0);
+        return phamVi == 2 && canHoId != 0 ? canHoId : null;
+    }
+
+    /** A draft may be incomplete; only a completely empty one is refused. */
+    private void luuNhap() {
+        int phamVi = phamVi();
+        String doiTuong = String.valueOf(binding.edtDoiTuong.getText());
+        ThongBao moi = new ThongBao();
+        moi.maNhap = nhap == null ? UUID.randomUUID().toString() : nhap.maNhap;
+        moi.tieuDe = String.valueOf(binding.edtTieuDe.getText()).trim();
+        moi.noiDung = String.valueOf(binding.edtNoiDung.getText()).trim();
+        if (moi.tieuDe.isEmpty() && moi.noiDung.isEmpty()) {
+            binding.layoutTieuDe.setError(getString(R.string.nhap_trong));
+            binding.layoutTieuDe.requestFocus();
+            return;
+        }
+        moi.phamVi = PHAM_VI[phamVi];
+        // Without the apartment list (offline) the dropdown is empty; keep the target the form came with.
+        moi.toaNhaId = phamVi != 1 ? null : tatCa.isEmpty() ? doiTuongBanDau(1) : toaNha.get(doiTuong);
+        moi.canHoId = phamVi != 2 ? null : tatCa.isEmpty() ? doiTuongBanDau(2) : canHo.get(doiTuong);
+        moi.taoLuc = Ui.bayGioUtc();
+        nhapStore.luu(moi);
+        Toast.makeText(this, R.string.da_luu_nhap, Toast.LENGTH_SHORT).show();
+        setResult(DA_LUU_NHAP);
+        finish();
     }
 
     private void gui() {
@@ -188,6 +251,9 @@ public class NotificationFormActivity extends AppCompatActivity {
                 new Async.Callback<Integer>() {
                     @Override
                     public void onSuccess(Integer soNguoiNhan) {
+                        if (nhap != null) {
+                            nhapStore.xoa(nhap.maNhap);
+                        }
                         setResult(RESULT_OK, new Intent().putExtra(KET_QUA, soNguoiNhan));
                         finish();
                     }
@@ -205,5 +271,6 @@ public class NotificationFormActivity extends AppCompatActivity {
     private void dangTai(boolean loading) {
         binding.progress.setVisibility(loading ? View.VISIBLE : View.INVISIBLE);
         binding.btnGui.setEnabled(!loading);
+        binding.btnLuuNhap.setEnabled(!loading);
     }
 }
