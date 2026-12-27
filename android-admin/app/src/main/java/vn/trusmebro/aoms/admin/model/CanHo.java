@@ -16,6 +16,8 @@ public class CanHo {
     public String tenToaNha;
     public String maCanHo;
     public BigDecimal dienTich;
+    /** Null until the manager enters it. */
+    public Integer tang;
     /** Currently active residents, owners first (both the list and GET /api/can-ho/:id fill it). */
     public List<CuDan> cuDan = new ArrayList<>();
 

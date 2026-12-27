@@ -156,6 +156,16 @@ public final class KiemTra {
         return so.compareTo(new BigDecimal("99999999.99")) > 0 ? "Diện tích quá lớn" : null;
     }
 
+    /** Floor 0 (ground) to 200, the range the backend accepts. */
+    public static String tang(String value) {
+        try {
+            int n = Integer.parseInt(value.trim());
+            return n >= 0 && n <= 200 ? null : "Tầng từ 0 đến 200";
+        } catch (RuntimeException e) {
+            return "Nhập số tầng, từ 0 đến 200";
+        }
+    }
+
     /** Capacity: whole number from 1 to {@code toiDa} (a slot may not exceed its facility). */
     public static String sucChua(String value, int toiDa) {
         try {

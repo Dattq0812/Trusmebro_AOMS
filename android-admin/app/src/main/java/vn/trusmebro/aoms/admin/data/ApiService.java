@@ -25,6 +25,7 @@ import vn.trusmebro.aoms.admin.model.SuCo;
 import vn.trusmebro.aoms.admin.model.ThanhToan;
 import vn.trusmebro.aoms.admin.model.ThongBao;
 import vn.trusmebro.aoms.admin.model.TienIch;
+import vn.trusmebro.aoms.admin.model.ToaNha;
 
 /** Every backend route the admin app uses (backend branch: src/routes/*.js). */
 public interface ApiService {
@@ -34,13 +35,25 @@ public interface ApiService {
     @POST("api/nguoi-dung")
     Call<ApiResponse<NguoiDung>> taoNguoiDung(@Body Map<String, Object> body);
 
+    @GET("api/toa-nha")
+    Call<ApiResponse<List<ToaNha>>> toaNha();
+
+    @POST("api/toa-nha")
+    Call<ApiResponse<ToaNha>> taoToaNha(@Body Map<String, Object> body);
+
+    @PATCH("api/toa-nha/{id}")
+    Call<ApiResponse<ToaNha>> suaToaNha(@Path("id") int id, @Body Map<String, Object> body);
+
     @GET("api/can-ho")
     Call<ApiResponse<List<CanHo>>> danhSachCanHo();
 
     @GET("api/can-ho/{id}")
     Call<ApiResponse<CanHo>> chiTietCanHo(@Path("id") int id);
 
-    /** Only the fields present in the body change (maCanHo, dienTich, toaNhaId). */
+    @POST("api/can-ho")
+    Call<ApiResponse<CanHo>> taoCanHo(@Body Map<String, Object> body);
+
+    /** Only the fields present in the body change. */
     @PATCH("api/can-ho/{id}")
     Call<ApiResponse<CanHo>> suaCanHo(@Path("id") int id, @Body Map<String, Object> body);
 

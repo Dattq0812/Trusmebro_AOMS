@@ -120,4 +120,13 @@ public class KiemTraTest {
         assertNotNull(KiemTra.soDuong("", "số lượng", 9999));
         assertNotNull(KiemTra.soDuong("abc", "số lượng", 9999));
     }
+
+    @Test
+    public void tangTuKhongDenHaiTram() {
+        assertNull(KiemTra.tang("0"));
+        assertNull(KiemTra.tang(" 200 "));
+        assertNotNull(KiemTra.tang("201"));
+        assertNotNull(KiemTra.tang("-1"));
+        assertNotNull(KiemTra.tang(""));
+    }
 }
