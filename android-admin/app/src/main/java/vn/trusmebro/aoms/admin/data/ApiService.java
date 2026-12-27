@@ -3,18 +3,21 @@ package vn.trusmebro.aoms.admin.data;
 import java.util.List;
 import java.util.Map;
 
+import okhttp3.RequestBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.PATCH;
 import retrofit2.http.POST;
+import retrofit2.http.PUT;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
 import vn.trusmebro.aoms.admin.model.BaoCaoDong;
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.DangKy;
 import vn.trusmebro.aoms.admin.model.HoaDon;
+import vn.trusmebro.aoms.admin.model.HopDong;
 import vn.trusmebro.aoms.admin.model.KhoanPhi;
 import vn.trusmebro.aoms.admin.model.NguoiDung;
 import vn.trusmebro.aoms.admin.model.SuCo;
@@ -45,6 +48,27 @@ public interface ApiService {
 
     @DELETE("api/can-ho/{id}/cu-dan/{nguoiDungId}")
     Call<Void> huyGanCuDan(@Path("id") int canHoId, @Path("nguoiDungId") int nguoiDungId);
+
+    // --- Leases: draft → PDF → both sides confirm (resident app) → signed → ended ---
+
+    @GET("api/hop-dong")
+    Call<ApiResponse<List<HopDong>>> hopDong(@Query("canHoId") int canHoId);
+
+    @GET("api/hop-dong/{id}")
+    Call<ApiResponse<HopDong>> chiTietHopDong(@Path("id") int id);
+
+    @POST("api/hop-dong")
+    Call<ApiResponse<HopDong>> taoHopDong(@Body Map<String, Object> body);
+
+    /** The body is the raw PDF, not multipart. */
+    @PUT("api/hop-dong/{id}/tai-lieu")
+    Call<ApiResponse<Object>> dinhKemHopDong(@Path("id") int id, @Body RequestBody pdf);
+
+    @POST("api/hop-dong/{id}/ky")
+    Call<ApiResponse<Object>> kyHopDong(@Path("id") int id);
+
+    @POST("api/hop-dong/{id}/cham-dut")
+    Call<ApiResponse<Object>> chamDutHopDong(@Path("id") int id, @Body Map<String, Object> body);
 
     @GET("api/khoan-phi")
     Call<ApiResponse<List<KhoanPhi>>> khoanPhi();

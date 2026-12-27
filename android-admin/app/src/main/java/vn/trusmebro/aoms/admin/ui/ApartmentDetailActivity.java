@@ -33,15 +33,18 @@ import vn.trusmebro.aoms.admin.data.ApartmentRepository;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.BillingRepository;
+import vn.trusmebro.aoms.admin.data.ContractRepository;
 import vn.trusmebro.aoms.admin.databinding.ActivityApartmentDetailBinding;
 import vn.trusmebro.aoms.admin.databinding.DialogApartmentBinding;
 import vn.trusmebro.aoms.admin.databinding.ItemResidentBinding;
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.HoaDon;
+import vn.trusmebro.aoms.admin.model.HopDong;
 
 /**
  * One apartment. Tab "Cư dân": add a resident or end a stay (with confirmation). Tab "Hóa đơn": the
- * apartment's invoices, each opening its fee lines and receipt. The toolbar edits code, area and building.
+ * apartment's invoices, each opening its fee lines and receipt. Tab "Hợp đồng": its leases, and drafting a
+ * new one. The toolbar edits code, area and building.
  */
 public class ApartmentDetailActivity extends AppCompatActivity {
     private static final String EXTRA_ID = "canHoId";
@@ -59,6 +62,30 @@ public class ApartmentDetailActivity extends AppCompatActivity {
         b.txtChiTiet.setText(Ui.tien(hd.tongTien));
         b.txtPhu.setText(getString(R.string.han_nop_x, Ui.ngayTuServer(hd.hanNop)));
         b.getRoot().setOnClickListener(v -> startActivity(InvoiceDetailActivity.intent(this, hd.id)));
+    });
+
+    private final ActivityResultLauncher<Intent> moHopDong = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    tai();
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> taoHopDong = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    Snackbar.make(binding.getRoot(), R.string.da_tao_hop_dong, Snackbar.LENGTH_LONG)
+                            .setAnchorView(binding.fabThem).show();
+                    tai();
+                }
+            });
+
+    private final CardAdapter<HopDong> hopDongAdapter = new CardAdapter<>((b, hd) -> {
+        b.txtTieuDe.setText(hd.maHopDong);
+        Ui.nhanHopDong(b.txtNhan, hd.trangThai);
+        b.txtChiTiet.setText(Ui.cham(hd.tenNguoiThue, getString(R.string.tien_moi_thang, Ui.tien(hd.tienThue))));
+        b.txtPhu.setText(ContractDetailActivity.thoiHan(this, hd));
+        b.getRoot().setOnClickListener(v -> moHopDong.launch(ContractDetailActivity.intent(this, hd.id)));
     });
 
     private final ActivityResultLauncher<Intent> moForm = registerForActivityResult(
@@ -84,14 +111,16 @@ public class ApartmentDetailActivity extends AppCompatActivity {
                 }
             });
 
-    /** What one load returns: the apartment with residents, and its invoices. */
+    /** What one load returns: the apartment with residents, its invoices and its leases. */
     private static final class DuLieu {
         final CanHo canHo;
         final List<HoaDon> hoaDon;
+        final List<HopDong> hopDong;
 
-        DuLieu(CanHo canHo, List<HoaDon> hoaDon) {
+        DuLieu(CanHo canHo, List<HoaDon> hoaDon, List<HopDong> hopDong) {
             this.canHo = canHo;
             this.hoaDon = hoaDon;
+            this.hopDong = hopDong;
         }
     }
 
@@ -125,6 +154,7 @@ public class ApartmentDetailActivity extends AppCompatActivity {
         binding.recycler.setLayoutManager(new GridLayoutManager(this, Ui.soCot(binding.getRoot())));
         binding.tabs.addTab(binding.tabs.newTab().setText(R.string.tab_cu_dan), tab == 0);
         binding.tabs.addTab(binding.tabs.newTab().setText(R.string.tab_hoa_don_ngan), tab == 1);
+        binding.tabs.addTab(binding.tabs.newTab().setText(R.string.hop_dong), tab == 2);
         binding.tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab t) {
@@ -140,7 +170,13 @@ public class ApartmentDetailActivity extends AppCompatActivity {
             public void onTabReselected(TabLayout.Tab t) {
             }
         });
-        binding.fabThem.setOnClickListener(v -> moForm.launch(ResidentFormActivity.intent(this, canHoId)));
+        binding.fabThem.setOnClickListener(v -> {
+            if (tab == 2) {
+                taoHopDong.launch(ContractFormActivity.intent(this, canHoId));
+            } else {
+                moForm.launch(ResidentFormActivity.intent(this, canHoId));
+            }
+        });
         hienTab();
         tai();
     }
@@ -154,7 +190,8 @@ public class ApartmentDetailActivity extends AppCompatActivity {
     private void tai() {
         dangTai(true);
         BillingRepository billing = new BillingRepository(this);
-        Async.run(() -> new DuLieu(repository.chiTiet(canHoId), billing.hoaDonCuaCanHo(canHoId)),
+        ContractRepository contracts = new ContractRepository(this);
+        Async.run(() -> new DuLieu(repository.chiTiet(canHoId), billing.hoaDonCuaCanHo(canHoId), contracts.cuaCanHo(canHoId)),
                 new Async.Callback<DuLieu>() {
                     @Override
                     public void onSuccess(DuLieu result) {
@@ -164,8 +201,10 @@ public class ApartmentDetailActivity extends AppCompatActivity {
                         binding.txtThongTin.setText(getString(R.string.toa_dien_tich, canHo.tenToaNha, Ui.so(canHo.dienTich)));
                         binding.tabs.getTabAt(0).setText(getString(R.string.tab_dem, getString(R.string.tab_cu_dan), canHo.cuDan.size()));
                         binding.tabs.getTabAt(1).setText(getString(R.string.tab_dem, getString(R.string.tab_hoa_don_ngan), result.hoaDon.size()));
+                        binding.tabs.getTabAt(2).setText(getString(R.string.tab_dem, getString(R.string.hop_dong), result.hopDong.size()));
                         adapter.setData(canHo.cuDan);
                         hoaDonAdapter.setData(result.hoaDon);
+                        hopDongAdapter.setData(result.hopDong);
                         hienTab();
                     }
 
@@ -180,13 +219,15 @@ public class ApartmentDetailActivity extends AppCompatActivity {
     }
 
     private void hienTab() {
-        binding.recycler.setAdapter(tab == 0 ? adapter : hoaDonAdapter);
-        binding.fabThem.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
+        RecyclerView.Adapter<?> dangXem = tab == 0 ? adapter : tab == 1 ? hoaDonAdapter : hopDongAdapter;
+        binding.recycler.setAdapter(dangXem);
+        binding.fabThem.setVisibility(tab == 1 ? View.GONE : View.VISIBLE);
+        binding.fabThem.setText(tab == 2 ? R.string.tao_hop_dong : R.string.them_cu_dan);
         if (canHo == null) {
             return;
         }
-        boolean trong = tab == 0 ? canHo.cuDan.isEmpty() : hoaDonAdapter.getItemCount() == 0;
-        hienTrangThai(!trong ? null : getString(tab == 0 ? R.string.chua_co_cu_dan : R.string.chua_co_hoa_don));
+        hienTrangThai(dangXem.getItemCount() > 0 ? null : getString(tab == 0 ? R.string.chua_co_cu_dan
+                : tab == 1 ? R.string.chua_co_hoa_don : R.string.chua_co_hop_dong));
     }
 
     /** Edit code, area or building; only changed fields are sent. Buildings come from the apartment list. */

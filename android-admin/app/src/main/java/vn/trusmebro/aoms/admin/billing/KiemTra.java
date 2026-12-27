@@ -9,8 +9,8 @@ import java.util.regex.Pattern;
  * The backend still re-validates everything.
  */
 public final class KiemTra {
-    /** khoan_phi.don_gia is NUMERIC(15, 2). */
-    private static final BigDecimal DON_GIA_TOI_DA = new BigDecimal("9999999999999.99");
+    /** Money columns are NUMERIC(15, 2). */
+    private static final BigDecimal SO_TIEN_TOI_DA = new BigDecimal("9999999999999.99");
     private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     private static final Pattern SDT = Pattern.compile("^[0-9+ ]{8,20}$");
 
@@ -27,27 +27,45 @@ public final class KiemTra {
         return null;
     }
 
-    /** Accepts "7000" or "7000.5"; rejects zero, negatives, more than 2 decimals and overflow. */
     public static String donGia(String value) {
+        return soTien(value, "đơn giá");
+    }
+
+    /**
+     * A positive amount: accepts "7000" or "7000.5"; rejects zero, negatives, more than 2 decimals and
+     * overflow. ten is the lower-case field name used in the messages.
+     */
+    public static String soTien(String value, String ten) {
         if (value == null || value.trim().isEmpty()) {
-            return "Nhập đơn giá";
+            return "Nhập " + ten;
         }
+        String tenHoa = Character.toUpperCase(ten.charAt(0)) + ten.substring(1);
         BigDecimal so;
         try {
             so = new BigDecimal(value.trim());
         } catch (NumberFormatException e) {
-            return "Đơn giá phải là số";
+            return tenHoa + " phải là số";
         }
         if (so.signum() <= 0) {
-            return "Đơn giá phải lớn hơn 0";
+            return tenHoa + " phải lớn hơn 0";
         }
         if (so.stripTrailingZeros().scale() > 2) {
             return "Tối đa 2 chữ số thập phân";
         }
-        if (so.compareTo(DON_GIA_TOI_DA) > 0) {
-            return "Đơn giá quá lớn";
+        if (so.compareTo(SO_TIEN_TOI_DA) > 0) {
+            return tenHoa + " quá lớn";
         }
         return null;
+    }
+
+    /** Day of the month that exists in every month, as the backend requires. */
+    public static String ngayTrongThang(String value) {
+        try {
+            int ngay = Integer.parseInt(value.trim());
+            return ngay >= 1 && ngay <= 28 ? null : "Từ ngày 1 đến 28";
+        } catch (RuntimeException e) {
+            return "Từ ngày 1 đến 28";
+        }
     }
 
     public static String email(String value) {

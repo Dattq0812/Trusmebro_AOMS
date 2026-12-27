@@ -92,6 +92,18 @@ public class KiemTraTest {
     }
 
     @Test
+    public void tienThueVaNgayHopDong() {
+        assertNull(KiemTra.soTien("8500000", "tiền thuê"));
+        assertEquals("Nhập tiền thuê", KiemTra.soTien("", "tiền thuê"));
+        assertEquals("Tiền thuê phải lớn hơn 0", KiemTra.soTien("0", "tiền thuê"));
+        assertNull(KiemTra.ngayTrongThang("1"));
+        assertNull(KiemTra.ngayTrongThang("28"));
+        assertNotNull(KiemTra.ngayTrongThang("0"));
+        assertNotNull(KiemTra.ngayTrongThang("29"));
+        assertNotNull(KiemTra.ngayTrongThang(""));
+    }
+
+    @Test
     public void idDuong() {
         assertNull(KiemTra.idDuong("12"));
         assertNotNull(KiemTra.idDuong("0"));

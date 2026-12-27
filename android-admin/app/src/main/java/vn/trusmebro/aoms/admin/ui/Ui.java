@@ -37,6 +37,7 @@ import java.util.TimeZone;
 import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Session;
+import vn.trusmebro.aoms.admin.model.HopDong;
 import vn.trusmebro.aoms.admin.model.SuCo;
 
 final class Ui {
@@ -135,6 +136,18 @@ final class Ui {
             nhan(pill, pill.getContext().getString(R.string.da_duyet), R.color.status_ok_bg, R.color.status_ok_fg);
         } else {
             nhan(pill, pill.getContext().getString(R.string.tu_choi), R.color.status_bad_bg, R.color.status_bad_fg);
+        }
+    }
+
+    /** Lease status pill (NHAP, DA_KY, DA_CHAM_DUT). */
+    static void nhanHopDong(TextView pill, String trangThai) {
+        pill.setVisibility(View.VISIBLE);
+        if (HopDong.NHAP.equals(trangThai)) {
+            nhan(pill, pill.getContext().getString(R.string.ban_nhap), R.color.status_warn_bg, R.color.status_warn_fg);
+        } else if (HopDong.DA_KY.equals(trangThai)) {
+            nhan(pill, pill.getContext().getString(R.string.da_ky), R.color.status_ok_bg, R.color.status_ok_fg);
+        } else {
+            nhan(pill, pill.getContext().getString(R.string.da_cham_dut), R.color.status_muted_bg, R.color.status_muted_fg);
         }
     }
 
