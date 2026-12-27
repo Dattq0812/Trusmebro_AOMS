@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import okhttp3.RequestBody;
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.DELETE;
@@ -13,6 +14,7 @@ import retrofit2.http.POST;
 import retrofit2.http.PUT;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
+import retrofit2.http.Url;
 import vn.trusmebro.aoms.admin.model.BaoCaoDong;
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.DangKy;
@@ -35,6 +37,10 @@ public interface ApiService {
 
     @POST("api/nguoi-dung")
     Call<ApiResponse<NguoiDung>> taoNguoiDung(@Body Map<String, Object> body);
+
+    /** path: "/api/su-co/5/anh" or "/api/thanh-toan/7/anh-bien-lai", as the backend sent it. */
+    @GET
+    Call<ResponseBody> anh(@Url String path);
 
     @GET("api/toa-nha")
     Call<ApiResponse<List<ToaNha>>> toaNha();
