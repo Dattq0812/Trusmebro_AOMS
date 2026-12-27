@@ -356,11 +356,21 @@ OpenAPI spec đầy đủ nằm tại [openapi.yaml](./openapi.yaml).
 ```text
 POST   /api/auth/dang-nhap
 GET    /api/me
+GET    /api/toa-nha
+POST   /api/toa-nha
+PATCH  /api/toa-nha/:id
 GET    /api/can-ho
+POST   /api/can-ho
 GET    /api/can-ho/:id
+PATCH  /api/can-ho/:id
 POST   /api/can-ho/:id/cu-dan
 DELETE /api/can-ho/:id/cu-dan/:nguoiDungId
 ```
+
+`/api/toa-nha` và `POST`/`PATCH /api/can-ho` chỉ dành cho `QUAN_LY`. Tòa nhà cần `ten`
+(không trùng) và `diaChi`; căn hộ cần `toaNhaId`, `maCanHo` (không trùng trong tòa) và
+`dienTich`, thêm `tang` và các trường khác tùy chọn. Chưa có API xóa vì xóa tòa nhà hoặc
+căn hộ sẽ xóa luôn cư dân và hóa đơn đi kèm.
 
 ### Hợp đồng thuê và hóa đơn tự động — Phase 7
 
