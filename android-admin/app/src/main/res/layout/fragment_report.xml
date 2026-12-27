@@ -101,6 +101,14 @@
             android:paddingTop="12dp">
 
             <include
+                android:id="@+id/statLapDay"
+                layout="@layout/view_stat"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="6dp"
+                android:layout_weight="1" />
+
+            <include
                 android:id="@+id/statXuLy"
                 layout="@layout/view_stat"
                 android:layout_width="0dp"

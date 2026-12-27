@@ -43,6 +43,24 @@ public class CanHo {
         return ten;
     }
 
+    /** Nobody is registered here today, neither an owner nor a tenant. */
+    public boolean trong() {
+        return cuDan.isEmpty();
+    }
+
+    public static int soTrong(Collection<CanHo> canHo) {
+        int n = 0;
+        for (CanHo item : canHo) {
+            n += item.trong() ? 1 : 0;
+        }
+        return n;
+    }
+
+    /** Share of apartments with someone in them, 0-100. Rounded down, so 100 means not one is empty. */
+    public static int phanTramLapDay(int soTrong, int tong) {
+        return tong == 0 ? 0 : (tong - soTrong) * 100 / tong;
+    }
+
     /** How many different people live in these apartments; someone with two apartments counts once. */
     public static int soCuDan(Collection<CanHo> canHo) {
         Set<Integer> id = new HashSet<>();

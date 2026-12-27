@@ -19,6 +19,7 @@ import java.util.List;
 
 import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.billing.CongNo;
+import vn.trusmebro.aoms.admin.data.ApartmentRepository;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.BillingRepository;
@@ -28,6 +29,7 @@ import vn.trusmebro.aoms.admin.data.Session;
 import vn.trusmebro.aoms.admin.databinding.FragmentHomeBinding;
 import vn.trusmebro.aoms.admin.databinding.ItemFeatureBinding;
 import vn.trusmebro.aoms.admin.databinding.ItemMenuBinding;
+import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.DangKy;
 import vn.trusmebro.aoms.admin.model.SuCo;
 
@@ -45,6 +47,8 @@ public class HomeFragment extends Fragment {
         int canHoNo;
         int noTrenNguong;
         BigDecimal tongNo = BigDecimal.ZERO;
+        int soCanHo;
+        int soCanTrong;
         int thangMayCho;
         int dichVuCho;
     }
@@ -66,6 +70,7 @@ public class HomeFragment extends Fragment {
         binding.oChoDuyet.setOnClickListener(v -> mo(HostActivity.THU_PHI));
         binding.oCongNo.setOnClickListener(v -> mo(HostActivity.CONG_NO));
         binding.oSuCo.setOnClickListener(v -> tab(R.id.nav_su_co));
+        binding.oLapDay.setOnClickListener(v -> tab(R.id.nav_can_ho));
         binding.oBaoCao.setOnClickListener(v -> mo(HostActivity.BAO_CAO));
 
         veLuoi();
@@ -136,6 +141,7 @@ public class HomeFragment extends Fragment {
         BillingRepository billing = new BillingRepository(requireContext());
         IncidentRepository incidents = new IncidentRepository(requireContext());
         ServiceRepository services = new ServiceRepository(requireContext());
+        ApartmentRepository apartments = new ApartmentRepository(requireContext());
         Async.run(() -> {
             TongQuan tq = new TongQuan();
             tq.choDuyet = billing.thanhToanChoDuyet().size();
@@ -145,6 +151,9 @@ public class HomeFragment extends Fragment {
                 tq.noTrenNguong += no.noTrenNguong() ? 1 : 0;
                 tq.tongNo = tq.tongNo.add(no.tong);
             }
+            List<CanHo> canHo = apartments.danhSach();
+            tq.soCanHo = canHo.size();
+            tq.soCanTrong = CanHo.soTrong(canHo);
             tq.thangMayCho = choDuyet(services.dangKy(ServiceRepository.THANG_MAY));
             tq.dichVuCho = choDuyet(services.dangKy(ServiceRepository.DICH_VU));
             return tq;
@@ -159,6 +168,8 @@ public class HomeFragment extends Fragment {
                 binding.txtChoDuyet.setText(String.valueOf(tq.choDuyet));
                 binding.txtSuCo.setText(String.valueOf(tq.suCoMoi));
                 binding.txtCongNo.setText(Ui.tien(tq.tongNo));
+                binding.txtLapDay.setText(tq.soCanHo == 0 ? getString(R.string.chua_co_can_ho)
+                        : getString(R.string.lap_day_trang_chu, CanHo.phanTramLapDay(tq.soCanTrong, tq.soCanHo), tq.soCanTrong));
                 hienViec(tq);
             }
 
@@ -171,6 +182,7 @@ public class HomeFragment extends Fragment {
                 binding.txtChoDuyet.setText("—");
                 binding.txtSuCo.setText("—");
                 binding.txtCongNo.setText("—");
+                binding.txtLapDay.setText(R.string.ty_le_lap_day);
                 binding.dsViec.removeAllViews();
                 binding.txtLoi.setText(getString(R.string.keo_thu_lai, ApiException.thongBao(error)));
                 binding.txtLoi.setVisibility(View.VISIBLE);

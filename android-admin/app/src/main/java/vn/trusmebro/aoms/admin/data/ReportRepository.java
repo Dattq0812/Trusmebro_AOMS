@@ -33,6 +33,9 @@ public final class ReportRepository {
         public final List<HoaDon> chuaDong = new ArrayList<>();
         /** Apartment id → names of the people living there now. */
         public final Map<Integer, List<String>> nguoiO = new HashMap<>();
+        /** Today's numbers whatever the month: the backend keeps no history of empty apartments. */
+        public int soCanHo;
+        public int soCanTrong;
 
         DuLieu(String thang, Map<String, BigDecimal> doanhThu6Thang, BigDecimal conNo, Map<String, Integer> suCo,
                Map<String, int[]> dichVu, Map<String, Integer> tienIch, BaoCao.ThoiGianXuLy thoiGianXuLy) {
@@ -76,7 +79,10 @@ public final class ReportRepository {
                 duLieu.chuaDong.add(hoaDon);
             }
         }
-        for (CanHo canHo : ApiClient.goi(context, api.danhSachCanHo()).duLieu) {
+        List<CanHo> tatCaCanHo = ApiClient.goi(context, api.danhSachCanHo()).duLieu;
+        duLieu.soCanHo = tatCaCanHo.size();
+        duLieu.soCanTrong = CanHo.soTrong(tatCaCanHo);
+        for (CanHo canHo : tatCaCanHo) {
             duLieu.nguoiO.put(canHo.id, canHo.hoTen(null));
         }
         return duLieu;
