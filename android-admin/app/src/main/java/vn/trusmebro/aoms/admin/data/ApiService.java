@@ -63,6 +63,13 @@ public interface ApiService {
     @GET("api/hoa-don/{id}")
     Call<ApiResponse<HoaDon>> chiTietHoaDon(@Path("id") int id);
 
+    /** Adds a fee to one unpaid, not overdue invoice; the backend recomputes the total. */
+    @POST("api/hoa-don/{id}/khoan-phat-sinh")
+    Call<ApiResponse<Object>> themKhoanPhatSinh(@Path("id") int hoaDonId, @Body Map<String, Object> body);
+
+    @DELETE("api/hoa-don/{id}/khoan-phat-sinh/{khoanId}")
+    Call<ApiResponse<Object>> xoaKhoanPhatSinh(@Path("id") int hoaDonId, @Path("khoanId") int khoanId);
+
     /** 404 until a payment for the invoice is approved. */
     @GET("api/hoa-don/{id}/bien-lai")
     Call<ApiResponse<HoaDon.BienLai>> bienLai(@Path("id") int hoaDonId);

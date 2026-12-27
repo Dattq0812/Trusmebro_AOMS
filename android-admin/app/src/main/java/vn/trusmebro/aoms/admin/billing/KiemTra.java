@@ -1,6 +1,7 @@
 package vn.trusmebro.aoms.admin.billing;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -63,6 +64,19 @@ public final class KiemTra {
             return null;
         }
         return SDT.matcher(value.trim()).matches() ? null : "Số điện thoại 8–20 chữ số";
+    }
+
+    /** A number in (0, toiDa] with at most 2 decimals. ten is the field name in lower case. */
+    public static String soDuong(String value, String ten, int toiDa) {
+        try {
+            BigDecimal so = new BigDecimal(value.trim());
+            if (so.signum() > 0 && so.compareTo(BigDecimal.valueOf(toiDa)) <= 0 && so.stripTrailingZeros().scale() <= 2) {
+                return null;
+            }
+        } catch (RuntimeException ignored) {
+            // null or not a number: same message
+        }
+        return String.format(Locale.forLanguageTag("vi-VN"), "Nhập %s từ trên 0 đến %,d, tối đa 2 số lẻ", ten, toiDa);
     }
 
     public static String matKhau(String value) {

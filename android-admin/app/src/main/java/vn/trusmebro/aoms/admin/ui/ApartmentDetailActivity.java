@@ -53,12 +53,15 @@ public class ApartmentDetailActivity extends AppCompatActivity {
     private int tab;
     private final Adapter adapter = new Adapter();
 
+    /** The invoice total may have changed on the detail screen, so reload when coming back. */
+    private final ActivityResultLauncher<Intent> moHoaDon = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> tai());
     private final CardAdapter<HoaDon> hoaDonAdapter = new CardAdapter<>((b, hd) -> {
         b.txtTieuDe.setText(getString(R.string.thang_x, Ui.thang(hd.thang)));
         Ui.nhanHoaDon(b.txtNhan, hd.trangThai);
         b.txtChiTiet.setText(Ui.tien(hd.tongTien));
         b.txtPhu.setText(getString(R.string.han_nop_x, Ui.ngayTuServer(hd.hanNop)));
-        b.getRoot().setOnClickListener(v -> startActivity(InvoiceDetailActivity.intent(this, hd.id)));
+        b.getRoot().setOnClickListener(v -> moHoaDon.launch(InvoiceDetailActivity.intent(this, hd.id)));
     });
 
     private final ActivityResultLauncher<Intent> moForm = registerForActivityResult(

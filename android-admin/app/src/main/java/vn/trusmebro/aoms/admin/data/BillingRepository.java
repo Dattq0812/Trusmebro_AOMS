@@ -74,6 +74,15 @@ public final class BillingRepository {
         return ApiClient.goi(context, api.chiTietHoaDon(id)).duLieu;
     }
 
+    public void themKhoanPhatSinh(int hoaDonId, String tenKhoan, BigDecimal soLuong, BigDecimal donGia) throws Exception {
+        ApiClient.goi(context, api.themKhoanPhatSinh(hoaDonId, ApiResponse.body(
+                "tenKhoan", tenKhoan, "soLuong", soLuong, "donGia", donGia)));
+    }
+
+    public void xoaKhoanPhatSinh(int hoaDonId, int khoanId) throws Exception {
+        ApiClient.goi(context, api.xoaKhoanPhatSinh(hoaDonId, khoanId));
+    }
+
     /** The receipt, or null when the invoice has none yet (backend answers 404). */
     public HoaDon.BienLai bienLai(int hoaDonId) throws Exception {
         try {
