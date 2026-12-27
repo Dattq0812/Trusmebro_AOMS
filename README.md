@@ -705,6 +705,7 @@ tòa nhà mình đang cư trú. Admin tạo tiện ích/khung giờ, xem và duy
 ```text
 GET    /api/tien-ich
 POST   /api/tien-ich
+PATCH  /api/tien-ich/:id
 POST   /api/tien-ich/:id/khung-gio
 POST   /api/tien-ich/:id/dat-cho
 GET    /api/dat-tien-ich
@@ -723,6 +724,7 @@ PATCH  /api/thang-may/dang-ky/:id/duyet
 PATCH  /api/thang-may/dang-ky/:id/tu-choi
 POST   /api/khach-tham
 GET    /api/khach-tham
+PATCH  /api/khach-tham/:id/trang-thai
 POST   /api/dang-ky-dich-vu
 GET    /api/dang-ky-dich-vu
 PATCH  /api/dang-ky-dich-vu/:id/duyet
@@ -791,7 +793,8 @@ ghi chú bàn giao và mã đồng hồ điện/nước; chỉ quản lý cập 
 Đăng ký thang máy yêu cầu `canHoId`, `ngayChuyen` (`YYYY-MM-DD`),
 `gioBatDau`, `gioKetThuc`, `ghiChu` tùy chọn. Khai báo khách yêu cầu `canHoId`,
 `tenKhach`, `batDau`, `ketThuc` theo ISO 8601 kèm múi giờ; thời gian bắt đầu
-không được ở quá khứ. Đăng ký dịch vụ yêu cầu `canHoId`, `tenDichVu`, và
+không được ở quá khứ. Hai đăng ký thang máy cùng tòa không được trùng giờ (409).
+Quản lý ghi nhận khách `DA_VAO` rồi `DA_RA` (cần migration `016_visitor_status.sql`). Đăng ký dịch vụ yêu cầu `canHoId`, `tenDichVu`, và
 `moTa` tùy chọn. Các yêu cầu bắt đầu ở `CHO_DUYET`; Admin duyệt hoặc từ chối.
 
 ### Thông báo và báo cáo — Phase 6
