@@ -191,7 +191,13 @@
     <string name="chua_co_bien_lai">Chưa có biên lai: hóa đơn chưa được thanh toán và duyệt.</string>
     <string name="dang_ky_dich_vu_bao_cao">Đăng ký thang máy, dịch vụ, khách thăm</string>
     <string name="xac_nhan">Xác nhận</string>
-    <string name="doanh_thu_thang_nay">Doanh thu tháng này</string>
+    <string name="doanh_thu_trong_thang">Doanh thu trong tháng</string>
+    <string name="bao_cao_thang">Báo cáo tháng</string>
+    <string name="ai_con_no">Ai còn nợ tháng này</string>
+    <string name="con_no_ghi_chu">Bấm vào một căn để xem hóa đơn</string>
+    <string name="da_dong_du">Cả %1$d hóa đơn đã được thanh toán</string>
+    <string name="so_hoa_don_da_thu">%1$d/%2$d hóa đơn</string>
+    <string name="so_hoa_don_chua_dong">%1$d hóa đơn chưa thu</string>
     <string name="da_thu">Đã thu</string>
     <string name="con_no">Còn nợ</string>
     <string name="ty_le_thu">Tỉ lệ thu</string>
@@ -319,7 +325,7 @@
     <string name="qua_han">Quá hạn</string>
     <string name="xu_ly_su_co_tb">Thời gian xử lý sự cố trung bình</string>
     <string name="xu_ly_tren_x_su_co">Từ lúc báo đến lúc hoàn tất · %1$d sự cố đã xong</string>
-    <string name="chua_co_su_co_hoan_tat">Chưa có sự cố nào hoàn tất</string>
+    <string name="chua_co_su_co_hoan_tat">Chưa có sự cố nào của tháng này hoàn tất</string>
     <string name="thoi_gian_ngay_gio">%1$d ngày %2$d giờ</string>
     <string name="thoi_gian_gio_phut">%1$d giờ %2$d phút</string>
     <string name="thoi_gian_phut">%1$d phút</string>
@@ -381,8 +387,6 @@
 
     <string name="hoa_don_thang_x">Hóa đơn tháng %1$s</string>
     <string name="stat_tren_tong">trên tổng phải thu</string>
-    <string name="stat_thang_nay">tháng này</string>
-    <string name="stat_chua_thanh_toan">chưa thu tháng này</string>
     <string name="phan_tram_da_thu">%1$d%%\nđã thu</string>
     <string name="mo_ta_bieu_do_thu">Đã thu %1$s, còn nợ %2$s</string>
     <string name="chua_co_hoa_don_thang">Chưa có hóa đơn tháng này</string>

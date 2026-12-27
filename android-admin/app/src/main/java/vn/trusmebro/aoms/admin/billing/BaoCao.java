@@ -125,6 +125,17 @@ public final class BaoCao {
         return new ThoiGianXuLy(dem, dem == 0 ? 0 : Math.round(tongMs / (double) dem / 60_000));
     }
 
+    /** Incidents reported in {@code thang} (yyyy-MM). */
+    public static List<SuCo> suCoTrongThang(List<SuCo> suCo, String thang) {
+        List<SuCo> result = new ArrayList<>();
+        for (SuCo sc : suCo) {
+            if (thang.equals(Thang.cua(sc.taoLuc))) {
+                result.add(sc);
+            }
+        }
+        return result;
+    }
+
     /** Incident count per status over all months and buildings, in workflow order. */
     public static Map<String, Integer> suCoTheoTrangThai(List<BaoCaoDong> rows, String[] thuTu) {
         Map<String, Integer> result = new LinkedHashMap<>();

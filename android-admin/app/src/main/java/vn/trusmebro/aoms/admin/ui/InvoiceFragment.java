@@ -85,7 +85,7 @@ public class InvoiceFragment extends Fragment {
         binding.statDaPhatHanh.txtNhan.setText(R.string.da_phat_hanh);
         binding.statBoQua.txtNhan.setText(R.string.bo_qua);
 
-        String[] months = thangGanDay(6);
+        String[] months = Ui.thangGanDay(6);
         String[] nhan = new String[months.length];
         for (int i = 0; i < months.length; i++) {
             nhan[i] = Ui.thang(months[i]);
@@ -380,18 +380,6 @@ public class InvoiceFragment extends Fragment {
 
     private void thongBao(String message) {
         Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).setAnchorView(binding.btnChot).show();
-    }
-
-    /** Current month first, then the previous ones, as yyyy-MM. */
-    private static String[] thangGanDay(int count) {
-        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM", Locale.US);
-        Calendar month = Calendar.getInstance();
-        String[] result = new String[count];
-        for (int i = 0; i < count; i++) {
-            result[i] = format.format(month.getTime());
-            month.add(Calendar.MONTH, -1);
-        }
-        return result;
     }
 
     private static Calendar batDauThangUtc(String yyyyMm) {

@@ -29,6 +29,7 @@ import java.text.NumberFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -277,6 +278,18 @@ final class Ui {
         } catch (ParseException e) {
             return value;
         }
+    }
+
+    /** Current month first, then the previous ones, as yyyy-MM. */
+    static String[] thangGanDay(int count) {
+        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM", Locale.US);
+        Calendar month = Calendar.getInstance();
+        String[] result = new String[count];
+        for (int i = 0; i < count; i++) {
+            result[i] = format.format(month.getTime());
+            month.add(Calendar.MONTH, -1);
+        }
+        return result;
     }
 
     /** "2026-10" → "10/2026". */
