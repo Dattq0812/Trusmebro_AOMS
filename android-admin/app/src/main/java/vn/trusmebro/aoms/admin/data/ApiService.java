@@ -16,6 +16,7 @@ import retrofit2.http.Query;
 import vn.trusmebro.aoms.admin.model.BaoCaoDong;
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.DangKy;
+import vn.trusmebro.aoms.admin.model.DatTienIch;
 import vn.trusmebro.aoms.admin.model.HoaDon;
 import vn.trusmebro.aoms.admin.model.HopDong;
 import vn.trusmebro.aoms.admin.model.KhoanPhi;
@@ -141,6 +142,10 @@ public interface ApiService {
 
     @GET("api/tien-ich")
     Call<ApiResponse<List<TienIch>>> tienIch();
+
+    /** Every booking still held (not cancelled), past slots included. */
+    @GET("api/dat-tien-ich?trangThai=DA_DAT")
+    Call<ApiResponse<List<DatTienIch>>> datTienIch();
 
     @POST("api/tien-ich")
     Call<ApiResponse<Object>> taoTienIch(@Body Map<String, Object> body);
