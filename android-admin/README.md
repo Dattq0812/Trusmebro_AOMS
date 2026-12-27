@@ -35,6 +35,9 @@ Backend vẫn kiểm tra quyền ở mọi API; app chỉ ẩn những gì vai t
 Sức chứa khung giờ được backend kiểm tra trong transaction khi cư dân đặt chỗ (app cư dân); app này tạo khung giờ
 (không vượt sức chứa tiện ích, phải ở tương lai, gửi kèm múi giờ thiết bị) và theo dõi số chỗ đã đặt.
 
+Hạn nộp ở màn Hóa đơn chỉ đổi sau khi bấm **Đổi** và xác nhận; hạn mới áp dụng cho các hóa đơn sắp gửi, hóa đơn đã gửi
+giữ hạn cũ. Muốn biết tiền thu trong một ngày hay một khoảng ngày thì vào Thu phí › **Đã thu** và chọn ngày.
+
 Gọi API bằng **Retrofit 2 + Gson** theo Phụ lục 2 của đề (`data/ApiService`, `data/ApiClient`): interceptor tự gắn JWT,
 timeout 90 giây cho Render gói Free, log HTTP mức BASIC chỉ ở bản debug và che header `Authorization`.
 

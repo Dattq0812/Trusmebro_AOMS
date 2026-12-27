@@ -51,7 +51,7 @@ public class InvoiceFragmentTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
             scenario.onActivity(a -> {
-                assertEquals("29/01/2027", ((TextView) a.findViewById(R.id.edtHanNop)).getText().toString());
+                assertEquals("29/01/2027", ((TextView) a.findViewById(R.id.txtHanNop)).getText().toString());
                 assertEquals("2027-01-29", hoaDon(a).hanNop); // the value sent to the backend
                 assertEquals(6, ((AutoCompleteTextView) a.findViewById(R.id.edtThang)).getAdapter().getCount());
             });

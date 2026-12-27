@@ -13,5 +13,7 @@ public class ThanhToan {
     /** CHO_DUYET, DA_DUYET, TU_CHOI, THAT_BAI */
     public String trangThai;
     public String ghiChu;
+    /** When the money was accepted; null until then. */
+    public String duyetLuc;
     public String taoLuc;
 }

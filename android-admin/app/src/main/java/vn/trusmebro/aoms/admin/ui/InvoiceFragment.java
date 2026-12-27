@@ -108,8 +108,7 @@ public class InvoiceFragment extends Fragment {
             taiDuLieu();
         });
 
-        binding.edtHanNop.setOnClickListener(v -> chonHanNop());
-        binding.layoutHanNop.setEndIconOnClickListener(v -> chonHanNop());
+        binding.btnDoiHan.setOnClickListener(v -> chonHanNop());
         binding.btnChot.setOnClickListener(v -> xacNhan());
         binding.txtTrangThai.setOnClickListener(v -> taiDuLieu());
         taiDuLieu();
@@ -164,7 +163,7 @@ public class InvoiceFragment extends Fragment {
     private void xacNhan() {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(getString(R.string.chot_hoa_don_hoi, Ui.thang(thang)))
-                .setMessage(getString(R.string.chot_hoa_don_mo_ta, soSePhatHanh(), Ui.tien(tongSePhatHanh()), binding.edtHanNop.getText()))
+                .setMessage(getString(R.string.chot_hoa_don_mo_ta, soSePhatHanh(), Ui.tien(tongSePhatHanh()), binding.txtHanNop.getText()))
                 .setNegativeButton(R.string.huy, null)
                 .setPositiveButton(R.string.chot_hoa_don, (dialog, which) -> chotHoaDon())
                 .show();
@@ -215,33 +214,52 @@ public class InvoiceFragment extends Fragment {
         return due.getTimeInMillis();
     }
 
+    /** Not before today: the backend refuses an invoice that is due before it is issued. */
     private void chonHanNop() {
+        long somNhat = Math.max(batDauThangUtc(thang).getTimeInMillis(), MaterialDatePicker.todayInUtcMilliseconds());
         CalendarConstraints constraints = new CalendarConstraints.Builder()
-                .setValidator(DateValidatorPointForward.from(batDauThangUtc(thang).getTimeInMillis()))
+                .setValidator(DateValidatorPointForward.from(somNhat))
                 .build();
         MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
                 .setTitleText(R.string.han_nop)
                 .setSelection(parseUtc(hanNop))
                 .setCalendarConstraints(constraints)
                 .build();
-        picker.addOnPositiveButtonClickListener(this::datHanNop);
+        picker.addOnPositiveButtonClickListener(this::xacNhanHanNop);
         picker.show(getChildFragmentManager(), "han_nop");
+    }
+
+    /** The due date goes on every invoice about to be sent, so it only changes after an explicit yes. */
+    private void xacNhanHanNop(long utcMillis) {
+        String moi = format("dd/MM/yyyy").format(utcMillis);
+        if (moi.contentEquals(binding.txtHanNop.getText())) {
+            return;
+        }
+        String moTa = getString(R.string.doi_han_nop_mo_ta, binding.txtHanNop.getText(), moi, soSePhatHanh(), soDaPhatHanh());
+        long conNgay = (utcMillis - MaterialDatePicker.todayInUtcMilliseconds()) / 86_400_000L;
+        if (conNgay <= 3) {
+            moTa += getString(R.string.han_nop_gan, conNgay);
+        }
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(getString(R.string.doi_han_nop_hoi, Ui.thang(thang)))
+                .setMessage(moTa)
+                .setNegativeButton(R.string.huy, null)
+                .setPositiveButton(R.string.doi_han_nop, (dialog, which) -> {
+                    datHanNop(utcMillis);
+                    thongBao(getString(R.string.da_doi_han_nop, Ui.thang(thang), moi));
+                })
+                .show();
     }
 
     /** MaterialDatePicker works in UTC millis; keep every date conversion in UTC to avoid off-by-one days. */
     void datHanNop(long utcMillis) {
         hanNop = format("yyyy-MM-dd").format(utcMillis);
-        binding.edtHanNop.setText(format("dd/MM/yyyy").format(utcMillis));
+        binding.txtHanNop.setText(format("dd/MM/yyyy").format(utcMillis));
     }
 
     private void capNhatTongKet() {
         int soMoi = soSePhatHanh();
-        int soDaCo = 0;
-        for (CanHo item : canHo) {
-            if (daPhatHanh.containsKey(item.id)) {
-                soDaCo++;
-            }
-        }
+        int soDaCo = soDaPhatHanh();
         BigDecimal tong = tongSePhatHanh();
         binding.statSePhatHanh.txtGiaTri.setText(String.valueOf(soMoi));
         binding.statSePhatHanh.txtPhu.setText(Ui.tien(tong));
@@ -251,6 +269,7 @@ public class InvoiceFragment extends Fragment {
         binding.statBoQua.txtPhu.setText(getString(R.string.stat_thieu_phi));
         boolean coTheGui = binding.progress.getVisibility() != View.VISIBLE && soMoi > 0;
         binding.btnChot.setEnabled(coTheGui);
+        binding.btnDoiHan.setEnabled(coTheGui); // only invoices not sent yet take the new date
         // Nothing left to bill this month: hide the floating button instead of showing a greyed-out one.
         if (soMoi > 0) {
             binding.btnChot.show();
@@ -325,6 +344,16 @@ public class InvoiceFragment extends Fragment {
         return count;
     }
 
+    private int soDaPhatHanh() {
+        int count = 0;
+        for (CanHo item : canHo) {
+            if (daPhatHanh.containsKey(item.id)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     private BigDecimal tongSePhatHanh() {
         BigDecimal tong = BigDecimal.ZERO;
         for (CanHo item : canHo) {
@@ -340,6 +369,7 @@ public class InvoiceFragment extends Fragment {
         binding.progress.setVisibility(loading ? View.VISIBLE : View.INVISIBLE);
         if (loading) {
             binding.btnChot.setEnabled(false);
+            binding.btnDoiHan.setEnabled(false);
         }
     }
 
