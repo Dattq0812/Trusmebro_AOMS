@@ -104,8 +104,10 @@ public class FeeFormActivity extends AppCompatActivity {
         Ui.xoaLoiKhiSua(binding.layoutTen, binding.layoutDonGia);
         binding.edtCachTinh.setOnItemClickListener((p, v, pos, id) -> {
             binding.layoutCachTinh.setError(null);
-            binding.layoutDonGia.setHelperText(KhoanPhi.CACH_TINH[pos].equals(KhoanPhi.THEO_M2)
-                    ? getString(R.string.goi_y_theo_m2) : getString(R.string.goi_y_theo_can));
+            binding.layoutDonGia.setHelperText(getString(
+                    KhoanPhi.CACH_TINH[pos].equals(KhoanPhi.THEO_M2) ? R.string.goi_y_theo_m2
+                            : KhoanPhi.CACH_TINH[pos].equals(KhoanPhi.THEO_SO_LUONG) ? R.string.goi_y_theo_so_luong
+                            : R.string.goi_y_theo_can));
         });
         binding.btnLuu.setOnClickListener(v -> luu());
     }

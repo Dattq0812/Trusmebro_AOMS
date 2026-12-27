@@ -156,6 +156,19 @@ public final class KiemTra {
         return so.compareTo(new BigDecimal("99999999.99")) > 0 ? "Diện tích quá lớn" : null;
     }
 
+    /** Quantity of a THEO_SO_LUONG fee: 0 (not charged) to 1,000,000 with at most 2 decimals. */
+    public static String soLuongPhi(String value) {
+        try {
+            BigDecimal so = new BigDecimal(value.trim());
+            if (so.signum() < 0 || so.compareTo(new BigDecimal(1_000_000)) > 0) {
+                return "Từ 0 đến 1.000.000";
+            }
+            return so.stripTrailingZeros().scale() > 2 ? "Tối đa 2 số lẻ" : null;
+        } catch (NumberFormatException e) {
+            return "Nhập số, 0 nếu không có";
+        }
+    }
+
     /** Floor 0 (ground) to 200, the range the backend accepts. */
     public static String tang(String value) {
         try {

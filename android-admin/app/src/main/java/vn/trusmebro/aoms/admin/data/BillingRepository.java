@@ -11,6 +11,7 @@ import java.util.Map;
 
 import vn.trusmebro.aoms.admin.model.HoaDon;
 import vn.trusmebro.aoms.admin.model.KhoanPhi;
+import vn.trusmebro.aoms.admin.model.SoLuongPhi;
 import vn.trusmebro.aoms.admin.model.ThanhToan;
 
 /** Fees, invoices, payments and debts (backend Phase 3: src/routes/billing.js). */
@@ -36,6 +37,43 @@ public final class BillingRepository {
     public KhoanPhi suaKhoanPhi(int id, String ten, String cachTinh, BigDecimal donGia, String chuKy) throws Exception {
         return ApiClient.goi(context, api.suaKhoanPhi(id, ApiResponse.body(
                 "ten", ten, "cachTinh", cachTinh, "donGia", donGia, "chuKy", chuKy))).duLieu;
+    }
+
+    /** What every apartment of the fee's building will be charged for in {@code thang}. */
+    public List<SoLuongPhi> soLuong(int khoanPhiId, String thang) throws Exception {
+        return ApiClient.goi(context, api.soLuongPhi(khoanPhiId, thang)).duLieu;
+    }
+
+    /** soLuong: apartment id to quantity; apartments left out keep what they have. */
+    public List<SoLuongPhi> luuSoLuong(int khoanPhiId, String thang, Map<Integer, BigDecimal> soLuong) throws Exception {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (Map.Entry<Integer, BigDecimal> e : soLuong.entrySet()) {
+            rows.add(ApiResponse.body("canHoId", e.getKey(), "soLuong", e.getValue()));
+        }
+        return ApiClient.goi(context, api.luuSoLuongPhi(khoanPhiId, ApiResponse.body("thang", thang, "soLuong", rows))).duLieu;
+    }
+
+    /** Quantities of every THEO_SO_LUONG fee, for {@link vn.trusmebro.aoms.admin.billing.TinhPhi}. */
+    public Map<Integer, Map<Integer, BigDecimal>> soLuongTheoPhi(List<KhoanPhi> khoanPhi, String thang) throws Exception {
+        Map<Integer, Map<Integer, BigDecimal>> result = new HashMap<>();
+        for (KhoanPhi phi : khoanPhi) {
+            if (!KhoanPhi.THEO_SO_LUONG.equals(phi.cachTinh)) {
+                continue;
+            }
+            Map<Integer, BigDecimal> cuaPhi = new HashMap<>();
+            try {
+                for (SoLuongPhi row : soLuong(phi.id, thang)) {
+                    cuaPhi.put(row.canHoId, row.soLuong);
+                }
+            } catch (ApiException e) {
+                if (e.status == 404) {
+                    return Collections.emptyMap(); // older server: charges 1 per apartment
+                }
+                throw e;
+            }
+            result.put(phi.id, cuaPhi);
+        }
+        return result;
     }
 
     /** Apartment id to invoice total for invoices already issued in {@code thang}. */

@@ -21,6 +21,7 @@ import vn.trusmebro.aoms.admin.model.HoaDon;
 import vn.trusmebro.aoms.admin.model.HopDong;
 import vn.trusmebro.aoms.admin.model.KhoanPhi;
 import vn.trusmebro.aoms.admin.model.NguoiDung;
+import vn.trusmebro.aoms.admin.model.SoLuongPhi;
 import vn.trusmebro.aoms.admin.model.SuCo;
 import vn.trusmebro.aoms.admin.model.ThanhToan;
 import vn.trusmebro.aoms.admin.model.ThongBao;
@@ -92,6 +93,12 @@ public interface ApiService {
 
     @PATCH("api/khoan-phi/{id}")
     Call<ApiResponse<KhoanPhi>> suaKhoanPhi(@Path("id") int id, @Body Map<String, Object> body);
+
+    @GET("api/khoan-phi/{id}/so-luong")
+    Call<ApiResponse<List<SoLuongPhi>>> soLuongPhi(@Path("id") int id, @Query("thang") String thang);
+
+    @PUT("api/khoan-phi/{id}/so-luong")
+    Call<ApiResponse<List<SoLuongPhi>>> luuSoLuongPhi(@Path("id") int id, @Body Map<String, Object> body);
 
     /** thang = null lists every month. */
     @GET("api/hoa-don")

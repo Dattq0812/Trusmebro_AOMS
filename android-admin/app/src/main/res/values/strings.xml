@@ -315,6 +315,24 @@
 
     <string name="khong_doi_toa_nha">Không đổi được tòa nhà của khoản phí đã tạo</string>
     <string name="goi_y_theo_m2">Nhân với diện tích từng căn</string>
+    <string name="goi_y_theo_so_luong">Nhân với số lượng của từng căn, nhập hằng tháng ở danh sách khoản phí</string>
+    <string name="nhap_so_luong">Nhập số lượng</string>
+    <string name="so_luong_cua_can">Số lượng của căn %1$s</string>
+    <string name="so_luong_du">Cả %1$d căn đã có số lượng</string>
+    <string name="so_luong_con_thieu">%1$d/%2$d căn chưa có số lượng, khoản này sẽ không tính cho các căn đó</string>
+    <string name="chua_nhap">Chưa nhập</string>
+    <string name="da_nhap">Đã nhập</string>
+    <string name="dung_so_thang">Đang dùng số của tháng %1$s</string>
+    <string name="da_bao_phi_khong_doi">Đã báo phí, hóa đơn không đổi theo</string>
+    <string name="chua_nhap_x">Chưa nhập số lượng: %1$s</string>
+    <string name="luu_x_can">Lưu %1$d căn</string>
+    <string name="da_luu_so_luong">Đã lưu số lượng %1$d căn, tháng %2$s</string>
+    <string name="bo_so_luong_hoi">Bỏ số lượng chưa lưu?</string>
+    <string name="bo_so_luong_mo_ta">Số vừa nhập cho %1$d căn, tháng %2$s chưa được lưu.</string>
+    <string name="bo_thay_doi">Bỏ</string>
+    <string name="o_lai">Ở lại</string>
+    <string name="may_chu_chua_co_so_luong">Không tìm thấy khoản phí này, hoặc máy chủ chưa cập nhật chức năng nhập số lượng</string>
+    <string name="chot_thieu_so_luong">\n\n%1$d căn còn khoản phí chưa nhập số lượng. Khoản đó sẽ không có trong hóa đơn.</string>
     <string name="goi_y_theo_can">Tính một lần cho mỗi căn</string>
     <string name="thu_dinh_ky">Thu định kỳ</string>
     <string name="goi_y_chu_ky">Phí mỗi tuần được cộng vào hóa đơn tháng, nhân với số tuần (4 hoặc 5)</string>
@@ -339,8 +357,6 @@
     <string name="stat_trong_thang">trong tháng</string>
     <string name="stat_thieu_phi">thiếu phí</string>
     <string name="chua_co_phi_chot">Chưa có khoản phí nào. Cần tạo khoản phí cho tòa nhà trước khi thu phí.</string>
-    <string name="phi_theo_m2">%1$s · %2$s %3$s/m²</string>
-    <string name="phi_theo_can">%1$s · %2$s %3$s/căn</string>
     <string name="toa_chua_co_phi">%1$s chưa có khoản phí</string>
 
     <string name="chia_se">Chia sẻ</string>
