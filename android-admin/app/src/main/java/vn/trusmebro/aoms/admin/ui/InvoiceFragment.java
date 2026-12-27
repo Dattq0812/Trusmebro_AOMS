@@ -49,6 +49,7 @@ public class InvoiceFragment extends Fragment {
 
     private List<CanHo> canHo = Collections.emptyList();
     private List<KhoanPhi> khoanPhi = Collections.emptyList();
+    private Map<Integer, Map<Integer, BigDecimal>> soLuong = Collections.emptyMap();
     private Map<Integer, BigDecimal> daPhatHanh = Collections.emptyMap();
     private String thang;   // yyyy-MM
     String hanNop;          // yyyy-MM-dd
@@ -59,9 +60,12 @@ public class InvoiceFragment extends Fragment {
         final String thang;
         final List<CanHo> canHo;
         final List<KhoanPhi> khoanPhi;
+        final Map<Integer, Map<Integer, BigDecimal>> soLuong;
         final Map<Integer, BigDecimal> daPhatHanh;
 
-        DuLieu(String thang, List<CanHo> canHo, List<KhoanPhi> khoanPhi, Map<Integer, BigDecimal> daPhatHanh) {
+        DuLieu(String thang, List<CanHo> canHo, List<KhoanPhi> khoanPhi,
+               Map<Integer, Map<Integer, BigDecimal>> soLuong, Map<Integer, BigDecimal> daPhatHanh) {
+            this.soLuong = soLuong;
             this.thang = thang;
             this.canHo = canHo;
             this.khoanPhi = khoanPhi;
@@ -128,7 +132,11 @@ public class InvoiceFragment extends Fragment {
         String thangTai = thang;
         dangTai(true);
         hienTrangThai(null);
-        Async.run(() -> new DuLieu(thangTai, apartments.danhSach(), billing.khoanPhi(), billing.hoaDonDaPhatHanh(thangTai)),
+        Async.run(() -> {
+                    List<KhoanPhi> phi = billing.khoanPhi();
+                    return new DuLieu(thangTai, apartments.danhSach(), phi, billing.soLuongTheoPhi(phi, thangTai),
+                            billing.hoaDonDaPhatHanh(thangTai));
+                },
                 new Async.Callback<DuLieu>() {
                     @Override
                     public void onSuccess(DuLieu result) {
@@ -138,6 +146,7 @@ public class InvoiceFragment extends Fragment {
                         }
                         canHo = result.canHo;
                         khoanPhi = result.khoanPhi;
+                        soLuong = result.soLuong;
                         daPhatHanh = result.daPhatHanh;
                         hienKhoanPhi();
                         apLoc();
@@ -161,9 +170,17 @@ public class InvoiceFragment extends Fragment {
     }
 
     private void xacNhan() {
+        String moTa = getString(R.string.chot_hoa_don_mo_ta, soSePhatHanh(), Ui.tien(tongSePhatHanh()), binding.txtHanNop.getText());
+        int thieu = 0;
+        for (CanHo item : canHo) {
+            thieu += !daPhatHanh.containsKey(item.id) && !TinhPhi.chuaNhap(khoanPhi, item, soLuong).isEmpty() ? 1 : 0;
+        }
+        if (thieu > 0) {
+            moTa += getString(R.string.chot_thieu_so_luong, thieu);
+        }
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(getString(R.string.chot_hoa_don_hoi, Ui.thang(thang)))
-                .setMessage(getString(R.string.chot_hoa_don_mo_ta, soSePhatHanh(), Ui.tien(tongSePhatHanh()), binding.txtHanNop.getText()))
+                .setMessage(moTa)
                 .setNegativeButton(R.string.huy, null)
                 .setPositiveButton(R.string.chot_hoa_don, (dialog, which) -> chotHoaDon())
                 .show();
@@ -292,8 +309,7 @@ public class InvoiceFragment extends Fragment {
         }
         themChipPhi(0, getString(R.string.tat_ca));
         for (KhoanPhi phi : khoanPhi) {
-            String text = getString(KhoanPhi.THEO_M2.equals(phi.cachTinh) ? R.string.phi_theo_m2 : R.string.phi_theo_can,
-                    phi.tenToaNha, phi.ten, Ui.tien(phi.donGia));
+            String text = Ui.cham(phi.tenToaNha, phi.ten + " " + Ui.tien(phi.donGia) + phi.donVi());
             themChipPhi(phi.id, KhoanPhi.TUAN.equals(phi.chuKy)
                     ? getString(R.string.phi_x_tuan, text, TinhPhi.soTuan(thang)) : text);
         }
@@ -326,14 +342,14 @@ public class InvoiceFragment extends Fragment {
                 loc.add(item);
             }
         }
-        adapter.setData(loc, khoanPhi, daPhatHanh, thang);
+        adapter.setData(loc, khoanPhi, soLuong, daPhatHanh, thang);
         binding.txtDanhSach.setText(phi == null ? getString(R.string.danh_sach_can_ho)
                 : getString(R.string.danh_sach_can_ho_loc, phi.tenToaNha, loc.size(), canHo.size()));
     }
 
     /** Apartments the backend will actually invoice: no invoice yet this month and the building has fees. */
     private boolean sePhatHanh(CanHo item) {
-        return !daPhatHanh.containsKey(item.id) && TinhPhi.coKhoanPhi(khoanPhi, item);
+        return !daPhatHanh.containsKey(item.id) && TinhPhi.coKhoanPhi(khoanPhi, item, soLuong);
     }
 
     private int soSePhatHanh() {
@@ -360,7 +376,7 @@ public class InvoiceFragment extends Fragment {
         BigDecimal tong = BigDecimal.ZERO;
         for (CanHo item : canHo) {
             if (sePhatHanh(item)) {
-                tong = tong.add(TinhPhi.tongTien(khoanPhi, item, thang));
+                tong = tong.add(TinhPhi.tongTien(khoanPhi, item, soLuong, thang));
             }
         }
         return tong;

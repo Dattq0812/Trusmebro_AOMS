@@ -125,6 +125,8 @@ public class FeesFragment extends Fragment {
             holder.b.txtMoTa.setText(Ui.cham(phi.tenToaNha, KhoanPhi.nhanCachTinh(phi.cachTinh), KhoanPhi.nhanChuKy(phi.chuKy)));
             holder.b.txtDonGia.setText(Ui.tien(phi.donGia).concat(phi.donVi()));
             holder.b.getRoot().setOnClickListener(v -> sua(phi));
+            holder.b.btnSoLuong.setVisibility(KhoanPhi.THEO_SO_LUONG.equals(phi.cachTinh) ? View.VISIBLE : View.GONE);
+            holder.b.btnSoLuong.setOnClickListener(v -> startActivity(FeeQuantityActivity.intent(requireContext(), phi)));
         }
 
         @Override

@@ -8,7 +8,9 @@ import org.junit.Test;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.KhoanPhi;
@@ -16,6 +18,8 @@ import vn.trusmebro.aoms.admin.model.KhoanPhi;
 public class TinhPhiTest {
     private static final int TOA_A = 1;
     private static final int TOA_B = 2;
+    /** A server that cannot store quantities charges 1. */
+    private static final Map<Integer, Map<Integer, BigDecimal>> CU = Collections.emptyMap();
     private static final KhoanPhi QUAN_LY = new KhoanPhi(1, TOA_A, "Tòa", "Phí quản lý", KhoanPhi.THEO_M2, new BigDecimal("7000"));
     private static final KhoanPhi VE_SINH = new KhoanPhi(2, TOA_A, "Tòa", "Phí vệ sinh", KhoanPhi.CO_DINH, new BigDecimal("50000"));
     private static final KhoanPhi GUI_XE = new KhoanPhi(3, TOA_A, "Tòa", "Gửi xe", KhoanPhi.THEO_SO_LUONG, new BigDecimal("120000"));
@@ -31,10 +35,19 @@ public class TinhPhiTest {
     }
 
     @Test
-    public void khongTheoM2TinhSoLuongMot() {
-        // Backend: quantity = 1 for every method except THEO_M2.
-        assertEquals(new BigDecimal("50000.00"), TinhPhi.thanhTien(VE_SINH, new BigDecimal("120"), "2026-12"));
-        assertEquals(new BigDecimal("120000.00"), TinhPhi.thanhTien(GUI_XE, new BigDecimal("120"), "2026-12"));
+    public void theoSoLuongNhanSoDaNhapCuaCan() {
+        List<KhoanPhi> phi = Arrays.asList(VE_SINH, GUI_XE);
+        assertEquals(new BigDecimal("290000.00"), TinhPhi.tongTien(phi, canHo(TOA_A, "50"), nhap(new BigDecimal("2")), "2026-12"));
+        assertEquals(Collections.emptyList(), TinhPhi.chuaNhap(phi, canHo(TOA_A, "50"), nhap(BigDecimal.ZERO)));
+        // Never entered: only the fixed fee is charged and the missing fee is named.
+        assertEquals(new BigDecimal("50000.00"), TinhPhi.tongTien(phi, canHo(TOA_A, "50"), nhap(null), "2026-12"));
+        assertEquals(Collections.singletonList("Gửi xe"), TinhPhi.chuaNhap(phi, canHo(TOA_A, "50"), nhap(null)));
+        // No line at all: the backend skips the apartment.
+        assertFalse(TinhPhi.coKhoanPhi(Collections.singletonList(GUI_XE), canHo(TOA_A, "50"), nhap(BigDecimal.ZERO)));
+    }
+
+    private static Map<Integer, Map<Integer, BigDecimal>> nhap(BigDecimal guiXe) {
+        return Collections.singletonMap(GUI_XE.id, Collections.singletonMap(1, guiXe));
     }
 
     @Test
@@ -47,15 +60,15 @@ public class TinhPhiTest {
     @Test
     public void chiApKhoanPhiCuaToaNha() {
         List<KhoanPhi> phi = Arrays.asList(QUAN_LY, VE_SINH, GUI_XE, TOA_B_QUAN_LY);
-        assertEquals(new BigDecimal("698500.00"), TinhPhi.tongTien(phi, canHo(TOA_A, "75.50"), "2026-12"));
-        assertEquals(new BigDecimal("900000.00"), TinhPhi.tongTien(phi, canHo(TOA_B, "100"), "2026-12"));
+        assertEquals(new BigDecimal("698500.00"), TinhPhi.tongTien(phi, canHo(TOA_A, "75.50"), CU, "2026-12"));
+        assertEquals(new BigDecimal("900000.00"), TinhPhi.tongTien(phi, canHo(TOA_B, "100"), CU, "2026-12"));
     }
 
     @Test
     public void toaChuaCoKhoanPhiThiBoQua() {
         List<KhoanPhi> phi = Arrays.asList(QUAN_LY, VE_SINH);
-        assertTrue(TinhPhi.coKhoanPhi(phi, canHo(TOA_A, "50")));
-        assertFalse(TinhPhi.coKhoanPhi(phi, canHo(TOA_B, "50")));
+        assertTrue(TinhPhi.coKhoanPhi(phi, canHo(TOA_A, "50"), CU));
+        assertFalse(TinhPhi.coKhoanPhi(phi, canHo(TOA_B, "50"), CU));
     }
 
     @Test
@@ -75,7 +88,7 @@ public class TinhPhiTest {
         tuoiCay.chuKy = KhoanPhi.TUAN;
         // Same numbers as the backend's weekly-fee.database.test.js.
         assertEquals(new BigDecimal("461750.00"),
-                TinhPhi.tongTien(Arrays.asList(veSinh, tuoiCay), canHo(TOA_A, "62.35"), "2031-03"));
-        assertEquals(new BigDecimal("120000.00"), TinhPhi.thanhTien(veSinh, BigDecimal.TEN, "2026-12"));
+                TinhPhi.tongTien(Arrays.asList(veSinh, tuoiCay), canHo(TOA_A, "62.35"), CU, "2031-03"));
+        assertEquals(new BigDecimal("120000.00"), TinhPhi.thanhTien(veSinh, BigDecimal.ONE, "2026-12"));
     }
 }

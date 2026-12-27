@@ -129,4 +129,14 @@ public class KiemTraTest {
         assertNotNull(KiemTra.tang("-1"));
         assertNotNull(KiemTra.tang(""));
     }
+
+    @Test
+    public void soLuongPhiNhanSoKhong() {
+        assertNull(KiemTra.soLuongPhi("0"));
+        assertNull(KiemTra.soLuongPhi("12.50"));
+        assertNotNull(KiemTra.soLuongPhi("12.345"));
+        assertNotNull(KiemTra.soLuongPhi("-1"));
+        assertNotNull(KiemTra.soLuongPhi("1000000.01"));
+        assertNotNull(KiemTra.soLuongPhi(""));
+    }
 }
