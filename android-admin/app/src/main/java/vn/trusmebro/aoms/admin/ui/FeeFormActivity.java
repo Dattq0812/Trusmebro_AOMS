@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -37,6 +38,7 @@ public class FeeFormActivity extends AppCompatActivity {
     private static final String EXTRA_TEN = "ten";
     private static final String EXTRA_CACH_TINH = "cachTinh";
     private static final String EXTRA_DON_GIA = "donGia";
+    private static final String EXTRA_CHU_KY = "chuKy";
 
     private ActivityFeeFormBinding binding;
     private BillingRepository billing;
@@ -52,7 +54,8 @@ public class FeeFormActivity extends AppCompatActivity {
                 .putExtra(EXTRA_TEN_TOA_NHA, phi.tenToaNha)
                 .putExtra(EXTRA_TEN, phi.ten)
                 .putExtra(EXTRA_CACH_TINH, phi.cachTinh)
-                .putExtra(EXTRA_DON_GIA, phi.donGia.stripTrailingZeros().toPlainString());
+                .putExtra(EXTRA_DON_GIA, phi.donGia.stripTrailingZeros().toPlainString())
+                .putExtra(EXTRA_CHU_KY, phi.chuKy);
     }
 
     @Override
@@ -76,6 +79,11 @@ public class FeeFormActivity extends AppCompatActivity {
             nhan[i] = KhoanPhi.nhanCachTinh(KhoanPhi.CACH_TINH[i]);
         }
         Ui.danhSachChon(binding.edtCachTinh, nhan);
+        Ui.danhSachChon(binding.edtChuKy, new String[]{
+                KhoanPhi.nhanChuKy(KhoanPhi.THANG), KhoanPhi.nhanChuKy(KhoanPhi.TUAN)});
+        if (savedInstanceState == null) {
+            binding.edtChuKy.setText(KhoanPhi.nhanChuKy(getIntent().getStringExtra(EXTRA_CHU_KY)), false);
+        }
 
         if (savedInstanceState == null && khoanPhiId != 0) {
             binding.edtTen.setText(getIntent().getStringExtra(EXTRA_TEN));
@@ -149,13 +157,19 @@ public class FeeFormActivity extends AppCompatActivity {
 
         String cachTinh = KhoanPhi.CACH_TINH[cachTinhIndex];
         BigDecimal donGia = new BigDecimal(donGiaText);
+        String chuKy = KhoanPhi.nhanChuKy(KhoanPhi.TUAN).equals(String.valueOf(binding.edtChuKy.getText()))
+                ? KhoanPhi.TUAN : KhoanPhi.THANG;
         dangTai(true);
         Async.run(() -> khoanPhiId == 0
-                        ? billing.taoKhoanPhi(toaNhaId, ten, cachTinh, donGia)
-                        : billing.suaKhoanPhi(khoanPhiId, ten, cachTinh, donGia),
+                        ? billing.taoKhoanPhi(toaNhaId, ten, cachTinh, donGia, chuKy)
+                        : billing.suaKhoanPhi(khoanPhiId, ten, cachTinh, donGia, chuKy),
                 new Async.Callback<KhoanPhi>() {
                     @Override
                     public void onSuccess(KhoanPhi result) {
+                        if (KhoanPhi.TUAN.equals(chuKy) && !chuKy.equals(result.chuKy)) {
+                            // An older backend ignores chuKy and answers without it.
+                            Toast.makeText(FeeFormActivity.this, R.string.chua_ho_tro_phi_tuan, Toast.LENGTH_LONG).show();
+                        }
                         setResult(RESULT_OK);
                         finish();
                     }

@@ -28,12 +28,14 @@ final class InvoiceLineAdapter extends RecyclerView.Adapter<InvoiceLineAdapter.H
     private List<CanHo> canHo = Collections.emptyList();
     private List<KhoanPhi> khoanPhi = Collections.emptyList();
     private Map<Integer, BigDecimal> daPhatHanh = Collections.emptyMap();
+    private String thang;
 
     @SuppressLint("NotifyDataSetChanged") // the whole preview changes at once
-    void setData(List<CanHo> canHo, List<KhoanPhi> khoanPhi, Map<Integer, BigDecimal> daPhatHanh) {
+    void setData(List<CanHo> canHo, List<KhoanPhi> khoanPhi, Map<Integer, BigDecimal> daPhatHanh, String thang) {
         this.canHo = canHo;
         this.khoanPhi = khoanPhi;
         this.daPhatHanh = daPhatHanh;
+        this.thang = thang;
         notifyDataSetChanged();
     }
 
@@ -60,7 +62,7 @@ final class InvoiceLineAdapter extends RecyclerView.Adapter<InvoiceLineAdapter.H
             trangThai(b, R.string.bo_qua, R.color.status_muted_bg, R.color.status_muted_fg);
         } else {
             b.txtChiTiet.setText(context.getString(R.string.toa_dien_tich, item.tenToaNha, Ui.so(item.dienTich)));
-            b.txtTongTien.setText(Ui.tien(TinhPhi.tongTien(khoanPhi, item)));
+            b.txtTongTien.setText(Ui.tien(TinhPhi.tongTien(khoanPhi, item, thang)));
             b.txtTrangThaiDong.setText(R.string.se_phat_hanh);
             b.txtTrangThaiDong.setBackgroundTintList(ColorStateList.valueOf(
                     MaterialColors.getColor(b.getRoot(), com.google.android.material.R.attr.colorPrimaryContainer)));

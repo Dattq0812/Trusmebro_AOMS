@@ -27,15 +27,15 @@ public final class BillingRepository {
         return ApiClient.goi(context, api.khoanPhi()).duLieu;
     }
 
-    public KhoanPhi taoKhoanPhi(int toaNhaId, String ten, String cachTinh, BigDecimal donGia) throws Exception {
+    public KhoanPhi taoKhoanPhi(int toaNhaId, String ten, String cachTinh, BigDecimal donGia, String chuKy) throws Exception {
         return ApiClient.goi(context, api.taoKhoanPhi(ApiResponse.body(
-                "toaNhaId", toaNhaId, "ten", ten, "cachTinh", cachTinh, "donGia", donGia))).duLieu;
+                "toaNhaId", toaNhaId, "ten", ten, "cachTinh", cachTinh, "donGia", donGia, "chuKy", chuKy))).duLieu;
     }
 
     /** The backend does not allow moving a fee to another building, so toaNhaId is not sent. */
-    public KhoanPhi suaKhoanPhi(int id, String ten, String cachTinh, BigDecimal donGia) throws Exception {
+    public KhoanPhi suaKhoanPhi(int id, String ten, String cachTinh, BigDecimal donGia, String chuKy) throws Exception {
         return ApiClient.goi(context, api.suaKhoanPhi(id, ApiResponse.body(
-                "ten", ten, "cachTinh", cachTinh, "donGia", donGia))).duLieu;
+                "ten", ten, "cachTinh", cachTinh, "donGia", donGia, "chuKy", chuKy))).duLieu;
     }
 
     /** Apartment id to invoice total for invoices already issued in {@code thang}. */

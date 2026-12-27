@@ -122,7 +122,7 @@ public class FeesFragment extends Fragment {
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             KhoanPhi phi = items.get(position);
             holder.b.txtTen.setText(phi.ten);
-            holder.b.txtMoTa.setText(Ui.cham(phi.tenToaNha, KhoanPhi.nhanCachTinh(phi.cachTinh)));
+            holder.b.txtMoTa.setText(Ui.cham(phi.tenToaNha, KhoanPhi.nhanCachTinh(phi.cachTinh), KhoanPhi.nhanChuKy(phi.chuKy)));
             holder.b.txtDonGia.setText(Ui.tien(phi.donGia).concat(phi.donVi()));
             holder.b.getRoot().setOnClickListener(v -> sua(phi));
         }
