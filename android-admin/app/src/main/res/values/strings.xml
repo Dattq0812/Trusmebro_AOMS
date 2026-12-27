@@ -187,6 +187,17 @@
     <string name="chua_co_hoa_don">Căn hộ chưa có hóa đơn</string>
     <string name="chi_tiet_hoa_don">Chi tiết hóa đơn</string>
     <string name="cac_khoan_phi">Các khoản phí</string>
+    <string name="them_khoan_phat_sinh">Thêm khoản phát sinh</string>
+    <string name="ten_khoan_phat_sinh">Tên khoản (giặt ủi, dọn nhà…)</string>
+    <string name="don_gia_dong">Đơn giá (đồng)</string>
+    <string name="xoa_khoan_x">Xóa khoản %1$s</string>
+    <string name="xoa_khoan_hoi">Xóa khoản %1$s?</string>
+    <string name="xoa_khoan_mo_ta">Tổng hóa đơn giảm %1$s.</string>
+    <string name="da_xoa_x">Đã xóa %1$s</string>
+    <string name="may_chu_chua_co_khoan_phat_sinh">Không tìm thấy khoản này, hoặc máy chủ chưa cập nhật chức năng khoản phát sinh</string>
+    <string name="them">Thêm</string>
+    <string name="xoa">Xóa</string>
+    <string name="so_luong">Số lượng</string>
     <string name="bien_lai">Biên lai</string>
     <string name="chua_co_bien_lai">Chưa có biên lai: hóa đơn chưa được thanh toán và duyệt.</string>
     <string name="dang_ky_dich_vu_bao_cao">Đăng ký thang máy, dịch vụ, khách thăm</string>

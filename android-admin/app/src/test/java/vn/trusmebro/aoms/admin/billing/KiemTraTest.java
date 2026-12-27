@@ -109,4 +109,15 @@ public class KiemTraTest {
         assertNotNull(KiemTra.idDuong("0"));
         assertNotNull(KiemTra.idDuong("abc"));
     }
+
+    @Test
+    public void soDuongGiongBackend() {
+        assertNull(KiemTra.soDuong("2.5", "số lượng", 9999));
+        assertNull(KiemTra.soDuong("9999", "số lượng", 9999));
+        assertNotNull(KiemTra.soDuong("9999.01", "số lượng", 9999));
+        assertNotNull(KiemTra.soDuong("0", "số lượng", 9999));
+        assertNotNull(KiemTra.soDuong("1.005", "số lượng", 9999));
+        assertNotNull(KiemTra.soDuong("", "số lượng", 9999));
+        assertNotNull(KiemTra.soDuong("abc", "số lượng", 9999));
+    }
 }

@@ -21,6 +21,9 @@ public class HoaDon {
     public List<ChiTiet> chiTiet = new ArrayList<>();
 
     public static class ChiTiet {
+        public int id;
+        /** PHI_PHAT_SINH for a fee added to this invoice only; other lines cannot be removed. */
+        public String loaiDong;
         public String tenKhoan;
         /** Area in m² for THEO_M2 fees, otherwise 1. */
         public BigDecimal soLuong;
