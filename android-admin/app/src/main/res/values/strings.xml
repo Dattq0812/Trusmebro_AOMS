@@ -94,7 +94,7 @@
     <string name="phan_cong_lai">Phân công lại</string>
     <string name="bat_dau_xu_ly">Bắt đầu xử lý</string>
     <string name="hoan_tat">Báo hoàn tất</string>
-    <string name="id_ky_thuat">ID tài khoản kỹ thuật</string>
+    <string name="chon_ky_thuat">Chọn kỹ thuật viên</string>
     <string name="ghi_chu">Ghi chú (không bắt buộc)</string>
 
     <string name="tien_ich_dich_vu">Tiện ích &amp; dịch vụ</string>
@@ -302,13 +302,14 @@
     <string name="bat_dau_xu_ly_hoi">Bắt đầu xử lý?</string>
     <string name="bat_dau_xu_ly_mo_ta">Cư dân sẽ thấy sự cố đang được xử lý.</string>
     <string name="da_chuyen_dang_xu_ly">Đã chuyển sang đang xử lý</string>
-    <string name="goi_y_id_ky_thuat">ID hiện khi tạo tài khoản ở Tôi › Tài khoản kỹ thuật</string>
-    <string name="da_phan_cong_truoc">Đã phân công trước đây: %1$s</string>
-    <string name="da_phan_cong_x">Đã phân công cho kỹ thuật #%1$d</string>
+    <string name="chua_co_ky_thuat">Chưa có tài khoản kỹ thuật nào. Tạo ở Tôi › Tài khoản kỹ thuật.</string>
+    <string name="dang_lam_x_viec">Đang làm %1$d việc</string>
+    <string name="dang_phu_trach">Đang phụ trách</string>
+    <string name="da_phan_cong_x">Đã phân công cho %1$s</string>
     <string name="hoan_tat_hoi">Báo hoàn tất sự cố?</string>
     <string name="da_bao_hoan_tat">Đã báo hoàn tất, chờ cư dân đánh giá</string>
     <string name="da_tao_tk_ky_thuat">Đã tạo tài khoản kỹ thuật</string>
-    <string name="da_tao_tk_ky_thuat_mo_ta">%1$s có ID #%2$d.\nDùng ID này khi phân công sự cố. Gửi email và mật khẩu tạm cho nhân viên để đăng nhập app này.</string>
+    <string name="da_tao_tk_ky_thuat_mo_ta">%1$s có ID #%2$d.\nNgười này đã có trong danh sách khi phân công sự cố. Gửi email và mật khẩu tạm cho nhân viên để đăng nhập app này.</string>
 
     <string name="so_cu_dan_nhan">%1$d cư dân đang ở sẽ nhận</string>
     <string name="khong_co_nguoi_nhan">Chưa có cư dân nào ở đây để nhận thông báo</string>

@@ -13,8 +13,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
+import java.util.List;
+
 import vn.trusmebro.aoms.admin.R;
-import vn.trusmebro.aoms.admin.billing.KiemTra;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.IncidentRepository;
@@ -22,6 +23,7 @@ import vn.trusmebro.aoms.admin.data.Session;
 import vn.trusmebro.aoms.admin.databinding.ActivityIncidentDetailBinding;
 import vn.trusmebro.aoms.admin.databinding.DialogFieldBinding;
 import vn.trusmebro.aoms.admin.databinding.ItemHistoryBinding;
+import vn.trusmebro.aoms.admin.model.NguoiDung;
 import vn.trusmebro.aoms.admin.model.SuCo;
 
 /**
@@ -30,7 +32,6 @@ import vn.trusmebro.aoms.admin.model.SuCo;
  */
 public class IncidentDetailActivity extends AppCompatActivity {
     private static final String EXTRA_ID = "suCoId";
-    private static final String EXTRA_KY_THUAT = "kyThuat";
 
     private ActivityIncidentDetailBinding binding;
     private IncidentRepository repository;
@@ -38,11 +39,8 @@ public class IncidentDetailActivity extends AppCompatActivity {
     private int suCoId;
     private SuCo suCo;
 
-    /** kyThuatDaBiet: "Name #id, ..." of technicians seen on other incidents, shown when assigning. */
-    static Intent intent(Context context, int suCoId, String kyThuatDaBiet) {
-        return new Intent(context, IncidentDetailActivity.class)
-                .putExtra(EXTRA_ID, suCoId)
-                .putExtra(EXTRA_KY_THUAT, kyThuatDaBiet);
+    static Intent intent(Context context, int suCoId) {
+        return new Intent(context, IncidentDetailActivity.class).putExtra(EXTRA_ID, suCoId);
     }
 
     @Override
@@ -167,28 +165,48 @@ public class IncidentDetailActivity extends AppCompatActivity {
                 .show();
     }
 
+    /** Loads the technicians, then assigns the one tapped. */
     private void phanCong() {
-        DialogFieldBinding form = DialogFieldBinding.inflate(getLayoutInflater());
-        form.layoutO.setHint(R.string.id_ky_thuat);
-        form.edtO.setInputType(InputType.TYPE_CLASS_NUMBER);
-        if (suCo.nhanVienId != null) {
-            form.edtO.setText(String.valueOf(suCo.nhanVienId));
-        }
-        String kyThuat = getIntent().getStringExtra(EXTRA_KY_THUAT);
-        form.layoutO.setHelperText(kyThuat == null || kyThuat.isEmpty()
-                ? getString(R.string.goi_y_id_ky_thuat)
-                : getString(R.string.da_phan_cong_truoc, kyThuat));
-        Ui.xoaLoiKhiSua(form.layoutO);
-        Ui.hopThoaiForm(this, getString(R.string.phan_cong), form.getRoot(), R.string.phan_cong, dialog -> {
-            String id = Ui.chu(form.layoutO);
-            form.layoutO.setError(KiemTra.idDuong(id));
-            if (!Ui.hopLe(form.layoutO)) {
-                return false;
+        dangTai(true);
+        Async.run(repository::kyThuat, new Async.Callback<List<NguoiDung>>() {
+            @Override
+            public void onSuccess(List<NguoiDung> kyThuat) {
+                if (isFinishing()) {
+                    return; // user left while loading; showing a dialog on a finished activity crashes
+                }
+                dangTai(false);
+                chonKyThuat(kyThuat);
             }
-            int nhanVienId = Integer.parseInt(id);
-            thucHien(() -> repository.phanCong(suCoId, nhanVienId), getString(R.string.da_phan_cong_x, nhanVienId), dialog);
-            return false;
+
+            @Override
+            public void onError(Exception error) {
+                dangTai(false);
+                if (!Ui.hetPhien(IncidentDetailActivity.this, error)) {
+                    Snackbar.make(binding.getRoot(), ApiException.thongBao(error), Snackbar.LENGTH_LONG).show();
+                }
+            }
         });
+    }
+
+    private void chonKyThuat(List<NguoiDung> kyThuat) {
+        MaterialAlertDialogBuilder hop = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.chon_ky_thuat)
+                .setNegativeButton(R.string.huy, null);
+        if (kyThuat.isEmpty()) {
+            hop.setMessage(R.string.chua_co_ky_thuat).show();
+            return;
+        }
+        String[] ten = new String[kyThuat.size()];
+        for (int i = 0; i < ten.length; i++) {
+            NguoiDung nguoi = kyThuat.get(i);
+            ten[i] = Ui.dong(nguoi.hoTen, Ui.cham(nguoi.sdt, nguoi.soSuCoDangXuLy == null ? null
+                    : getString(R.string.dang_lam_x_viec, nguoi.soSuCoDangXuLy),
+                    suCo.nhanVienId != null && suCo.nhanVienId == nguoi.id ? getString(R.string.dang_phu_trach) : null));
+        }
+        hop.setItems(ten, (d, viTri) -> {
+            NguoiDung nguoi = kyThuat.get(viTri);
+            thucHien(() -> repository.phanCong(suCoId, nguoi.id), getString(R.string.da_phan_cong_x, nguoi.hoTen), null);
+        }).show();
     }
 
     private void hoanTat() {

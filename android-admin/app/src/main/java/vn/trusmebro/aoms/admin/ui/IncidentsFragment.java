@@ -2,7 +2,6 @@ package vn.trusmebro.aoms.admin.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,9 +15,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.google.android.material.chip.Chip;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.data.ApiException;
@@ -38,8 +35,6 @@ public class IncidentsFragment extends Fragment {
     private boolean quanLy;
     /** Index into the filter chips: 0 = all, then SuCo.TRANG_THAI. */
     private int loc;
-    /** "Name #id" of technicians seen in the list, offered when assigning. */
-    private String kyThuatDaBiet = "";
 
     private final ActivityResultLauncher<Intent> moChiTiet = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -54,8 +49,7 @@ public class IncidentsFragment extends Fragment {
         b.txtChiTiet.setText(Ui.cham(suCo.maCanHo, suCo.tenToaNha, suCo.danhMuc));
         b.txtPhu.setText(getString(R.string.bao_luc_ky_thuat, Ui.thoiGianTuServer(suCo.taoLuc),
                 suCo.tenNhanVien == null ? getString(R.string.chua_phan_cong) : getString(R.string.ky_thuat_x, suCo.tenNhanVien)));
-        b.getRoot().setOnClickListener(v -> moChiTiet.launch(
-                IncidentDetailActivity.intent(requireContext(), suCo.id, kyThuatDaBiet)));
+        b.getRoot().setOnClickListener(v -> moChiTiet.launch(IncidentDetailActivity.intent(requireContext(), suCo.id)));
     });
 
     @Override
@@ -116,7 +110,6 @@ public class IncidentsFragment extends Fragment {
                 }
                 binding.swipe.setRefreshing(false);
                 adapter.setData(rows);
-                ghiNhoKyThuat(rows);
                 binding.txtTomTat.setText(getString(quanLy ? R.string.so_su_co : R.string.so_su_co_duoc_giao, rows.size()));
                 hienTrangThai(rows.isEmpty() ? getString(R.string.khong_co_su_co) : null);
             }
@@ -132,20 +125,6 @@ public class IncidentsFragment extends Fragment {
                 hienTrangThai(getString(R.string.keo_thu_lai, ApiException.thongBao(error)));
             }
         });
-    }
-
-    // ponytail: the backend has no "list technicians" endpoint, so only technicians already seen on
-    // incidents are suggested; a new one is assigned by the ID shown when their account was created.
-    private void ghiNhoKyThuat(List<SuCo> rows) {
-        Map<Integer, String> kyThuat = new LinkedHashMap<>();
-        for (SuCo suCo : rows) {
-            if (suCo.nhanVienId != null) {
-                kyThuat.put(suCo.nhanVienId, suCo.tenNhanVien + " #" + suCo.nhanVienId);
-            }
-        }
-        if (!kyThuat.isEmpty()) {
-            kyThuatDaBiet = TextUtils.join(", ", kyThuat.values());
-        }
     }
 
     private void hienTrangThai(String message) {

@@ -99,6 +99,10 @@ public interface ApiService {
     @PATCH("api/su-co/{id}/phan-cong")
     Call<ApiResponse<Object>> phanCongSuCo(@Path("id") int id, @Body Map<String, Object> body);
 
+    /** Technician accounts with their open workload; the backend caps limit at 100. */
+    @GET("api/nhan-vien/ky-thuat?limit=100")
+    Call<ApiResponse<List<NguoiDung>>> kyThuat();
+
     @PATCH("api/su-co/{id}/trang-thai")
     Call<ApiResponse<Object>> capNhatSuCo(@Path("id") int id, @Body Map<String, Object> body);
 
