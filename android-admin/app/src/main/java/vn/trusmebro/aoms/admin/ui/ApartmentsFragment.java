@@ -13,7 +13,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.google.android.material.chip.Chip;
 import com.google.android.material.snackbar.Snackbar;
@@ -58,7 +57,7 @@ public class ApartmentsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         repository = new ApartmentRepository(requireContext());
         toaNhaLoc = state == null ? 0 : state.getInt("toaNha");
-        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), Ui.soCot(view)));
+        Ui.luoi(binding.recycler);
         binding.recycler.setAdapter(adapter);
         binding.swipe.setOnRefreshListener(this::taiDanhSach);
         binding.edtTim.addTextChangedListener(new TextWatcher() {

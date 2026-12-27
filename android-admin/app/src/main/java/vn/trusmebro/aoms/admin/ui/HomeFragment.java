@@ -1,6 +1,7 @@
 package vn.trusmebro.aoms.admin.ui;
 
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -67,6 +68,21 @@ public class HomeFragment extends Fragment {
         binding.oSuCo.setOnClickListener(v -> tab(R.id.nav_su_co));
         binding.oBaoCao.setOnClickListener(v -> mo(HostActivity.BAO_CAO));
 
+        veLuoi();
+        binding.swipe.setOnRefreshListener(this::tai);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (binding != null) {
+            veLuoi();
+        }
+    }
+
+    /** Built again when turned: GridLayout refuses a smaller column count while it still holds the tiles. */
+    private void veLuoi() {
+        binding.luoi.removeAllViews();
         int cot = getResources().getConfiguration().screenWidthDp >= 600 ? 8 : 4;
         binding.luoi.setColumnCount(cot);
         chucNang(R.drawable.ic_apartment, R.color.feature_blue, R.string.tab_can_ho, v -> tab(R.id.nav_can_ho));
@@ -77,8 +93,6 @@ public class HomeFragment extends Fragment {
         chucNang(R.drawable.ic_calendar, R.color.feature_green, R.string.tab_tien_ich, v -> mo(HostActivity.DICH_VU));
         chucNang(R.drawable.ic_notification, R.color.feature_purple, R.string.thong_bao, v -> mo(HostActivity.THONG_BAO));
         chucNang(R.drawable.ic_chart, R.color.feature_indigo, R.string.tab_bao_cao, v -> mo(HostActivity.BAO_CAO));
-
-        binding.swipe.setOnRefreshListener(this::tai);
     }
 
     /** Numbers change while the manager works in other screens, so refresh whenever home is shown. */

@@ -13,7 +13,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.google.android.material.chip.Chip;
 
@@ -58,7 +57,7 @@ public class ResidentsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         loc = state == null ? 0 : state.getInt("loc");
         binding.layoutTim.setHint(getString(R.string.tim_nguoi_o));
-        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), Ui.soCot(view)));
+        Ui.luoi(binding.recycler);
         binding.recycler.setAdapter(adapter);
         binding.swipe.setOnRefreshListener(this::taiDuLieu);
         binding.edtTim.addTextChangedListener(new TextWatcher() {

@@ -15,8 +15,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AomsAdmin">
 
+        <!-- configChanges: screens that open small form dialogs stay alive when turned, so the text typed there is kept. -->
         <activity
             android:name=".ui.LoginActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -25,7 +27,10 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".ui.MainActivity" android:exported="false" />
+        <activity
+            android:name=".ui.MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:exported="false" />
         <activity
             android:name=".ui.FeeFormActivity"
             android:exported="false"
@@ -34,7 +39,10 @@
             android:name=".ui.FeeQuantityActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ui.ApartmentDetailActivity" android:exported="false" />
+        <activity
+            android:name=".ui.ApartmentDetailActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:exported="false" />
         <activity
             android:name=".ui.ResidentFormActivity"
             android:exported="false"
@@ -43,10 +51,22 @@
             android:name=".ui.ContractFormActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ui.ContractDetailActivity" android:exported="false" />
-        <activity android:name=".ui.HostActivity" android:exported="false" />
-        <activity android:name=".ui.IncidentDetailActivity" android:exported="false" />
-        <activity android:name=".ui.InvoiceDetailActivity" android:exported="false" />
+        <activity
+            android:name=".ui.ContractDetailActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:exported="false" />
+        <activity
+            android:name=".ui.HostActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:exported="false" />
+        <activity
+            android:name=".ui.IncidentDetailActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:exported="false" />
+        <activity
+            android:name=".ui.InvoiceDetailActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:exported="false" />
         <activity android:name=".ui.ResidentDetailActivity" android:exported="false" />
         <activity
             android:name=".ui.NotificationFormActivity"

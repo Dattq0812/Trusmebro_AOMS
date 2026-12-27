@@ -13,7 +13,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
@@ -53,7 +52,7 @@ public class FeesFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         billing = new BillingRepository(requireContext());
-        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), Ui.soCot(view)));
+        Ui.luoi(binding.recycler);
         binding.recycler.setAdapter(adapter);
         binding.swipe.setOnRefreshListener(this::taiDanhSach);
         binding.fabThem.setOnClickListener(v -> moForm.launch(new Intent(requireContext(), FeeFormActivity.class)));

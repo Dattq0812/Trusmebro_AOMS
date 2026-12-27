@@ -13,7 +13,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -149,7 +148,7 @@ public class ApartmentDetailActivity extends AppCompatActivity {
         canHoId = getIntent().getIntExtra(EXTRA_ID, 0);
         repository = new ApartmentRepository(this);
         tab = savedInstanceState == null ? 0 : savedInstanceState.getInt("tab");
-        binding.recycler.setLayoutManager(new GridLayoutManager(this, Ui.soCot(binding.getRoot())));
+        Ui.luoi(binding.recycler);
         binding.tabs.addTab(binding.tabs.newTab().setText(R.string.tab_cu_dan), tab == 0);
         binding.tabs.addTab(binding.tabs.newTab().setText(R.string.tab_hoa_don_ngan), tab == 1);
         binding.tabs.addTab(binding.tabs.newTab().setText(R.string.hop_dong), tab == 2);

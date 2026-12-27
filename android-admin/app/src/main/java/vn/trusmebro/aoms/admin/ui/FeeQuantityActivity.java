@@ -14,7 +14,6 @@ import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -99,7 +98,7 @@ public class FeeQuantityActivity extends AppCompatActivity {
                 tai();
             }, () -> binding.edtThang.setText(Ui.thang(thang), false));
         });
-        binding.recycler.setLayoutManager(new GridLayoutManager(this, Ui.soCot(binding.getRoot())));
+        Ui.luoi(binding.recycler);
         binding.recycler.setAdapter(adapter);
         binding.btnLuu.setOnClickListener(v -> luu());
         binding.txtTrangThai.setOnClickListener(v -> tai());

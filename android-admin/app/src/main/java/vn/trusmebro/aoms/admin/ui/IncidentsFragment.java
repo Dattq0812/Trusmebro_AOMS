@@ -11,7 +11,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.google.android.material.chip.Chip;
 
@@ -66,7 +65,7 @@ public class IncidentsFragment extends Fragment {
         repository = new IncidentRepository(requireContext());
         quanLy = Session.QUAN_LY.equals(new Session(requireContext()).vaiTro());
         loc = state == null ? 0 : state.getInt("loc");
-        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), Ui.soCot(view)));
+        Ui.luoi(binding.recycler);
         binding.recycler.setAdapter(adapter);
 
         binding.khungLoc.setVisibility(View.VISIBLE);
