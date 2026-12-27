@@ -55,4 +55,15 @@ public final class CongNo {
                 : b.tong.compareTo(a.tong));
         return result;
     }
+
+    /** Only the apartments with at least one invoice past its due date, in the same order. */
+    public static List<CanHoNo> quaHan(List<CanHoNo> rows) {
+        List<CanHoNo> result = new ArrayList<>();
+        for (CanHoNo row : rows) {
+            if (row.quaHan) {
+                result.add(row);
+            }
+        }
+        return result;
+    }
 }

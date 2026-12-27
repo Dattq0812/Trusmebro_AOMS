@@ -368,6 +368,11 @@
     <string name="da_gui_nhac_no">Đã gửi nhắc nợ căn %1$s đến %2$d cư dân</string>
     <string name="can_chua_co_cu_dan">Căn %1$s chưa có cư dân nào để nhận nhắc nợ</string>
     <string name="trong_han">Trong hạn</string>
+    <string name="kenh_nhac_no">Nhắc công nợ hằng ngày</string>
+    <string name="nhac_no_so_can">%1$d căn đang nợ quá hạn</string>
+    <string name="nhac_no_tong">Tổng nợ %1$s</string>
+    <string name="nhac_no_dong">Căn %1$s: %2$d tháng, %3$s</string>
+    <string name="nhac_no_con_nua">và %1$d căn nữa</string>
 
     <string name="viec_thanh_toan">%1$d thanh toán chờ duyệt</string>
     <string name="viec_thanh_toan_mo_ta">Duyệt để hóa đơn chuyển sang đã thanh toán</string>

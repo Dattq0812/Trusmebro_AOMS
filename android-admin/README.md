@@ -44,6 +44,10 @@ máy khác không thấy và gỡ app thì mất.
 Hạn nộp ở màn Hóa đơn chỉ đổi sau khi bấm **Đổi** và xác nhận; hạn mới áp dụng cho các hóa đơn sắp gửi, hóa đơn đã gửi
 giữ hạn cũ. Muốn biết tiền thu trong một ngày hay một khoảng ngày thì vào Thu phí › **Đã thu** và chọn ngày.
 
+Mỗi ngày từ 8 giờ sáng, điện thoại của quản lý hiện thông báo các căn **nợ quá hạn** (nợ nhiều tháng nhất ở trên, tối đa
+5 căn); bấm vào mở tab Công nợ để nhắc nợ. Android có thể báo trễ khi máy tiết kiệm pin hoặc mất mạng; muốn tắt thì vào
+Cài đặt thông báo của app. Đăng xuất thì ngừng báo (`ui/NhacNoJob`, dùng `JobScheduler`).
+
 Gọi API bằng **Retrofit 2 + Gson** theo Phụ lục 2 của đề (`data/ApiService`, `data/ApiClient`): interceptor tự gắn JWT,
 timeout 90 giây cho Render gói Free, log HTTP mức BASIC chỉ ở bản debug và che header `Authorization`.
 
@@ -122,6 +126,7 @@ Bản debug cho phép `http`; bản release chỉ cho `https` (form chọn máy 
 - `CanHoTest`: tìm căn hộ không phân biệt dấu / hoa thường, tách chủ hộ và người thuê.
 - `SuCoTest`: nút nào hiện cho vai trò nào ở trạng thái nào (khớp `incidents.js`).
 - `KhungGioIsoTest`: giờ khung tiện ích gửi kèm múi giờ thiết bị.
+- `NhacNoJobTest`: giờ hẹn thông báo nợ hằng ngày luôn là 8 giờ sáng kế tiếp.
 - `HanNopTest`: hạn nộp mặc định là ngày 10 tháng sau, tháng cũ đã qua hạn thì lùi 10 ngày từ hôm nay.
 - `ChuCaiDauTest`: chữ cái avatar lấy từ tên gọi (từ cuối).
 
