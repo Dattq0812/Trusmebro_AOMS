@@ -93,7 +93,13 @@ NODE_ENV=development
 INVOICE_SCHEDULER_ENABLED=true
 # Tùy chọn: khoảng lặp tối thiểu 60000 ms.
 INVOICE_SCHEDULER_INTERVAL_MS=3600000
+# Nơi lưu ảnh sự cố và ảnh biên lai. Bỏ trống thì API gửi ảnh trả 503, phần còn lại vẫn chạy.
+SUPABASE_URL=https://<project>.supabase.co
+SUPABASE_SERVICE_KEY=khoa-secret-chi-dat-tren-server
+SUPABASE_BUCKET=aoms-anh
 ```
+
+Bucket phải tạo sẵn trên Supabase ở chế độ **private**; app chỉ xem ảnh qua backend.
 
 Không commit `.env`, mật khẩu database, JWT secret hoặc dữ liệu thật.
 `DATABASE_SSL=false` chỉ dùng cho PostgreSQL local không bật SSL; bỏ biến này
@@ -594,6 +600,8 @@ POST   /api/hoa-don/:id/khoan-phat-sinh
 DELETE /api/hoa-don/:id/khoan-phat-sinh/:khoanId
 POST  /api/thanh-toan
 GET   /api/thanh-toan
+PUT   /api/thanh-toan/:id/anh-bien-lai
+GET   /api/thanh-toan/:id/anh-bien-lai
 PATCH /api/thanh-toan/:id/duyet
 PATCH /api/thanh-toan/:id/tu-choi
 GET   /api/hoa-don/:id/bien-lai
@@ -614,13 +622,11 @@ Quy trình Phase 3:
    hạn; tổng tiền được tính lại. Cần migration `012_extra_invoice_lines.sql`.
 3. `CU_DAN` xem hóa đơn của căn hộ đang được gắn.
 4. `CU_DAN` chọn phương thức khi gọi `POST /api/thanh-toan`:
-   - `CHUYEN_KHOAN`: backend mô phỏng thanh toán thành công ngay, tự động duyệt,
-     cập nhật hóa đơn `DA_THANH_TOAN`, phát hành biên lai và trả thông tin tài
-     khoản mẫu trong `thongTinChuyenKhoan`. Không kết nối ngân hàng/cổng thanh
-     toán thật.
-   - `TIEN_MAT`: giao dịch và hóa đơn chuyển sang `CHO_XAC_NHAN`; quản lý duyệt
-     hoặc từ chối như luồng hiện tại. Chỉ phương thức tiền mặt trực tiếp nằm
-     trong hàng chờ quản lý.
+   - Cả `CHUYEN_KHOAN` và `TIEN_MAT`: giao dịch và hóa đơn chuyển sang
+     `CHO_XAC_NHAN`; biên lai chỉ được lập khi quản lý duyệt.
+   - `CHUYEN_KHOAN` trả thêm tài khoản mẫu trong `thongTinChuyenKhoan` (không kết nối
+     ngân hàng thật). Cư dân gửi ảnh biên lai bằng `PUT /api/thanh-toan/:id/anh-bien-lai`
+     khi giao dịch còn chờ duyệt.
 
 Ví dụ chọn chuyển khoản:
 
@@ -662,6 +668,8 @@ tạo; nhân viên kỹ thuật chỉ xem/cập nhật sự cố đang được 
 POST  /api/su-co
 GET   /api/su-co
 GET   /api/su-co/:id
+PUT   /api/su-co/:id/anh
+GET   /api/su-co/:id/anh
 PATCH /api/su-co/:id/tiep-nhan
 PATCH /api/su-co/:id/phan-cong
 PATCH /api/su-co/:id/trang-thai
@@ -671,7 +679,9 @@ POST  /api/su-co/:id/danh-gia
 Admin tạo tài khoản kỹ thuật qua `POST /api/nguoi-dung` với `vaiTro: "KY_THUAT"`.
 Quy trình sự cố:
 
-1. Cư dân tạo sự cố với `canHoId`, `tieuDe`, `moTa` và `danhMuc` tùy chọn.
+1. Cư dân tạo sự cố với `canHoId`, `tieuDe`, `moTa`, `danhMuc` tùy chọn và `viTri`
+   (`CAN_HO` mặc định, `HANH_LANG`, `HAM_XE`, `KHAC`). Sau đó gửi ảnh bằng
+   `PUT /api/su-co/:id/anh` khi sự cố còn `MOI`. Cần migration `015_photos_incident_location.sql`.
 2. Admin tiếp nhận sự cố mới (`MOI` → `DA_TIEP_NHAN`).
 3. Admin phân công tài khoản `KY_THUAT`.
 4. Nhân viên được phân công chuyển trạng thái `DA_TIEP_NHAN` → `DANG_XU_LY` → `DA_HOAN_TAT`.

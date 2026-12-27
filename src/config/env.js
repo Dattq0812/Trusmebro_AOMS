@@ -35,8 +35,16 @@ if (!Number.isInteger(invoiceSchedulerIntervalMs) || invoiceSchedulerIntervalMs 
     throw new Error('INVOICE_SCHEDULER_INTERVAL_MS phải là số nguyên ít nhất 60000');
 }
 
+const { SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_BUCKET } = process.env;
+if (Boolean(SUPABASE_URL) !== Boolean(SUPABASE_SERVICE_KEY)) {
+    throw new Error('Cần đặt cả SUPABASE_URL và SUPABASE_SERVICE_KEY, hoặc bỏ trống cả hai');
+}
+
 module.exports = {
     port,
+    imageStorage: SUPABASE_URL
+        ? { url: SUPABASE_URL.replace(/\/+$/, ''), key: SUPABASE_SERVICE_KEY, bucket: SUPABASE_BUCKET || 'aoms-anh' }
+        : null,
     allowedOrigins: (process.env.ALLOWED_ORIGINS || 'http://localhost:3000')
         .split(',')
         .map((origin) => origin.trim())

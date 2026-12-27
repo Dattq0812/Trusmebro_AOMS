@@ -2,6 +2,7 @@ const express = require('express');
 const { pool, truyVan } = require('../db');
 const { xacThuc, choPhep } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validate');
+const { readImage, uploadImage, sendImage } = require('../utils/images');
 const { canTransitionIncident } = require('../utils/incident');
 const {
     INCIDENT_STATUSES,
@@ -17,7 +18,7 @@ const router = express.Router();
 const incidentSelect = `
     SELECT sc.id, sc.nguoi_dung_id, nd.ho_ten AS nguoi_tao,
            sc.can_ho_id, c.ma_can_ho, c.toa_nha_id, t.ten AS ten_toa_nha,
-           sc.tieu_de, sc.mo_ta, sc.danh_muc, sc.trang_thai,
+           sc.tieu_de, sc.mo_ta, sc.danh_muc, sc.vi_tri, sc.anh_url, sc.trang_thai,
            sc.tao_luc, sc.cap_nhat_luc, sc.hoan_tat_luc,
            pc.nhan_vien_id, nv.ho_ten AS ten_nhan_vien
     FROM su_co sc
@@ -40,6 +41,8 @@ function mapIncident(row) {
         tieuDe: row.tieu_de,
         moTa: row.mo_ta,
         danhMuc: row.danh_muc,
+        viTri: row.vi_tri,
+        anhUrl: row.anh_url && `/api/su-co/${row.id}/anh`,
         trangThai: row.trang_thai,
         taoLuc: row.tao_luc,
         capNhatLuc: row.cap_nhat_luc,
@@ -106,9 +109,9 @@ router.post('/', choPhep('CU_DAN'), validateBody(validateCreateIncident), async 
             return res.status(403).json({ thanhCong: false, loi: 'Không có quyền tạo sự cố cho căn hộ này' });
         }
         const incident = await client.query(
-            `INSERT INTO su_co (nguoi_dung_id, can_ho_id, tieu_de, mo_ta, danh_muc)
-             VALUES ($1, $2, $3, $4, $5)
-             RETURNING id, nguoi_dung_id, can_ho_id, tieu_de, mo_ta, danh_muc,
+            `INSERT INTO su_co (nguoi_dung_id, can_ho_id, tieu_de, mo_ta, danh_muc, vi_tri)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             RETURNING id, nguoi_dung_id, can_ho_id, tieu_de, mo_ta, danh_muc, vi_tri,
                        trang_thai, tao_luc, cap_nhat_luc, hoan_tat_luc`,
             [
                 req.nguoiDung.id,
@@ -116,6 +119,7 @@ router.post('/', choPhep('CU_DAN'), validateBody(validateCreateIncident), async 
                 req.body.tieuDe.trim(),
                 req.body.moTa.trim(),
                 req.body.danhMuc ? req.body.danhMuc.trim() : null,
+                req.body.viTri || 'CAN_HO',
             ],
         );
         await client.query(
@@ -134,6 +138,8 @@ router.post('/', choPhep('CU_DAN'), validateBody(validateCreateIncident), async 
                 tieuDe: incident.rows[0].tieu_de,
                 moTa: incident.rows[0].mo_ta,
                 danhMuc: incident.rows[0].danh_muc,
+                viTri: incident.rows[0].vi_tri,
+                anhUrl: null,
                 trangThai: incident.rows[0].trang_thai,
                 taoLuc: incident.rows[0].tao_luc,
                 capNhatLuc: incident.rows[0].cap_nhat_luc,
@@ -179,6 +185,39 @@ router.get('/', async (req, res, next) => {
             params,
         );
         res.json({ thanhCong: true, duLieu: result.rows.map(mapIncident) });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.put('/:id/anh', choPhep('CU_DAN'), validateIncidentId, readImage, async (req, res, next) => {
+    try {
+        const incident = await loadIncident(req.params.id);
+        if (!incident || incident.nguoi_dung_id !== req.nguoiDung.id) {
+            return res.status(404).json({ thanhCong: false, loi: 'Không tìm thấy sự cố' });
+        }
+        if (incident.trang_thai !== 'MOI') {
+            return res.status(409).json({ thanhCong: false, loi: 'Chỉ thêm được ảnh khi sự cố chưa tiếp nhận' });
+        }
+        const path = `su-co/${incident.id}`;
+        await uploadImage(path, req);
+        await truyVan('UPDATE su_co SET anh_url = $1 WHERE id = $2', [path, incident.id]);
+        res.json({ thanhCong: true, duLieu: mapIncident(await loadIncident(incident.id)) });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.get('/:id/anh', validateIncidentId, async (req, res, next) => {
+    try {
+        const incident = await loadIncident(req.params.id);
+        if (!incident || !incident.anh_url) {
+            return res.status(404).json({ thanhCong: false, loi: 'Sự cố không có ảnh' });
+        }
+        if (!await canAccessIncident(req.nguoiDung, incident)) {
+            return res.status(403).json({ thanhCong: false, loi: 'Không có quyền thực hiện' });
+        }
+        await sendImage(incident.anh_url, res);
     } catch (error) {
         next(error);
     }
