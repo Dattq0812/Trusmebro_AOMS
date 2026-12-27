@@ -451,6 +451,46 @@ paths:
       responses:
         default:
           description: Rejected payment
+  /api/hoa-don/{id}/khoan-phat-sinh:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: addExtraInvoiceLine
+      summary: Add a one-off charge to an unpaid, not overdue invoice (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tenKhoan, soLuong, donGia]
+              properties:
+                tenKhoan:
+                  type: string
+                  maxLength: 100
+                soLuong:
+                  type: number
+                  maximum: 9999
+                donGia:
+                  type: number
+                  maximum: 100000000
+      responses:
+        default:
+          description: Invoice with the recomputed total
+  /api/hoa-don/{id}/khoan-phat-sinh/{khoanId}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: khoanId
+        in: path
+        required: true
+        schema:
+          type: integer
+    delete:
+      operationId: removeExtraInvoiceLine
+      summary: Remove a one-off charge from an unpaid, not overdue invoice (manager only)
+      responses:
+        default:
+          description: Invoice with the recomputed total
   /api/hoa-don/{id}/bien-lai:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -1260,6 +1300,10 @@ components:
           type: number
           minimum: 0
           exclusiveMinimum: true
+        chuKy:
+          type: string
+          enum: [THANG, TUAN]
+          default: THANG
     FeeUpdate:
       type: object
       minProperties: 1
@@ -1273,6 +1317,9 @@ components:
           type: number
           minimum: 0
           exclusiveMinimum: true
+        chuKy:
+          type: string
+          enum: [THANG, TUAN]
     InvoiceIssue:
       type: object
       required: [thang, hanNop]
