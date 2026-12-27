@@ -20,6 +20,7 @@ import com.google.android.material.tabs.TabLayout;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -269,7 +270,7 @@ public class PaymentsFragment extends Fragment {
     }
 
     /** "2026-11", "2026-12" → "11/2026, 12/2026". TextUtils.join: String.join needs API 26, minSdk is 24. */
-    private static String danhSachThang(List<String> yyyyMm) {
+    static String danhSachThang(Collection<String> yyyyMm) {
         List<String> thang = new ArrayList<>();
         for (String t : yyyyMm) {
             thang.add(Ui.thang(t));

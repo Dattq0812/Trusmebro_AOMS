@@ -110,4 +110,15 @@ public final class BillingRepository {
     public List<HoaDon> congNo() throws Exception {
         return ApiClient.goi(context, api.congNo()).duLieu;
     }
+
+    /** Every payment one resident has sent, newest first. */
+    public List<ThanhToan> thanhToanCuaNguoi(int nguoiDungId) throws Exception {
+        List<ThanhToan> result = new ArrayList<>();
+        for (ThanhToan tt : ApiClient.goi(context, api.thanhToan(null)).duLieu) {
+            if (tt.nguoiDungId == nguoiDungId) {
+                result.add(tt);
+            }
+        }
+        return result;
+    }
 }
