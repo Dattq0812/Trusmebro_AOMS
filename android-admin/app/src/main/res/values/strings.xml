@@ -302,6 +302,10 @@
     <string name="khong_doi_toa_nha">Không đổi được tòa nhà của khoản phí đã tạo</string>
     <string name="goi_y_theo_m2">Nhân với diện tích từng căn</string>
     <string name="goi_y_theo_can">Tính một lần cho mỗi căn</string>
+    <string name="thu_dinh_ky">Thu định kỳ</string>
+    <string name="goi_y_chu_ky">Phí mỗi tuần được cộng vào hóa đơn tháng, nhân với số tuần (4 hoặc 5)</string>
+    <string name="phi_x_tuan">%1$s × %2$d tuần</string>
+    <string name="chua_ho_tro_phi_tuan">Máy chủ này chưa hỗ trợ thu theo tuần, khoản phí đang tính mỗi tháng</string>
     <string name="da_luu_khoan_phi">Đã lưu khoản phí</string>
 
     <string name="hoa_don_tieu_de">Căn %1$s · tháng %2$s</string>

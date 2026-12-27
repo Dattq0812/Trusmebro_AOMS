@@ -27,28 +27,28 @@ public class TinhPhiTest {
 
     @Test
     public void theoM2NhanDienTich() {
-        assertEquals(new BigDecimal("528500.00"), TinhPhi.thanhTien(QUAN_LY, new BigDecimal("75.50")));
+        assertEquals(new BigDecimal("528500.00"), TinhPhi.thanhTien(QUAN_LY, new BigDecimal("75.50"), "2026-12"));
     }
 
     @Test
     public void khongTheoM2TinhSoLuongMot() {
         // Backend: quantity = 1 for every method except THEO_M2.
-        assertEquals(new BigDecimal("50000.00"), TinhPhi.thanhTien(VE_SINH, new BigDecimal("120")));
-        assertEquals(new BigDecimal("120000.00"), TinhPhi.thanhTien(GUI_XE, new BigDecimal("120")));
+        assertEquals(new BigDecimal("50000.00"), TinhPhi.thanhTien(VE_SINH, new BigDecimal("120"), "2026-12"));
+        assertEquals(new BigDecimal("120000.00"), TinhPhi.thanhTien(GUI_XE, new BigDecimal("120"), "2026-12"));
     }
 
     @Test
     public void lamTronHaiChuSoNhuPostgres() {
         KhoanPhi le = new KhoanPhi(5, TOA_A, "Tòa", "Lẻ", KhoanPhi.THEO_M2, new BigDecimal("7333.333"));
         // 62.35 * 7333.333 = 457233.31255 -> ROUND(..., 2) = 457233.31
-        assertEquals(new BigDecimal("457233.31"), TinhPhi.thanhTien(le, new BigDecimal("62.35")));
+        assertEquals(new BigDecimal("457233.31"), TinhPhi.thanhTien(le, new BigDecimal("62.35"), "2026-12"));
     }
 
     @Test
     public void chiApKhoanPhiCuaToaNha() {
         List<KhoanPhi> phi = Arrays.asList(QUAN_LY, VE_SINH, GUI_XE, TOA_B_QUAN_LY);
-        assertEquals(new BigDecimal("698500.00"), TinhPhi.tongTien(phi, canHo(TOA_A, "75.50")));
-        assertEquals(new BigDecimal("900000.00"), TinhPhi.tongTien(phi, canHo(TOA_B, "100")));
+        assertEquals(new BigDecimal("698500.00"), TinhPhi.tongTien(phi, canHo(TOA_A, "75.50"), "2026-12"));
+        assertEquals(new BigDecimal("900000.00"), TinhPhi.tongTien(phi, canHo(TOA_B, "100"), "2026-12"));
     }
 
     @Test
@@ -56,5 +56,26 @@ public class TinhPhiTest {
         List<KhoanPhi> phi = Arrays.asList(QUAN_LY, VE_SINH);
         assertTrue(TinhPhi.coKhoanPhi(phi, canHo(TOA_A, "50")));
         assertFalse(TinhPhi.coKhoanPhi(phi, canHo(TOA_B, "50")));
+    }
+
+    @Test
+    public void soTuanLaSoNgayThuHaiCuaThang() {
+        assertEquals(4, TinhPhi.soTuan("2026-12"));
+        assertEquals(5, TinhPhi.soTuan("2026-11"));
+        assertEquals(5, TinhPhi.soTuan("2026-06")); // the 1st is a Monday
+        assertEquals(4, TinhPhi.soTuan("2026-02")); // the 1st is a Sunday
+        assertEquals(5, TinhPhi.soTuan("2031-03"));
+    }
+
+    @Test
+    public void phiTheoTuanNhanSoTuanCuaThang() {
+        KhoanPhi veSinh = new KhoanPhi(6, TOA_A, "Tòa", "Vệ sinh", KhoanPhi.CO_DINH, new BigDecimal("30000"));
+        KhoanPhi tuoiCay = new KhoanPhi(7, TOA_A, "Tòa", "Tưới cây", KhoanPhi.THEO_M2, new BigDecimal("1000"));
+        veSinh.chuKy = KhoanPhi.TUAN;
+        tuoiCay.chuKy = KhoanPhi.TUAN;
+        // Same numbers as the backend's weekly-fee.database.test.js.
+        assertEquals(new BigDecimal("461750.00"),
+                TinhPhi.tongTien(Arrays.asList(veSinh, tuoiCay), canHo(TOA_A, "62.35"), "2031-03"));
+        assertEquals(new BigDecimal("120000.00"), TinhPhi.thanhTien(veSinh, BigDecimal.TEN, "2026-12"));
     }
 }

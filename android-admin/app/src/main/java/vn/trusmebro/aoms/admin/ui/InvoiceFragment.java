@@ -292,8 +292,10 @@ public class InvoiceFragment extends Fragment {
         }
         themChipPhi(0, getString(R.string.tat_ca));
         for (KhoanPhi phi : khoanPhi) {
-            themChipPhi(phi.id, getString(KhoanPhi.THEO_M2.equals(phi.cachTinh) ? R.string.phi_theo_m2 : R.string.phi_theo_can,
-                    phi.tenToaNha, phi.ten, Ui.tien(phi.donGia)));
+            String text = getString(KhoanPhi.THEO_M2.equals(phi.cachTinh) ? R.string.phi_theo_m2 : R.string.phi_theo_can,
+                    phi.tenToaNha, phi.ten, Ui.tien(phi.donGia));
+            themChipPhi(phi.id, KhoanPhi.TUAN.equals(phi.chuKy)
+                    ? getString(R.string.phi_x_tuan, text, TinhPhi.soTuan(thang)) : text);
         }
     }
 
@@ -324,7 +326,7 @@ public class InvoiceFragment extends Fragment {
                 loc.add(item);
             }
         }
-        adapter.setData(loc, khoanPhi, daPhatHanh);
+        adapter.setData(loc, khoanPhi, daPhatHanh, thang);
         binding.txtDanhSach.setText(phi == null ? getString(R.string.danh_sach_can_ho)
                 : getString(R.string.danh_sach_can_ho_loc, phi.tenToaNha, loc.size(), canHo.size()));
     }
@@ -358,7 +360,7 @@ public class InvoiceFragment extends Fragment {
         BigDecimal tong = BigDecimal.ZERO;
         for (CanHo item : canHo) {
             if (sePhatHanh(item)) {
-                tong = tong.add(TinhPhi.tongTien(khoanPhi, item));
+                tong = tong.add(TinhPhi.tongTien(khoanPhi, item, thang));
             }
         }
         return tong;

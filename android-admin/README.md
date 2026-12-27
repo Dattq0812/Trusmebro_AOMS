@@ -30,7 +30,7 @@ Backend vẫn kiểm tra quyền ở mọi API; app chỉ ẩn những gì vai t
 | Chi tiết hóa đơn: khi chưa thanh toán và chưa quá hạn, **thêm khoản phát sinh** cho riêng căn đó (tên, số lượng, đơn giá) hoặc xóa khoản đã thêm; tổng tiền được tính lại | `POST/DELETE /api/hoa-don/:id/khoan-phat-sinh` |
 | Thu phí – Chờ duyệt / Công nợ (đánh dấu căn nợ trên 2 tháng, quá hạn; nút **Nhắc nợ** gửi thông báo tới cư dân của căn) | `GET /api/thanh-toan`, `PATCH .../duyet`, `.../tu-choi`, `GET /api/cong-no`, `POST /api/thong-bao` (phạm vi `CAN_HO`) |
 | Sự cố: lọc theo trạng thái; chi tiết có lịch sử xử lý. Quản lý tiếp nhận → phân công (lại) bằng cách chọn kỹ thuật viên trong danh sách, có số việc đang làm; kỹ thuật bắt đầu → hoàn tất kèm ghi chú | `GET /api/su-co`, `GET /api/su-co/:id`, `PATCH .../tiep-nhan`, `.../phan-cong`, `.../trang-thai`, `GET /api/nhan-vien/ky-thuat` |
-| Khoản phí: danh sách, thêm/sửa có kiểm tra hợp lệ | `GET/POST /api/khoan-phi`, `PATCH /api/khoan-phi/:id` |
+| Khoản phí: danh sách, thêm/sửa có kiểm tra hợp lệ; chọn **thu định kỳ** mỗi tháng hoặc mỗi tuần (phí tuần cộng vào hóa đơn tháng, nhân với số ngày thứ Hai của tháng; cần backend có migration 013) | `GET/POST /api/khoan-phi`, `PATCH /api/khoan-phi/:id` |
 | Tiện ích & dịch vụ: tiện ích + khung giờ (số đã đặt / sức chứa), thêm tiện ích, thêm khung giờ; duyệt đăng ký thang máy và dịch vụ; xem khách thăm | `GET/POST /api/tien-ich`, `POST /api/tien-ich/:id/khung-gio`, `GET /api/thang-may/dang-ky`, `/api/dang-ky-dich-vu`, `/api/khach-tham`, `PATCH .../duyet`, `.../tu-choi` |
 | Thông báo: đã gửi (số người nhận), gửi đến toàn khu / một tòa / một căn có xác nhận, xem trước ai sẽ nhận; gửi nhanh từ màn chi tiết căn hộ bằng nút chuông | `GET/POST /api/thong-bao` |
 | Báo cáo của một tháng tự chọn (12 tháng gần nhất): tỉ lệ thu, **ai còn nợ** tháng đó, doanh thu 6 tháng tính đến tháng đó, sự cố theo trạng thái, đăng ký thang máy / dịch vụ / khách thăm, tiện ích được đặt nhiều nhất (top 5, theo các khung giờ sắp tới), thời gian xử lý sự cố trung bình | `GET /api/bao-cao/doanh-thu`, `/cong-no?thang=`, `/su-co`, `/dich-vu`, `GET /api/tien-ich`, `GET /api/su-co` |
@@ -112,7 +112,7 @@ Bản debug cho phép `http`; bản release chỉ cho `https` (form chọn máy 
 ./gradlew testDebugUnitTest
 ```
 
-- `TinhPhiTest`: cách tính tiền khớp backend.
+- `TinhPhiTest`: cách tính tiền khớp backend, số tuần trong tháng của phí thu theo tuần.
 - `KiemTraTest`: địa chỉ máy chủ, đơn giá, diện tích, email, số điện thoại, mật khẩu, ngày kết thúc, sức chứa, khung giờ.
 - `CongNoTest`: gộp công nợ theo căn hộ, ngưỡng nợ trên 2 tháng.
 - `BaoCaoTest`: gộp doanh thu / công nợ theo tháng qua năm mới, đếm sự cố theo trạng thái, đăng ký theo loại, xếp tiện ích theo số chỗ đã đặt, thời gian xử lý sự cố trung bình (bỏ sự cố chưa xong).
