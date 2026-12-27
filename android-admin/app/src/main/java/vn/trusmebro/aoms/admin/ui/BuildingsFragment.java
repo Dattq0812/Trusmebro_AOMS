@@ -40,6 +40,8 @@ public class BuildingsFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {
         binding = FragmentListBinding.inflate(inflater, container, false);
+        // Before the view is attached: the FAB shrinks to its icon for good when it has no text by then.
+        binding.fab.setText(R.string.them_toa_nha);
         return binding.getRoot();
     }
 
@@ -49,7 +51,6 @@ public class BuildingsFragment extends Fragment {
         binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), Ui.soCot(view)));
         binding.recycler.setAdapter(adapter);
         binding.fab.setVisibility(View.VISIBLE);
-        binding.fab.setText(R.string.them_toa_nha);
         binding.fab.setOnClickListener(v -> moForm(null));
         binding.swipe.setOnRefreshListener(this::tai);
         tai();
