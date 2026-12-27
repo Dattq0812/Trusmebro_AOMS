@@ -30,6 +30,8 @@ Flutter Client ─────┐
 Android Admin ──────┘
 ```
 
+Backend đã deploy: <https://trusmebro-aoms-backend.onrender.com/health> (gói miễn phí, lần gọi đầu có thể mất khoảng 1 phút).
+
 Ba ứng dụng được đặt trong cùng repository nhưng có dependency và lệnh chạy riêng. Backend dùng PostgreSQL migrations `001`–`006`; sơ đồ use case ở [`backend/usecase.puml`](./backend/usecase.puml). Tài liệu riêng: [`backend/README.md`](./backend/README.md), [`Flutter/README.md`](./Flutter/README.md), [`android-admin/README.md`](./android-admin/README.md).
 
 ## Vai trò và quyền hạn
@@ -68,12 +70,12 @@ Việc ẩn màn hình/nút theo vai trò trong ứng dụng chỉ phục vụ g
 
 - Đăng nhập; chọn/cấu hình backend; tự xóa phiên khi API trả `401`.
 - Trang tổng quan các khoản thanh toán chờ duyệt, sự cố mới, công nợ và việc cần xử lý.
-- Quản lý căn hộ: xem danh sách/chi tiết, sửa thông tin căn, tạo cư dân và gắn/hủy gắn cư dân.
-- Quản lý khoản phí; chọn tháng/hạn nộp, xem trước và phát hành hóa đơn.
-- Xem thanh toán, duyệt/từ chối giao dịch; tra cứu công nợ, hóa đơn và biên lai.
+- Quản lý tòa nhà và căn hộ: thêm/sửa tòa nhà, xem danh sách/chi tiết, thêm/sửa căn, tạo cư dân và gắn/hủy gắn cư dân.
+- Quản lý khoản phí, nhập số lượng từng căn cho phí tính theo số lượng; chọn tháng/hạn nộp, xem trước và phát hành hóa đơn.
+- Xem thanh toán và ảnh biên lai, duyệt/từ chối giao dịch; tra cứu công nợ, hóa đơn và biên lai.
 - Quản lý sự cố: tiếp nhận, phân công/đổi người phụ trách; kỹ thuật cập nhật trạng thái và ghi chú xử lý.
-- Quản lý tiện ích và khung giờ; xem số chỗ đã đặt so với sức chứa.
-- Xem và duyệt/từ chối đăng ký thang máy, đăng ký dịch vụ; tra cứu khách thăm.
+- Quản lý tiện ích (thêm, sửa, tạm ngưng) và khung giờ; xem số chỗ đã đặt so với sức chứa, hủy lượt đặt.
+- Xem và duyệt/từ chối đăng ký thang máy, đăng ký dịch vụ; ghi nhận khách thăm vào, ra.
 - Tạo thông báo cho toàn khu, tòa nhà hoặc căn hộ; xem báo cáo doanh thu, công nợ, sự cố và dịch vụ.
 - Biểu mẫu có validation, trạng thái tải/lỗi, xác nhận thao tác quan trọng và phản hồi cho người dùng.
 

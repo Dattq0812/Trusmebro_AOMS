@@ -2,6 +2,13 @@ plugins {
     id 'com.android.application'
 }
 
+// Signing key of the release APK: keystore.properties and the .jks stay out of git (see README).
+def khoaKy = new Properties()
+def fileKhoaKy = rootProject.file('keystore.properties')
+if (fileKhoaKy.exists()) {
+    fileKhoaKy.withInputStream { khoaKy.load(it) }
+}
+
 android {
     namespace 'vn.trusmebro.aoms.admin'
     compileSdk 36
@@ -18,9 +25,25 @@ android {
                 "\"${project.findProperty('apiBaseUrl') ?: 'http://10.0.2.2:3000'}\""
     }
 
+    signingConfigs {
+        if (fileKhoaKy.exists()) {
+            release {
+                storeFile rootProject.file(khoaKy['storeFile'])
+                storePassword khoaKy['storePassword']
+                keyAlias khoaKy['keyAlias']
+                keyPassword khoaKy['keyPassword']
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            // null leaves the APK unsigned, so the project still builds without the key.
+            signingConfig signingConfigs.findByName('release')
+            // Release only talks https, so it cannot start on the emulator address.
+            buildConfigField 'String', 'API_BASE_URL',
+                    "\"${project.findProperty('apiBaseUrl') ?: 'https://trusmebro-aoms-backend.onrender.com'}\""
         }
     }
     buildFeatures {

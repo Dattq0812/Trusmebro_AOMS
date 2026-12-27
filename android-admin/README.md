@@ -23,15 +23,17 @@ Backend vẫn kiểm tra quyền ở mọi API; app chỉ ẩn những gì vai t
 | Tôi: thông tin người đăng nhập, tạo tài khoản kỹ thuật, đăng xuất có xác nhận | `POST /api/nguoi-dung` |
 | Căn hộ: danh sách kèm chủ hộ và người thuê đang ở; ô tìm theo mã căn, tòa nhà, tên / email / SĐT cư dân (không cần gõ dấu); chip lọc theo tòa nhà; bấm vào xem chi tiết | `GET /api/can-ho` (trả kèm `cuDan` đang ở) |
 | Căn hộ – tab **Người ở**: xem theo từng người (đang ở căn nào, nợ mấy tháng, bao nhiêu tiền), tìm và lọc người đang nợ; bấm vào xem các hóa đơn chưa đóng và lịch sử đóng tiền. Nợ tính theo căn đang ở, bỏ qua các tháng trước khi người đó dọn vào | `GET /api/can-ho`, `/api/cong-no`, `/api/thanh-toan`, `/api/hoa-don` |
-| Chi tiết căn hộ – tab Cư dân: thêm cư dân (tài khoản mới hoặc ID có sẵn), hủy gắn có xác nhận; nút sửa mã căn, diện tích, tòa nhà | `GET/PATCH /api/can-ho/:id`, `POST /api/nguoi-dung`, `POST/DELETE /api/can-ho/:id/cu-dan` |
+| Căn hộ – tab **Tòa nhà**: danh sách tòa (số căn, số tầng), thêm / sửa tên và địa chỉ; nút **Thêm căn hộ** ở tab Căn hộ | `GET/POST /api/toa-nha`, `PATCH /api/toa-nha/:id`, `POST /api/can-ho` |
+| Chi tiết căn hộ – tab Cư dân: thêm cư dân (tài khoản mới hoặc ID có sẵn), hủy gắn có xác nhận; nút sửa mã căn, tầng, diện tích, tòa nhà | `GET/PATCH /api/can-ho/:id`, `POST /api/nguoi-dung`, `POST/DELETE /api/can-ho/:id/cu-dan` |
 | Chi tiết căn hộ – tab Hóa đơn: các hóa đơn của căn; bấm vào xem từng khoản phí và biên lai (khi đã thanh toán); nút **Chia sẻ** gửi tóm tắt hóa đơn qua Zalo, Gmail… (`ACTION_SEND`) | `GET /api/hoa-don`, `GET /api/hoa-don/:id`, `GET /api/hoa-don/:id/bien-lai` |
 | Chi tiết căn hộ – tab Hợp đồng: tạo bản nháp giữa chủ sở hữu và người thuê, đính kèm PDF (tối đa 10 MB), theo dõi hai bên xác nhận trong app cư dân, ký, chấm dứt. Cần backend từ Phase 10 | `GET/POST /api/hop-dong`, `GET /api/hop-dong/:id`, `PUT .../tai-lieu`, `POST .../ky`, `.../cham-dut` |
 | Hóa đơn: chọn tháng (6 tháng gần nhất, dạng 12/2026), hạn nộp, xem trước tiền từng căn (bấm một khoản trong Biểu phí để chỉ xem các căn của tòa đó), gửi yêu cầu thu phí (tạo hóa đơn cho các căn cần thu) | `GET /api/hoa-don?thang=`, `POST /api/hoa-don/phat-hanh` |
 | Chi tiết hóa đơn: khi chưa thanh toán và chưa quá hạn, **thêm khoản phát sinh** cho riêng căn đó (tên, số lượng, đơn giá) hoặc xóa khoản đã thêm; tổng tiền được tính lại | `POST/DELETE /api/hoa-don/:id/khoan-phat-sinh` |
-| Thu phí – Chờ duyệt / Công nợ (đánh dấu căn nợ trên 2 tháng, quá hạn; nút **Nhắc nợ** gửi thông báo tới cư dân của căn) | `GET /api/thanh-toan`, `PATCH .../duyet`, `.../tu-choi`, `GET /api/cong-no`, `POST /api/thong-bao` (phạm vi `CAN_HO`) |
-| Sự cố: lọc theo trạng thái; chi tiết có lịch sử xử lý. Quản lý tiếp nhận → phân công (lại) bằng cách chọn kỹ thuật viên trong danh sách, có số việc đang làm; kỹ thuật bắt đầu → hoàn tất kèm ghi chú | `GET /api/su-co`, `GET /api/su-co/:id`, `PATCH .../tiep-nhan`, `.../phan-cong`, `.../trang-thai`, `GET /api/nhan-vien/ky-thuat` |
+| Thu phí – Chờ duyệt / Công nợ (đánh dấu căn nợ trên 2 tháng, quá hạn; nút **Nhắc nợ** gửi thông báo tới cư dân của căn). Chuyển khoản có nút **Xem ảnh biên lai** để đối chiếu trước khi duyệt | `GET /api/thanh-toan`, `GET .../anh-bien-lai`, `PATCH .../duyet`, `.../tu-choi`, `GET /api/cong-no`, `POST /api/thong-bao` (phạm vi `CAN_HO`) |
+| Sự cố: lọc theo trạng thái; chi tiết có vị trí, ảnh cư dân gửi (bấm để xem lớn) và lịch sử xử lý. Quản lý tiếp nhận → phân công (lại) bằng cách chọn kỹ thuật viên trong danh sách, có số việc đang làm; kỹ thuật bắt đầu → hoàn tất kèm ghi chú | `GET /api/su-co`, `GET /api/su-co/:id`, `GET .../anh`, `PATCH .../tiep-nhan`, `.../phan-cong`, `.../trang-thai`, `GET /api/nhan-vien/ky-thuat` |
 | Khoản phí: danh sách, thêm/sửa có kiểm tra hợp lệ; chọn **thu định kỳ** mỗi tháng hoặc mỗi tuần (phí tuần cộng vào hóa đơn tháng, nhân với số ngày thứ Hai của tháng; cần backend có migration 013) | `GET/POST /api/khoan-phi`, `PATCH /api/khoan-phi/:id` |
-| Tiện ích & dịch vụ: tiện ích + khung giờ (số đã đặt / sức chứa), thêm tiện ích, thêm khung giờ; duyệt đăng ký thang máy và dịch vụ; xem khách thăm | `GET/POST /api/tien-ich`, `POST /api/tien-ich/:id/khung-gio`, `GET /api/thang-may/dang-ky`, `/api/dang-ky-dich-vu`, `/api/khach-tham`, `PATCH .../duyet`, `.../tu-choi` |
+| Nhập số lượng (nút ở khoản phí tính **theo số lượng**, như nước hay gửi xe): nhập cho từng căn theo tháng. Số đã nhập dùng tiếp cho các tháng sau đến khi nhập số mới; căn chưa có số thì không tính khoản đó, màn Hóa đơn có cảnh báo trước khi gửi | `GET/PUT /api/khoan-phi/:id/so-luong` |
+| Tiện ích & dịch vụ: tiện ích + khung giờ (số đã đặt / sức chứa), thêm / sửa / tạm ngưng tiện ích, thêm khung giờ; xem và hủy lượt đặt chưa tới giờ; duyệt đăng ký thang máy và dịch vụ; ghi nhận khách thăm vào, ra | `GET/POST /api/tien-ich`, `PATCH /api/tien-ich/:id`, `GET /api/dat-tien-ich`, `DELETE /api/dat-tien-ich/:id`, `PATCH /api/khach-tham/:id/trang-thai`, `POST /api/tien-ich/:id/khung-gio`, `GET /api/thang-may/dang-ky`, `/api/dang-ky-dich-vu`, `/api/khach-tham`, `PATCH .../duyet`, `.../tu-choi` |
 | Thông báo: đã gửi (số người nhận), gửi đến toàn khu / một tòa / một căn có xác nhận, xem trước ai sẽ nhận; gửi nhanh từ màn chi tiết căn hộ bằng nút chuông | `GET/POST /api/thong-bao` |
 | Báo cáo của một tháng tự chọn (12 tháng gần nhất): tỉ lệ thu, **ai còn nợ** tháng đó, doanh thu 6 tháng tính đến tháng đó, sự cố theo trạng thái, đăng ký thang máy / dịch vụ / khách thăm, tiện ích được dùng nhiều nhất trong tháng (top 5, theo số chỗ cư dân đặt), thời gian xử lý sự cố trung bình | `GET /api/bao-cao/doanh-thu`, `/cong-no?thang=`, `/su-co`, `/dich-vu`, `GET /api/dat-tien-ich`, `GET /api/su-co` |
 
@@ -63,7 +65,7 @@ timeout 90 giây cho Render gói Free, log HTTP mức BASIC chỉ ở bản debu
 | 6 | Xác nhận trước khi xóa / thao tác không hoàn tác, Snackbar phản hồi | Có (hủy gắn cư dân, duyệt/từ chối, gửi yêu cầu thu phí, tiếp nhận/hoàn tất sự cố, gửi thông báo) |
 | 7 | Màn báo cáo có biểu đồ | Có (MPAndroidChart, dữ liệu thật từ `/api/bao-cao/*`) |
 | 8 | Đang tải / thành công / lỗi mạng | Có |
-| 9 | Xoay màn hình không mất dữ liệu form | Có ở các form dạng màn hình (khoản phí, cư dân, thông báo); hộp thoại nhỏ (tiện ích, khung giờ) thì không giữ |
+| 9 | Xoay màn hình không mất dữ liệu form | Có, cả form dạng màn hình lẫn hộp thoại nhỏ (tiện ích, khung giờ, tòa nhà…) |
 | 10 | Tên app và TAG log chứa mã nhóm | Có |
 
 ## Giao diện
@@ -113,6 +115,39 @@ timeout 90 giây cho Render gói Free, log HTTP mức BASIC chỉ ở bản debu
 
 Bản debug cho phép `http`; bản release chỉ cho `https` (form chọn máy chủ cũng chặn `http` ở bản release).
 
+### Tài khoản mẫu
+
+Có sau khi backend chạy `seed.sql`; mật khẩu nằm trong README của backend.
+
+| Vai trò | Email |
+|---|---|
+| Ban quản lý (`QUAN_LY`) | `quanly@example.com` |
+| Tổ kỹ thuật (`KY_THUAT`) | `kythuat1@example.com` … `kythuat4@example.com` |
+
+### Bản release có chữ ký
+
+Bản release mặc định gọi máy chủ Render. Tạo khóa một lần (lệnh hỏi mật khẩu), ở thư mục `android-admin`:
+
+```bash
+keytool -genkeypair -v -keystore aoms-admin.jks -alias aoms -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Rồi tạo file `keystore.properties` cạnh `settings.gradle`:
+
+```properties
+storeFile=aoms-admin.jks
+storePassword=...
+keyAlias=aoms
+keyPassword=...
+```
+
+```bash
+./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
+```
+
+Hai file này nằm trong `.gitignore`. Cất bản sao ở nơi an toàn: mất khóa thì không cập nhật đè lên app đã cài được.
+Chưa có khóa thì lệnh vẫn chạy nhưng ra `app-release-unsigned.apk`, không cài được.
+
 ## Kiểm thử
 
 ```bash
@@ -126,6 +161,8 @@ Bản debug cho phép `http`; bản release chỉ cho `https` (form chọn máy 
 - `CanHoTest`: tìm căn hộ không phân biệt dấu / hoa thường, tách chủ hộ và người thuê.
 - `SuCoTest`: nút nào hiện cho vai trò nào ở trạng thái nào (khớp `incidents.js`).
 - `KhungGioIsoTest`: giờ khung tiện ích gửi kèm múi giờ thiết bị.
+- `ToaNhaTest`: đếm số căn, số tầng của từng tòa khi backend cũ chưa có `/api/toa-nha`.
+- `ImageRepositoryTest`: ảnh quá lớn được thu nhỏ khi tải.
 - `NhacNoJobTest`: giờ hẹn thông báo nợ hằng ngày luôn là 8 giờ sáng kế tiếp.
 - `HanNopTest`: hạn nộp mặc định là ngày 10 tháng sau, tháng cũ đã qua hạn thì lùi 10 ngày từ hôm nay.
 - `ChuCaiDauTest`: chữ cái avatar lấy từ tên gọi (từ cuối).
@@ -156,5 +193,4 @@ app/src/main/java/vn/trusmebro/aoms/admin/
 
 ## API backend chưa dùng
 
-- `DELETE /api/dat-tien-ich/:id` (quản lý hủy lượt đặt): backend chưa có API liệt kê lượt đặt cho quản lý nên app không biết ID nào để hủy.
 - Các API dành cho cư dân (báo sự cố, đặt chỗ, gửi thanh toán, đánh dấu đã đọc…) thuộc app cư dân Flutter.
