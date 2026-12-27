@@ -254,6 +254,8 @@
     <string name="tu_choi_thanh_toan_mo_ta">Hóa đơn trở lại trạng thái chưa thanh toán.</string>
     <string name="da_duyet_thanh_toan">Đã duyệt và lập biên lai</string>
     <string name="da_tu_choi_giao_dich">Đã từ chối giao dịch</string>
+    <string name="tien_mat">Tiền mặt</string>
+    <string name="chuyen_khoan">Chuyển khoản</string>
     <string name="thanh_toan_chi_tiet">%1$s · Mã GD %2$s\nGửi ngày %3$s</string>
     <string name="thang_chua_dong">%1$d tháng chưa đóng: %2$s</string>
     <string name="no_tren_nguong">Nợ trên %1$d tháng</string>

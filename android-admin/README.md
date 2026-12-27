@@ -19,7 +19,7 @@ Backend vẫn kiểm tra quyền ở mọi API; app chỉ ẩn những gì vai t
 | Màn hình | API backend |
 |---|---|
 | Đăng nhập (tự đăng xuất khi token hết hạn / 401) | `POST /api/auth/dang-nhap` |
-| Trang chủ: lời chào, thẻ tổng quan (thanh toán chờ duyệt, sự cố mới, tổng công nợ), lưới 8 chức năng, danh sách việc cần xử lý | `GET /api/thanh-toan?trangThai=CHO_DUYET`, `/api/su-co?trangThai=MOI`, `/api/cong-no`, `/api/thang-may/dang-ky`, `/api/dang-ky-dich-vu` |
+| Trang chủ: lời chào, thẻ tổng quan (thanh toán chờ duyệt, sự cố mới, tổng công nợ), lưới 8 chức năng, danh sách việc cần xử lý | `GET /api/thanh-toan`, `/api/su-co?trangThai=MOI`, `/api/cong-no`, `/api/thang-may/dang-ky`, `/api/dang-ky-dich-vu` |
 | Tôi: thông tin người đăng nhập, tạo tài khoản kỹ thuật, đăng xuất có xác nhận | `POST /api/nguoi-dung` |
 | Căn hộ: danh sách kèm chủ hộ và người thuê đang ở; ô tìm theo mã căn, tòa nhà, tên / email / SĐT cư dân (không cần gõ dấu); chip lọc theo tòa nhà; bấm vào xem chi tiết | `GET /api/can-ho` (trả kèm `cuDan` đang ở) |
 | Chi tiết căn hộ – tab Cư dân: thêm cư dân (tài khoản mới hoặc ID có sẵn), hủy gắn có xác nhận; nút sửa mã căn, diện tích, tòa nhà | `GET/PATCH /api/can-ho/:id`, `POST /api/nguoi-dung`, `POST/DELETE /api/can-ho/:id/cu-dan` |
