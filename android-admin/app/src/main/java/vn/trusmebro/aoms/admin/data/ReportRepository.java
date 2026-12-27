@@ -13,9 +13,8 @@ import vn.trusmebro.aoms.admin.model.BaoCaoDong;
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.HoaDon;
 import vn.trusmebro.aoms.admin.model.SuCo;
-import vn.trusmebro.aoms.admin.model.TienIch;
 
-/** Reports (backend Phase 6: GET /api/bao-cao/doanh-thu, /cong-no, /su-co, /dich-vu; plus GET /api/tien-ich). */
+/** Reports (backend Phase 6: GET /api/bao-cao/doanh-thu, /cong-no, /su-co, /dich-vu; plus GET /api/dat-tien-ich). */
 public final class ReportRepository {
     /** Revenue is grouped by invoice month: money collected for that month's invoices. */
     public static final class DuLieu {
@@ -26,7 +25,7 @@ public final class ReportRepository {
         public final Map<String, Integer> suCo;
         /** Kind → {total, pending}; see BaoCao.dichVuTheoLoai. */
         public final Map<String, int[]> dichVu;
-        /** Facility name → places booked in its upcoming slots, most booked first (top 5). */
+        /** Facility name → places booked for slots of the month, most booked first (top 5). */
         public final Map<String, Integer> tienIch;
         public final BaoCao.ThoiGianXuLy thoiGianXuLy;
         /** How many invoices the month has, and those not paid yet. */
@@ -62,15 +61,12 @@ public final class ReportRepository {
         List<BaoCaoDong> congNo = ApiClient.goi(context, api.baoCao("cong-no", thang)).duLieu;
         List<BaoCaoDong> suCo = ApiClient.goi(context, api.baoCao("su-co", thang)).duLieu;
         List<BaoCaoDong> dichVu = ApiClient.goi(context, api.baoCao("dich-vu", thang)).duLieu;
-        // ponytail: no /bao-cao for facilities yet, so this counts bookings of upcoming slots only
-        // (GET /api/tien-ich returns slots after now). Switch to a backend report once one exists.
-        List<TienIch> tienIch = ApiClient.goi(context, api.tienIch()).duLieu;
         DuLieu duLieu = new DuLieu(thang,
                 BaoCao.theoThang(doanhThu, thang, 6, true),
                 BaoCao.theoThang(congNo, thang, 1, false).get(thang),
                 BaoCao.suCoTheoTrangThai(suCo, SuCo.TRANG_THAI),
                 BaoCao.dichVuTheoLoai(dichVu),
-                BaoCao.tienIchTheoLuotDat(tienIch, 5),
+                BaoCao.tienIchTheoLuotDat(ApiClient.goi(context, api.datTienIch()).duLieu, thang, 5),
                 // GET /api/su-co (all incidents for QUAN_LY) carries taoLuc and hoanTatLuc.
                 BaoCao.thoiGianXuLyTrungBinh(
                         BaoCao.suCoTrongThang(ApiClient.goi(context, api.suCo(null)).duLieu, thang)));

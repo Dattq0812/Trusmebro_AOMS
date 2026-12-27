@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Map;
 
 import vn.trusmebro.aoms.admin.model.BaoCaoDong;
+import vn.trusmebro.aoms.admin.model.DatTienIch;
 import vn.trusmebro.aoms.admin.model.SuCo;
-import vn.trusmebro.aoms.admin.model.TienIch;
 
 public class BaoCaoTest {
     @Test
@@ -32,31 +32,30 @@ public class BaoCaoTest {
     }
 
     @Test
-    public void tienIchDatNhieuNhatDungDauBoTienIchChuaAiDat() {
-        List<TienIch> list = Arrays.asList(
-                tienIch(1, "Phòng gym", 3, 2),
-                tienIch(2, "Hồ bơi", 10, 4),
-                tienIch(3, "Sân tennis"),          // no slots
-                tienIch(4, "Phòng sinh hoạt", 0),  // slot nobody booked
-                tienIch(5, "Hồ bơi", 1));          // same name in another building
-        Map<String, Integer> result = BaoCao.tienIchTheoLuotDat(list, 5);
+    public void tienIchDungNhieuNhatTrongThangDungDau() {
+        List<DatTienIch> list = Arrays.asList(
+                dat(1, "Phòng gym", "2026-12-05T03:00:00.000Z", 3),
+                dat(2, "Hồ bơi", "2026-12-05T03:00:00.000Z", 10),
+                dat(1, "Phòng gym", "2026-12-20T03:00:00.000Z", 2),
+                dat(2, "Hồ bơi", "2026-12-28T03:00:00.000Z", 4),
+                dat(5, "Hồ bơi", "2026-12-06T03:00:00.000Z", 1),       // same name in another building
+                dat(3, "Sân tennis", "2026-11-15T03:00:00.000Z", 50)); // another month
+        Map<String, Integer> result = BaoCao.tienIchTheoLuotDat(list, "2026-12", 5);
 
         assertEquals(Arrays.asList("Hồ bơi", "Phòng gym", "Hồ bơi #5"), new ArrayList<>(result.keySet()));
         assertEquals(Integer.valueOf(14), result.get("Hồ bơi"));
         assertEquals(Integer.valueOf(5), result.get("Phòng gym"));
-        assertEquals(1, BaoCao.tienIchTheoLuotDat(list, 1).size());
+        assertEquals(1, BaoCao.tienIchTheoLuotDat(list, "2026-12", 1).size());
+        assertEquals(0, BaoCao.tienIchTheoLuotDat(list, "2026-10", 5).size());
     }
 
-    private static TienIch tienIch(int id, String ten, int... daDat) {
-        TienIch ti = new TienIch();
-        ti.id = id;
-        ti.ten = ten;
-        for (int d : daDat) {
-            TienIch.KhungGio kg = new TienIch.KhungGio();
-            kg.daDat = d;
-            ti.khungGio.add(kg);
-        }
-        return ti;
+    private static DatTienIch dat(int tienIchId, String ten, String batDau, int soLuong) {
+        DatTienIch d = new DatTienIch();
+        d.tienIchId = tienIchId;
+        d.tenTienIch = ten;
+        d.batDau = batDau;
+        d.soLuong = soLuong;
+        return d;
     }
 
     @Test

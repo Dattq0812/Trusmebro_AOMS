@@ -12,8 +12,8 @@ import java.util.Map;
 import java.util.TimeZone;
 
 import vn.trusmebro.aoms.admin.model.BaoCaoDong;
+import vn.trusmebro.aoms.admin.model.DatTienIch;
 import vn.trusmebro.aoms.admin.model.SuCo;
-import vn.trusmebro.aoms.admin.model.TienIch;
 
 /** Folds the backend's month × building report rows into what the charts show. */
 public final class BaoCao {
@@ -64,26 +64,23 @@ public final class BaoCao {
     }
 
     /**
-     * Booked places per facility (sum of {@code daDat} over its slots), most booked first, at most {@code toiDa}
-     * rows. Facilities with no bookings are left out. Two facilities with the same name get " #id" so neither hides.
+     * Places booked per facility for slots in {@code thang} (yyyy-MM), most used first, at most {@code toiDa} rows.
+     * Facilities nobody booked are left out. Two facilities with the same name get " #id" so neither hides.
      */
-    public static Map<String, Integer> tienIchTheoLuotDat(List<TienIch> tienIch, int toiDa) {
-        List<TienIch> coDat = new ArrayList<>();
-        Map<TienIch, Integer> luot = new HashMap<>();
-        for (TienIch ti : tienIch) {
-            int tong = 0;
-            for (TienIch.KhungGio kg : ti.khungGio) {
-                tong += kg.daDat;
-            }
-            if (tong > 0) {
-                coDat.add(ti);
-                luot.put(ti, tong);
+    public static Map<String, Integer> tienIchTheoLuotDat(List<DatTienIch> datCho, String thang, int toiDa) {
+        Map<Integer, String> ten = new HashMap<>();
+        Map<Integer, Integer> luot = new LinkedHashMap<>();
+        for (DatTienIch dat : datCho) {
+            if (thang.equals(Thang.cua(dat.batDau))) {
+                ten.put(dat.tienIchId, dat.tenTienIch);
+                luot.merge(dat.tienIchId, dat.soLuong, Integer::sum);
             }
         }
-        coDat.sort((a, b) -> luot.get(b) - luot.get(a));
+        List<Integer> ids = new ArrayList<>(luot.keySet());
+        ids.sort((a, b) -> luot.get(b) - luot.get(a));
         Map<String, Integer> result = new LinkedHashMap<>();
-        for (TienIch ti : coDat.subList(0, Math.min(toiDa, coDat.size()))) {
-            result.put(result.containsKey(ti.ten) ? ti.ten + " #" + ti.id : ti.ten, luot.get(ti));
+        for (int id : ids.subList(0, Math.min(toiDa, ids.size()))) {
+            result.put(result.containsKey(ten.get(id)) ? ten.get(id) + " #" + id : ten.get(id), luot.get(id));
         }
         return result;
     }
