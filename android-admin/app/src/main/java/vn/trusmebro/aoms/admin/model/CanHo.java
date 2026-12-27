@@ -72,7 +72,7 @@ public class CanHo {
         return false;
     }
 
-    static String boDau(String s) {
+    public static String boDau(String s) {
         if (s == null) {
             return "";
         }

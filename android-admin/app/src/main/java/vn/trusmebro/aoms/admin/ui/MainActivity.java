@@ -79,7 +79,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private static Fragment manHinh(int id) {
-        if (id == R.id.nav_can_ho) return new ApartmentsFragment();
+        if (id == R.id.nav_can_ho) return new ApartmentTabsFragment();
         if (id == R.id.nav_hoa_don) return new InvoiceFragment();
         if (id == R.id.nav_su_co) return new IncidentsFragment();
         if (id == R.id.nav_toi) return new ProfileFragment();
