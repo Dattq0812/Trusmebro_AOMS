@@ -39,13 +39,23 @@ import vn.trusmebro.aoms.admin.model.ThongBao;
 
 /**
  * Fee collection: tab 1 approves/rejects residents' payment claims, tab 2 lists apartments that still
- * owe, most months first, flagging those owing more than 2 months, each with a "Nhắc nợ" button.
+ * owe, most months first, flagging those owing more than 2 months, each with a "Nhắc nợ" button,
+ * tab 3 lists the money already collected, filtered by the day it came in.
  */
 public class PaymentsFragment extends Fragment {
     private FragmentPaymentsBinding binding;
     private BillingRepository billing;
     private final PaymentAdapter paymentAdapter = new PaymentAdapter();
     private final DebtAdapter debtAdapter = new DebtAdapter();
+    private final LocNgay locNgay = new LocNgay();
+    /** Everything loaded for tab 3; the date chip filters it on the phone. */
+    private DanhSach daThu;
+    private final CardAdapter<ThanhToan> daThuAdapter = new CardAdapter<>((b, tt) -> {
+        b.txtTieuDe.setText(tenHoaDon(tt, daThu.hoaDon.get(tt.hoaDonId)));
+        b.txtChiTiet.setText(Ui.tien(tt.soTien));
+        b.txtPhu.setText(getString(R.string.thu_luc, Ui.thoiGianTuServer(lucThu(tt)), tt.maGiaoDich));
+        b.getRoot().setOnClickListener(v -> startActivity(InvoiceDetailActivity.intent(requireContext(), tt.hoaDonId)));
+    });
     private int tab;
 
     static PaymentsFragment moTab(int tab) {
@@ -56,11 +66,11 @@ public class PaymentsFragment extends Fragment {
         return fragment;
     }
 
-    private static final class ChoDuyet {
+    private static final class DanhSach {
         final List<ThanhToan> thanhToan;
         final Map<Integer, HoaDon> hoaDon;
 
-        ChoDuyet(List<ThanhToan> thanhToan, Map<Integer, HoaDon> hoaDon) {
+        DanhSach(List<ThanhToan> thanhToan, Map<Integer, HoaDon> hoaDon) {
             this.thanhToan = thanhToan;
             this.hoaDon = hoaDon;
         }
@@ -98,6 +108,7 @@ public class PaymentsFragment extends Fragment {
             }
         });
         binding.swipe.setOnRefreshListener(this::taiDuLieu);
+        locNgay.gan(binding.chipNgay, getChildFragmentManager(), state, this::hienDaThu);
         taiDuLieu();
     }
 
@@ -105,22 +116,33 @@ public class PaymentsFragment extends Fragment {
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt("tab", tab);
+        locNgay.luu(outState);
     }
 
     private void taiDuLieu() {
         binding.swipe.setRefreshing(true);
         hienTrangThai(null);
+        binding.chipNgay.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
         if (tab == 0) {
             binding.recycler.setAdapter(paymentAdapter);
-            Async.run(() -> new ChoDuyet(billing.thanhToanChoDuyet(), billing.tatCaHoaDon()),
-                    new Callback<ChoDuyet>(0) {
+            Async.run(() -> new DanhSach(billing.thanhToanChoDuyet(), billing.tatCaHoaDon()),
+                    new Callback<DanhSach>(0) {
                         @Override
-                        void hien(ChoDuyet result) {
+                        void hien(DanhSach result) {
                             paymentAdapter.setData(result.thanhToan, result.hoaDon);
                             binding.txtTomTat.setText(getString(R.string.so_giao_dich_cho, result.thanhToan.size()));
                             hienTrangThai(result.thanhToan.isEmpty() ? getString(R.string.khong_co_thanh_toan) : null);
                         }
                     });
+        } else if (tab == 2) {
+            binding.recycler.setAdapter(daThuAdapter);
+            Async.run(() -> new DanhSach(billing.thanhToanDaThu(), billing.tatCaHoaDon()), new Callback<DanhSach>(2) {
+                @Override
+                void hien(DanhSach result) {
+                    daThu = result;
+                    hienDaThu();
+                }
+            });
         } else {
             binding.recycler.setAdapter(debtAdapter);
             Async.run(() -> CongNo.theoCanHo(billing.congNo()), new Callback<List<CongNo.CanHoNo>>(1) {
@@ -138,6 +160,32 @@ public class PaymentsFragment extends Fragment {
                 }
             });
         }
+    }
+
+    private void hienDaThu() {
+        if (binding == null || daThu == null || tab != 2) {
+            return;
+        }
+        List<ThanhToan> rows = new ArrayList<>();
+        BigDecimal tong = BigDecimal.ZERO;
+        for (ThanhToan tt : daThu.thanhToan) {
+            if (locNgay.khop(lucThu(tt))) {
+                rows.add(tt);
+                tong = tong.add(tt.soTien);
+            }
+        }
+        daThuAdapter.setData(rows);
+        binding.txtTomTat.setText(getString(R.string.so_khoan_da_thu, rows.size(), Ui.tien(tong)));
+        hienTrangThai(rows.isEmpty() ? getString(R.string.chua_thu_khoan_nao) : null);
+    }
+
+    private static String lucThu(ThanhToan tt) {
+        return tt.duyetLuc == null ? tt.taoLuc : tt.duyetLuc;
+    }
+
+    private String tenHoaDon(ThanhToan tt, HoaDon hd) {
+        return hd == null ? getString(R.string.hoa_don_so, tt.hoaDonId)
+                : getString(R.string.hoa_don_tieu_de, hd.maCanHo, Ui.thang(hd.thang));
     }
 
     /** Shared success/error handling; ignores results for a tab the user already left. */
@@ -248,8 +296,7 @@ public class PaymentsFragment extends Fragment {
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             ThanhToan tt = items.get(position);
-            HoaDon hd = hoaDon.get(tt.hoaDonId);
-            String moTa = hd == null ? getString(R.string.hoa_don_so, tt.hoaDonId) : getString(R.string.hoa_don_tieu_de, hd.maCanHo, Ui.thang(hd.thang));
+            String moTa = tenHoaDon(tt, hoaDon.get(tt.hoaDonId));
             holder.b.txtTieuDe.setText(moTa);
             holder.b.txtChiTiet.setText(Ui.dong(getString(R.string.thanh_toan_chi_tiet, phuongThuc(tt.phuongThuc), tt.maGiaoDich, Ui.ngayTuServer(tt.taoLuc)),
                     tt.ghiChu == null || tt.ghiChu.isEmpty() ? null : getString(R.string.ghi_chu_x, tt.ghiChu)));

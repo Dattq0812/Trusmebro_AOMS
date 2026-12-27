@@ -114,6 +114,11 @@ public final class BillingRepository {
         ApiClient.goi(context, api.tuChoiThanhToan(thanhToanId));
     }
 
+    /** Accepted payments, newest first. */
+    public List<ThanhToan> thanhToanDaThu() throws Exception {
+        return ApiClient.goi(context, api.thanhToan("DA_DUYET")).duLieu;
+    }
+
     public List<HoaDon> congNo() throws Exception {
         return ApiClient.goi(context, api.congNo()).duLieu;
     }

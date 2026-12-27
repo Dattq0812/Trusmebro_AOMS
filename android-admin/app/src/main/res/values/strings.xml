@@ -232,6 +232,10 @@
     <string name="chon_vai_tro">Chọn vai trò</string>
     <string name="chon_ngay_bat_dau">Chọn ngày bắt đầu</string>
     <string name="chon_ngay">Chọn ngày</string>
+    <string name="loc_theo_ngay">Lọc theo ngày</string>
+    <string name="moi_ngay">Mọi ngày</string>
+    <string name="khoang_ngay">%1$s – %2$s</string>
+    <string name="bo_loc_ngay">Bỏ lọc theo ngày</string>
     <string name="chon_gio">Chọn giờ</string>
     <string name="toi_da_ky_tu">Tối đa %1$d ký tự</string>
     <string name="email_da_dung">Email đã được dùng</string>
@@ -276,6 +280,11 @@
     <string name="bien_lai_noi_dung">Số biên lai: %1$s\nSố tiền: %2$s\nLập lúc: %3$s</string>
     <string name="chot_hoa_don_hoi">Gửi yêu cầu thu phí tháng %1$s?</string>
     <string name="chot_hoa_don_mo_ta">Tạo hóa đơn cho %1$d căn, tổng %2$s, hạn nộp %3$s. Cư dân sẽ thấy khoản phải nộp trong app.\nCăn đã báo phí tháng này hoặc tòa chưa có khoản phí sẽ được bỏ qua.</string>
+    <string name="doi_han_nop">Đổi hạn nộp</string>
+    <string name="doi_han_nop_hoi">Đổi hạn nộp tháng %1$s?</string>
+    <string name="doi_han_nop_mo_ta">Từ %1$s thành %2$s.\nÁp dụng cho %3$d hóa đơn sắp gửi. %4$d hóa đơn đã gửi giữ nguyên hạn cũ.</string>
+    <string name="han_nop_gan">\n\nHạn này rất gần: cư dân chỉ còn %1$d ngày để nộp.</string>
+    <string name="da_doi_han_nop">Đã đổi hạn nộp tháng %1$s thành %2$s</string>
     <string name="da_phat_hanh_x">Đã gửi yêu cầu thu phí tháng %2$s cho %1$d căn</string>
     <string name="khong_co_hoa_don_moi">Không còn căn nào cần thu phí tháng %1$s</string>
     <string name="stat_trong_thang">trong tháng</string>
@@ -291,6 +300,9 @@
     <string name="chia_se_hoa_don">Hóa đơn căn %1$s · tháng %2$s\n%3$s · Hạn nộp %4$s\nTrạng thái: %5$s\n\n%6$sTổng cộng: %7$s</string>
 
     <string name="so_giao_dich_cho">%1$d giao dịch chờ duyệt</string>
+    <string name="so_khoan_da_thu">%1$d khoản đã thu · Tổng %2$s</string>
+    <string name="chua_thu_khoan_nao">Chưa thu khoản nào trong thời gian này</string>
+    <string name="thu_luc">Thu lúc %1$s · Mã GD %2$s</string>
     <string name="tom_tat_cong_no">%1$d căn đang nợ · %2$d căn nợ trên %3$d tháng · Tổng %4$s</string>
     <string name="duyet_thanh_toan_hoi">Duyệt thanh toán?</string>
     <string name="tu_choi_thanh_toan_hoi">Từ chối thanh toán?</string>
