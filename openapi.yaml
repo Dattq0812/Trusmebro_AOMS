@@ -66,6 +66,52 @@ paths:
       responses:
         default:
           description: Apartment list
+    post:
+      operationId: createApartment
+      summary: Create an apartment in a building (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApartmentCreate'
+      responses:
+        default:
+          description: Created apartment; 409 when the code already exists in the building
+  /api/toa-nha:
+    get:
+      operationId: listBuildings
+      summary: List buildings with their apartment and floor counts (manager only)
+      responses:
+        default:
+          description: Building list, including buildings without apartments
+    post:
+      operationId: createBuilding
+      summary: Create a building (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Building'
+      responses:
+        default:
+          description: Created building; 409 when the name is already used
+  /api/toa-nha/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateBuilding
+      summary: Rename a building or change its address (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Building'
+      responses:
+        default:
+          description: Updated building
   /api/can-ho/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -867,6 +913,21 @@ components:
         vaiTro:
           type: string
           enum: [QUAN_LY, CU_DAN, KY_THUAT]
+    Building:
+      type: object
+      required: [ten, diaChi]
+      properties:
+        ten:
+          type: string
+          maxLength: 100
+        diaChi:
+          type: string
+          maxLength: 255
+    ApartmentCreate:
+      allOf:
+        - $ref: '#/components/schemas/ApartmentUpdate'
+        - type: object
+          required: [toaNhaId, maCanHo, dienTich]
     ApartmentUpdate:
       type: object
       minProperties: 1
