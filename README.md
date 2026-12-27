@@ -585,6 +585,8 @@ migration nào được áp dụng lên Supabase/production.
 GET   /api/khoan-phi
 POST  /api/khoan-phi
 PATCH /api/khoan-phi/:id
+GET   /api/khoan-phi/:id/so-luong?thang=YYYY-MM
+PUT   /api/khoan-phi/:id/so-luong
 POST  /api/hoa-don/phat-hanh
 GET   /api/hoa-don
 GET   /api/hoa-don/:id
@@ -603,6 +605,9 @@ Quy trình Phase 3:
 1. `QUAN_LY` tạo khoản phí bằng `POST /api/khoan-phi`. `chuKy` là `THANG` (mặc định)
    hoặc `TUAN`. Phí theo tuần vẫn gộp vào hóa đơn tháng: số lượng nhân với số ngày
    thứ Hai của tháng đó (4 hoặc 5). Cần migration `013_fee_cycle.sql`.
+   Khoản `THEO_SO_LUONG` (nước, gửi xe) tính theo số đã nhập cho từng căn qua
+   `PUT /api/khoan-phi/:id/so-luong`. Tháng chưa nhập dùng số gần nhất trước đó; căn chưa
+   nhập lần nào hoặc nhập 0 thì không có dòng phí. Cần migration `014_fee_quantities.sql`.
 2. `QUAN_LY` phát hành hóa đơn theo tháng bằng `POST /api/hoa-don/phat-hanh`.
    Nếu căn đó dùng thêm dịch vụ, `QUAN_LY` thêm khoản phát sinh
    (`tenKhoan`, `soLuong`, `donGia`) vào hóa đơn còn chưa thanh toán và chưa quá

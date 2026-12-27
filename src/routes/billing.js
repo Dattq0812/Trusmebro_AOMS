@@ -2,10 +2,12 @@ const express = require('express');
 const { pool, truyVan } = require('../db');
 const { xacThuc, choPhep } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validate');
-const { calculateLineAmount, feeQuantity, canSubmitPayment } = require('../utils/billing');
+const { calculateLineAmount, loadFeeLines, canSubmitPayment } = require('../utils/billing');
 const {
     validateFee,
     validateFeeUpdate,
+    validateFeeQuantities,
+    validateMonth,
     validateIssueInvoices,
     validatePayment,
     validateExtraLine,
@@ -281,6 +283,76 @@ router.patch('/khoan-phi/:id', choPhep('QUAN_LY'), validateIdParam('id', 'ID kho
     }
 });
 
+const feeIdParam = validateIdParam('id', 'ID khoản phí không hợp lệ');
+
+async function loadQuantityFee(id, res) {
+    const fee = (await truyVan('SELECT id, toa_nha_id, cach_tinh FROM khoan_phi WHERE id = $1', [id])).rows[0];
+    if (!fee) {
+        res.status(404).json({ thanhCong: false, loi: 'Không tìm thấy khoản phí' });
+    } else if (fee.cach_tinh !== 'THEO_SO_LUONG') {
+        res.status(409).json({ thanhCong: false, loi: 'Khoản phí này không tính theo số lượng' });
+    } else {
+        return fee;
+    }
+    return null;
+}
+
+/** Mọi căn của tòa nhà; tuThang là tháng của số đang dùng (null = chưa nhập). */
+async function listFeeQuantities(fee, month) {
+    const result = await truyVan(
+        `SELECT c.id AS "canHoId", c.ma_can_ho AS "maCanHo", sl.so_luong AS "soLuong", sl.thang AS "tuThang",
+                EXISTS (SELECT 1 FROM hoa_don_phi hd WHERE hd.can_ho_id = c.id AND hd.thang = $3) AS "daPhatHanh"
+         FROM can_ho c
+         LEFT JOIN LATERAL (
+             SELECT so_luong, thang FROM so_luong_phi
+             WHERE khoan_phi_id = $1 AND can_ho_id = c.id AND thang <= $3
+             ORDER BY thang DESC LIMIT 1
+         ) sl ON TRUE
+         WHERE c.toa_nha_id = $2
+         ORDER BY c.ma_can_ho`,
+        [fee.id, fee.toa_nha_id, month],
+    );
+    return result.rows;
+}
+
+router.get('/khoan-phi/:id/so-luong', choPhep('QUAN_LY'), feeIdParam, async (req, res, next) => {
+    try {
+        if (!validateMonth(req.query.thang)) {
+            return res.status(400).json({ thanhCong: false, loi: 'Tháng phải có định dạng YYYY-MM' });
+        }
+        const fee = await loadQuantityFee(req.params.id, res);
+        if (!fee) return;
+        res.json({ thanhCong: true, duLieu: await listFeeQuantities(fee, req.query.thang) });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.put('/khoan-phi/:id/so-luong', choPhep('QUAN_LY'), feeIdParam, validateBody(validateFeeQuantities), async (req, res, next) => {
+    try {
+        const fee = await loadQuantityFee(req.params.id, res);
+        if (!fee) return;
+        const ids = req.body.soLuong.map((item) => item.canHoId);
+        const found = await truyVan(
+            'SELECT COUNT(*)::int AS count FROM can_ho WHERE toa_nha_id = $1 AND id = ANY($2::int[])',
+            [fee.toa_nha_id, ids],
+        );
+        if (found.rows[0].count !== ids.length) {
+            return res.status(400).json({ thanhCong: false, loi: 'Có căn hộ không thuộc tòa nhà của khoản phí' });
+        }
+        await truyVan(
+            `INSERT INTO so_luong_phi (khoan_phi_id, can_ho_id, thang, so_luong)
+             SELECT $1, item.can_ho_id, $2, item.so_luong
+             FROM UNNEST($3::int[], $4::numeric[]) AS item(can_ho_id, so_luong)
+             ON CONFLICT (khoan_phi_id, can_ho_id, thang) DO UPDATE SET so_luong = EXCLUDED.so_luong`,
+            [fee.id, req.body.thang, ids, req.body.soLuong.map((item) => item.soLuong)],
+        );
+        res.json({ thanhCong: true, duLieu: await listFeeQuantities(fee, req.body.thang) });
+    } catch (error) {
+        next(error);
+    }
+});
+
 router.post('/hoa-don/phat-hanh', choPhep('QUAN_LY'), validateBody(validateIssueInvoices), async (req, res, next) => {
     const client = await pool.connect();
     try {
@@ -303,17 +375,18 @@ router.post('/hoa-don/phat-hanh', choPhep('QUAN_LY'), validateBody(validateIssue
             if (existing.rows.length > 0) {
                 continue;
             }
-            const fees = await client.query(
-                `SELECT id, ten, cach_tinh, don_gia, chu_ky
-                 FROM khoan_phi
-                 WHERE toa_nha_id = $1
-                 ORDER BY id`,
-                [apartment.toa_nha_id],
-            );
-            if (fees.rows.length === 0) {
+            const lines = await loadFeeLines(client, {
+                id: apartment.id,
+                toaNhaId: apartment.toa_nha_id,
+                dienTich: apartment.dien_tich,
+            }, req.body.thang);
+            if (lines.length === 0) {
                 if (req.body.canHoId) {
                     await client.query('ROLLBACK');
-                    return res.status(400).json({ thanhCong: false, loi: 'Tòa nhà chưa có khoản phí' });
+                    return res.status(400).json({
+                        thanhCong: false,
+                        loi: 'Tòa nhà chưa có khoản phí hoặc căn hộ chưa nhập số lượng',
+                    });
                 }
                 continue;
             }
@@ -323,14 +396,12 @@ router.post('/hoa-don/phat-hanh', choPhep('QUAN_LY'), validateBody(validateIssue
                  RETURNING id`,
                 [apartment.id, req.body.thang, req.body.hanNop],
             );
-            for (const fee of fees.rows) {
-                const quantity = feeQuantity(fee, apartment.dien_tich, req.body.thang);
-                const lineAmount = calculateLineAmount(quantity, fee.don_gia);
+            for (const { fee, quantity, amount } of lines) {
                 await client.query(
                     `INSERT INTO chi_tiet_hoa_don
                      (hoa_don_id, khoan_phi_id, ten_khoan, so_luong, don_gia, thanh_tien)
                      VALUES ($1, $2, $3, $4, $5, $6)`,
-                    [invoice.rows[0].id, fee.id, fee.ten, quantity, fee.don_gia, lineAmount],
+                    [invoice.rows[0].id, fee.id, fee.ten, quantity, fee.don_gia, amount],
                 );
             }
             const total = await client.query(
