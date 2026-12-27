@@ -16,6 +16,7 @@ if (testDatabaseUrl) {
 const bcrypt = require('bcryptjs');
 const { app } = require('../../src/index');
 const { pool, truyVan } = require('../../src/db');
+const { weeksInMonth } = require('../../src/utils/billing');
 const { issueDueInvoices } = require('../../src/jobs/invoiceScheduler');
 
 test('Phase 7 contracts, automatic invoices, service quotas, and technician directory', {
@@ -251,21 +252,21 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
         }, 409);
 
         const fee = await truyVan(
-            `INSERT INTO khoan_phi (toa_nha_id, ten, cach_tinh, don_gia)
-             VALUES ($1, $2, 'CO_DINH', 150000) RETURNING id`,
+            `INSERT INTO khoan_phi (toa_nha_id, ten, cach_tinh, don_gia, chu_ky)
+             VALUES ($1, $2, 'CO_DINH', 150000, 'TUAN') RETURNING id`,
             [ids.building, `P7 fee ${marker}`],
         );
         ids.fee = fee.rows[0].id;
         const invoiceResult = await issueDueInvoices();
         const invoice = await truyVan(
-            `SELECT id, tong_tien, nguon_phat_hanh FROM hoa_don_phi
+            `SELECT id, thang, tong_tien, nguon_phat_hanh FROM hoa_don_phi
              WHERE hop_dong_id = $1 AND thang = TO_CHAR(CURRENT_DATE, 'YYYY-MM')`,
             [ids.contract],
         );
         assert.equal(invoice.rows.length, 1);
         ids.invoice = invoice.rows[0].id;
         assert.equal(invoice.rows[0].nguon_phat_hanh, 'TU_DONG');
-        assert.equal(Number(invoice.rows[0].tong_tien), 10150000);
+        assert.equal(Number(invoice.rows[0].tong_tien), 10000000 + 150000 * weeksInMonth(invoice.rows[0].thang));
         assert.ok(invoiceResult.issued >= 1);
         const terminatedContract = await request(`/api/hop-dong/${ids.contract}/cham-dut`, {
             method: 'POST',

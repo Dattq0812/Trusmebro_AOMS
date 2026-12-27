@@ -590,7 +590,9 @@ GET   /api/cong-no
 
 Quy trình Phase 3:
 
-1. `QUAN_LY` tạo khoản phí bằng `POST /api/khoan-phi`.
+1. `QUAN_LY` tạo khoản phí bằng `POST /api/khoan-phi`. `chuKy` là `THANG` (mặc định)
+   hoặc `TUAN`. Phí theo tuần vẫn gộp vào hóa đơn tháng: số lượng nhân với số ngày
+   thứ Hai của tháng đó (4 hoặc 5). Cần migration `013_fee_cycle.sql`.
 2. `QUAN_LY` phát hành hóa đơn theo tháng bằng `POST /api/hoa-don/phat-hanh`.
    Nếu căn đó dùng thêm dịch vụ, `QUAN_LY` thêm khoản phát sinh
    (`tenKhoan`, `soLuong`, `donGia`) vào hóa đơn còn chưa thanh toán và chưa quá

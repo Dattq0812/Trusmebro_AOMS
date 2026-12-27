@@ -36,8 +36,22 @@ function calculateLineAmount(quantity, unitPrice) {
     return cents < 0n ? `-${formatted}` : formatted;
 }
 
+// Một tuần thuộc về tháng có ngày thứ Hai của tuần đó, nên không tuần nào bị thu hai lần.
+function weeksInMonth(month) {
+    const [year, monthNumber] = month.split('-').map(Number);
+    const days = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+    const firstWeekday = new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay();
+    const firstMonday = 1 + ((8 - firstWeekday) % 7);
+    return Math.floor((days - firstMonday) / 7) + 1;
+}
+
+function feeQuantity(fee, area, month) {
+    const perPeriod = fee.cach_tinh === 'THEO_M2' ? area : 1;
+    return fee.chu_ky === 'TUAN' ? calculateLineAmount(perPeriod, weeksInMonth(month)) : perPeriod;
+}
+
 function canSubmitPayment(invoiceStatus) {
     return invoiceStatus === 'CHUA_THANH_TOAN' || invoiceStatus === 'QUA_HAN';
 }
 
-module.exports = { calculateLineAmount, canSubmitPayment };
+module.exports = { calculateLineAmount, weeksInMonth, feeQuantity, canSubmitPayment };
