@@ -102,6 +102,13 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
         const tenant2 = await login(ids.users[2]);
         const owner = await login(ids.users[4]);
 
+        const apartmentList = await request('/api/can-ho', { headers: manager });
+        const firstApartment = apartmentList.duLieu.find((item) => item.id === ids.apartments[0]);
+        assert.deepEqual(
+            firstApartment.cuDan.map((item) => [item.id, item.vaiTroCuDan]),
+            [[ids.users[4].id, 'CHU_SO_HUU'], [ids.users[1].id, 'NGUOI_THUE']],
+        );
+
         async function uploadPdf(contractId, authorization, bytes, expectedStatus = 200) {
             const response = await fetch(`${baseUrl}/api/hop-dong/${contractId}/tai-lieu`, {
                 method: 'PUT',
@@ -271,7 +278,8 @@ test('Phase 7 contracts, automatic invoices, service quotas, and technician dire
         assert.equal(repeatedIssue.issued, 0);
 
         const technicians = await request('/api/nhan-vien/ky-thuat', { headers: manager });
-        assert.ok(technicians.duLieu.some((item) => item.email === ids.users[3].email));
+        const technician = technicians.duLieu.find((item) => item.email === ids.users[3].email);
+        assert.equal(technician.soSuCoDangXuLy, 0);
 
         const service = await request('/api/dich-vu', {
             method: 'POST',

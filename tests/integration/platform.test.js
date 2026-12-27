@@ -291,21 +291,21 @@ test('notification API requires authentication', async () => {
     assert.equal(response.status, 401);
 });
 
+test('overdue debt details require an authenticated manager', async () => {
+    const response = await request('/api/bao-cao/cong-no/chi-tiet');
+    assert.equal(response.status, 401);
+
+    const residentToken = jwt.sign({ id: 2, vaiTro: 'CU_DAN' }, process.env.JWT_SECRET);
+    const residentResponse = await request('/api/bao-cao/cong-no/chi-tiet', {
+        headers: { authorization: `Bearer ${residentToken}` },
+    });
+    assert.equal(residentResponse.status, 403);
+});
+
 test('report endpoint rejects invalid filters before database access', async () => {
     const token = jwt.sign({ id: 1, vaiTro: 'QUAN_LY' }, process.env.JWT_SECRET);
     const response = await request('/api/bao-cao/su-co?thang=2026-13', {
         headers: { authorization: `Bearer ${token}` },
-    });
-
-    test('overdue debt details require an authenticated manager', async () => {
-        const response = await request('/api/bao-cao/cong-no/chi-tiet');
-        assert.equal(response.status, 401);
-
-        const residentToken = jwt.sign({ id: 2, vaiTro: 'CU_DAN' }, process.env.JWT_SECRET);
-        const residentResponse = await request('/api/bao-cao/cong-no/chi-tiet', {
-            headers: { authorization: `Bearer ${residentToken}` },
-        });
-        assert.equal(residentResponse.status, 403);
     });
     const body = await response.json();
     assert.equal(response.status, 400);

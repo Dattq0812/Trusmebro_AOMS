@@ -32,7 +32,7 @@ router.get('/ky-thuat', async (req, res, next) => {
         params.push(limit, (page - 1) * limit);
         const technicians = await truyVan(
             `SELECT nd.id, nd.ho_ten, nd.email, nd.sdt,
-                    COUNT(sc.id)::int AS soSuCoDangXuLy
+                    COUNT(sc.id)::int AS so_su_co_dang_xu_ly
              FROM nguoi_dung nd
              LEFT JOIN phan_cong_su_co pc ON pc.nhan_vien_id = nd.id
                  AND pc.ket_thuc_luc IS NULL
