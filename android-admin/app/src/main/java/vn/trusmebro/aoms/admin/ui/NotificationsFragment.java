@@ -126,6 +126,7 @@ public class NotificationsFragment extends Fragment {
         binding.fab.setVisibility(View.VISIBLE);
         binding.fab.setText(R.string.gui_thong_bao);
         binding.fab.setOnClickListener(v -> moForm.launch(new Intent(requireContext(), NotificationFormActivity.class)));
+        Ui.iconTrong(binding.txtTrangThai, R.drawable.ic_notification);
         binding.swipe.setOnRefreshListener(this::taiDuLieu);
         taiDuLieu();
     }

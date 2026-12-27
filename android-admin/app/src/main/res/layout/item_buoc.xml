@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One step of the incident tracker. Steps sit edge to edge, so the half lines join into one. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/noiTruoc"
+            android:layout_width="0dp"
+            android:layout_height="3dp"
+            android:layout_weight="1" />
+
+        <FrameLayout
+            android:layout_width="26dp"
+            android:layout_height="26dp">
+
+            <TextView
+                android:id="@+id/txtSo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_pill"
+                android:backgroundTint="?attr/colorOutlineVariant"
+                android:gravity="center"
+                android:textAppearance="?attr/textAppearanceLabelMedium"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <ImageView
+                android:id="@+id/imgXong"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_pill"
+                android:backgroundTint="?attr/colorPrimary"
+                android:importantForAccessibility="no"
+                android:padding="5dp"
+                android:src="@drawable/ic_check"
+                app:tint="?attr/colorOnPrimary" />
+        </FrameLayout>
+
+        <View
+            android:id="@+id/noiSau"
+            android:layout_width="0dp"
+            android:layout_height="3dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/txtTen"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:textAppearance="?attr/textAppearanceLabelMedium" />
+</LinearLayout>

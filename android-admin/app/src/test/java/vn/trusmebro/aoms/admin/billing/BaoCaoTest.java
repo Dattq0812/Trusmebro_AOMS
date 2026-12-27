@@ -16,6 +16,14 @@ import vn.trusmebro.aoms.admin.model.SuCo;
 
 public class BaoCaoTest {
     @Test
+    public void phanTramThuChiDu100KhiThuHet() {
+        assertEquals(0, BaoCao.phanTramThu(BigDecimal.ZERO, BigDecimal.ZERO)); // no invoice yet
+        assertEquals(33, BaoCao.phanTramThu(new BigDecimal("1"), new BigDecimal("3")));
+        assertEquals(99, BaoCao.phanTramThu(new BigDecimal("999.99"), new BigDecimal("1000.00")));
+        assertEquals(100, BaoCao.phanTramThu(new BigDecimal("1000.00"), new BigDecimal("1000")));
+    }
+
+    @Test
     public void sauThangQuaNamMoiVaCongCacToaNha() {
         List<BaoCaoDong> rows = Arrays.asList(
                 new BaoCaoDong("2026-01", new BigDecimal("100.50"), null),

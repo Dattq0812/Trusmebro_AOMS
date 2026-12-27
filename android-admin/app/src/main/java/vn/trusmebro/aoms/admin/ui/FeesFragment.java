@@ -54,6 +54,7 @@ public class FeesFragment extends Fragment {
         billing = new BillingRepository(requireContext());
         Ui.luoi(binding.recycler);
         binding.recycler.setAdapter(adapter);
+        Ui.iconTrong(binding.txtTrangThai, R.drawable.ic_fee);
         binding.swipe.setOnRefreshListener(this::taiDanhSach);
         binding.fabThem.setOnClickListener(v -> moForm.launch(new Intent(requireContext(), FeeFormActivity.class)));
         taiDanhSach();

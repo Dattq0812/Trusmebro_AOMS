@@ -75,7 +75,6 @@
     <string name="cho_duyet_thanh_toan">Chờ duyệt</string>
     <string name="su_co_moi">Sự cố mới</string>
     <string name="tong_cong_no">Công nợ</string>
-    <string name="bao_cao_tong_quan">Báo cáo doanh thu &amp; công nợ</string>
     <string name="dich_vu_quan_ly">Dịch vụ quản lý</string>
     <string name="viec_can_xu_ly">Việc cần xử lý</string>
     <string name="khong_co_viec">Không có việc tồn đọng</string>
@@ -222,7 +221,7 @@
     <string name="chua_co_bien_lai">Chưa có biên lai: hóa đơn chưa được thanh toán và duyệt.</string>
     <string name="dang_ky_dich_vu_bao_cao">Đăng ký thang máy, dịch vụ, khách thăm</string>
     <string name="xac_nhan">Xác nhận</string>
-    <string name="doanh_thu_trong_thang">Doanh thu trong tháng</string>
+    <string name="doanh_thu_trong_thang">Doanh thu tháng</string>
     <string name="bao_cao_thang">Báo cáo tháng</string>
     <string name="ai_con_no">Ai còn nợ tháng này</string>
     <string name="con_no_ghi_chu">Bấm vào một căn để xem hóa đơn</string>
@@ -296,7 +295,18 @@
     <string name="ty_le_lap_day">Tỉ lệ lấp đầy</string>
     <string name="phan_tram">%1$d%%</string>
     <string name="co_nguoi_o_tren_tong">%1$d/%2$d căn có người ở</string>
-    <string name="lap_day_trang_chu">Lấp đầy %1$d%% · %2$d căn trống</string>
+    <string name="lap_day_trang_chu">%1$d căn trống trên %2$d căn</string>
+    <string name="da_thu_thang_x">Đã thu tháng %1$s</string>
+    <string name="da_thu_tren_tong">%1$s trên %2$s</string>
+    <string name="nhan_trong">Trống</string>
+    <string name="nhan_dang_o">Có người ở</string>
+    <string name="buoc_x_tren_y">Bước %1$d trên %2$d: %3$s</string>
+    <string-array name="buoc_su_co">
+        <item>Đã báo</item>
+        <item>Tiếp nhận</item>
+        <item>Đang xử lý</item>
+        <item>Hoàn tất</item>
+    </string-array>
     <string name="tong_can_ho_loc">Đang hiện %1$d/%2$d căn hộ</string>
     <string name="tim_can_ho">Tìm mã căn, tòa nhà hoặc tên cư dân</string>
     <string name="khong_co_can_ho_phu_hop">Không có căn hộ nào phù hợp</string>
@@ -396,9 +406,9 @@
     <string name="thang_chua_dong">%1$d tháng chưa đóng: %2$s</string>
     <string name="no_tren_nguong">Nợ trên %1$d tháng</string>
     <string name="qua_han">Quá hạn</string>
-    <string name="xu_ly_su_co_tb">Thời gian xử lý sự cố trung bình</string>
-    <string name="xu_ly_tren_x_su_co">Từ lúc báo đến lúc hoàn tất · %1$d sự cố đã xong</string>
-    <string name="chua_co_su_co_hoan_tat">Chưa có sự cố nào của tháng này hoàn tất</string>
+    <string name="xu_ly_su_co_tb">Xử lý sự cố</string>
+    <string name="xu_ly_tren_x_su_co">Trung bình %1$d sự cố</string>
+    <string name="chua_co_su_co_hoan_tat">Chưa có việc hoàn tất</string>
     <string name="thoi_gian_ngay_gio">%1$d ngày %2$d giờ</string>
     <string name="thoi_gian_gio_phut">%1$d giờ %2$d phút</string>
     <string name="thoi_gian_phut">%1$d phút</string>

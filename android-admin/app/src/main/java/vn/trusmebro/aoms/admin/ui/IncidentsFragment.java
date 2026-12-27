@@ -82,6 +82,7 @@ public class IncidentsFragment extends Fragment {
         });
         binding.chipNgay.setVisibility(View.VISIBLE);
         locNgay.gan(binding.chipNgay, getChildFragmentManager(), state, this::taiDuLieu);
+        Ui.iconTrong(binding.txtTrangThai, R.drawable.ic_build);
         binding.swipe.setOnRefreshListener(this::taiDuLieu);
         taiDuLieu();
     }

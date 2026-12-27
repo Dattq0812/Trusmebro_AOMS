@@ -43,6 +43,7 @@ import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.ReportRepository;
 import vn.trusmebro.aoms.admin.databinding.FragmentReportBinding;
 import vn.trusmebro.aoms.admin.databinding.ItemFeeLineBinding;
+import vn.trusmebro.aoms.admin.databinding.ViewStatBinding;
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.HoaDon;
 import vn.trusmebro.aoms.admin.model.SuCo;
@@ -133,25 +134,30 @@ public class ReportFragment extends Fragment {
     private void hienChiSo(ReportRepository.DuLieu duLieu) {
         BigDecimal tong = duLieu.daThu.add(duLieu.conNo);
 
+        icon(binding.statDoanhThu, R.drawable.ic_chart);
         binding.statDoanhThu.txtNhan.setText(R.string.doanh_thu_trong_thang);
         binding.statDoanhThu.txtGiaTri.setText(Ui.tien(duLieu.daThu));
         binding.statDoanhThu.txtPhu.setText(getString(R.string.hoa_don_thang_x, Ui.thang(duLieu.thang)));
 
+        icon(binding.statTyLe, R.drawable.ic_payments);
         binding.statTyLe.txtNhan.setText(R.string.ty_le_thu);
         binding.statTyLe.txtGiaTri.setText(tong.signum() == 0 ? "—"
-                : Math.round(duLieu.daThu.doubleValue() * 100 / tong.doubleValue()) + "%");
+                : getString(R.string.phan_tram, BaoCao.phanTramThu(duLieu.daThu, tong)));
         binding.statTyLe.txtPhu.setText(getString(R.string.stat_tren_tong));
 
+        icon(binding.statDaThu, R.drawable.ic_receipt);
         binding.statDaThu.txtNhan.setText(R.string.da_thu);
         binding.statDaThu.txtGiaTri.setText(Ui.tien(duLieu.daThu));
         binding.statDaThu.txtPhu.setText(getString(R.string.so_hoa_don_da_thu,
                 duLieu.soHoaDon - duLieu.chuaDong.size(), duLieu.soHoaDon));
 
+        icon(binding.statConNo, R.drawable.ic_fee);
         binding.statConNo.txtNhan.setText(R.string.con_no);
         binding.statConNo.txtGiaTri.setText(Ui.tien(duLieu.conNo));
         binding.statConNo.txtGiaTri.setTextColor(ContextCompat.getColor(requireContext(), R.color.chart_debt));
         binding.statConNo.txtPhu.setText(getString(R.string.so_hoa_don_chua_dong, duLieu.chuaDong.size()));
 
+        icon(binding.statLapDay, R.drawable.ic_apartment);
         binding.statLapDay.txtNhan.setText(R.string.ty_le_lap_day);
         binding.statLapDay.txtGiaTri.setText(duLieu.soCanHo == 0 ? "—"
                 : getString(R.string.phan_tram, CanHo.phanTramLapDay(duLieu.soCanTrong, duLieu.soCanHo)));
@@ -159,10 +165,16 @@ public class ReportFragment extends Fragment {
                 duLieu.soCanHo - duLieu.soCanTrong, duLieu.soCanHo));
 
         BaoCao.ThoiGianXuLy xuLy = duLieu.thoiGianXuLy;
+        icon(binding.statXuLy, R.drawable.ic_build);
         binding.statXuLy.txtNhan.setText(R.string.xu_ly_su_co_tb);
         binding.statXuLy.txtGiaTri.setText(xuLy.soSuCo == 0 ? "—" : thoiGian(xuLy.trungBinhPhut));
         binding.statXuLy.txtPhu.setText(xuLy.soSuCo == 0 ? getString(R.string.chua_co_su_co_hoan_tat)
                 : getString(R.string.xu_ly_tren_x_su_co, xuLy.soSuCo));
+    }
+
+    private static void icon(ViewStatBinding stat, int icon) {
+        stat.icon.setImageResource(icon);
+        stat.icon.setVisibility(View.VISIBLE);
     }
 
     /** Who has not paid the chosen month yet; a row opens the invoice. */
@@ -235,7 +247,6 @@ public class ReportFragment extends Fragment {
     private void veCongNo(PieChart chart, BigDecimal daThu, BigDecimal conNo) {
         int textColor = mauChu();
         float tong = daThu.floatValue() + conNo.floatValue();
-        float tyLeDaThu = tong == 0 ? 0 : daThu.floatValue() * 100f / tong;
 
         PieDataSet dataSet = new PieDataSet(Arrays.asList(
                 new PieEntry(daThu.floatValue(), getString(R.string.da_thu)),
@@ -243,7 +254,8 @@ public class ReportFragment extends Fragment {
         dataSet.setColors(ContextCompat.getColor(requireContext(), R.color.brand),
                 ContextCompat.getColor(requireContext(), R.color.chart_debt));
         dataSet.setSliceSpace(2f);
-        dataSet.setValueTextColor(Color.WHITE);
+        // The slices turn pale in dark mode, where white would be unreadable.
+        dataSet.setValueTextColor(ContextCompat.getColor(requireContext(), R.color.m3_on_primary));
         dataSet.setValueTextSize(12f);
         PieData data = new PieData(dataSet);
         data.setValueFormatter(anSoKhong("%.0f%%"));
@@ -251,7 +263,7 @@ public class ReportFragment extends Fragment {
         chart.setUsePercentValues(true);
         chart.setDrawEntryLabels(false);
         chart.setHoleColor(Color.TRANSPARENT);
-        chart.setCenterText(getString(R.string.phan_tram_da_thu, Math.round(tyLeDaThu)));
+        chart.setCenterText(getString(R.string.phan_tram_da_thu, BaoCao.phanTramThu(daThu, daThu.add(conNo))));
         chart.setCenterTextColor(textColor);
         chart.setCenterTextSize(16f);
         chart.getDescription().setEnabled(false);

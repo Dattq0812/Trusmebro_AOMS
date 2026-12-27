@@ -96,6 +96,7 @@ public class ServicesFragment extends Fragment {
         });
         binding.fab.setText(R.string.them_tien_ich);
         binding.fab.setOnClickListener(v -> moFormTienIch(null));
+        Ui.iconTrong(binding.txtTrangThai, R.drawable.ic_calendar);
         binding.swipe.setOnRefreshListener(this::taiDuLieu);
         taiDuLieu();
     }

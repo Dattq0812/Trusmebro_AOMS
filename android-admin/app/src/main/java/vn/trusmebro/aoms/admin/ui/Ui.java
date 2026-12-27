@@ -6,6 +6,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -15,6 +16,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -23,6 +25,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
@@ -106,6 +109,16 @@ final class Ui {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         activity.finish();
         return true;
+    }
+
+    /** Large faint icon above a list's empty or error message, so the screen does not look broken. */
+    static void iconTrong(TextView thongBao, int icon) {
+        float dp = thongBao.getResources().getDisplayMetrics().density;
+        Drawable hinh = AppCompatResources.getDrawable(thongBao.getContext(), icon).mutate();
+        hinh.setTint(MaterialColors.getColor(thongBao, com.google.android.material.R.attr.colorOutline));
+        hinh.setBounds(0, 0, (int) (56 * dp), (int) (56 * dp));
+        thongBao.setCompoundDrawables(null, hinh, null, null);
+        thongBao.setCompoundDrawablePadding((int) (12 * dp));
     }
 
     /** Colour a status pill (bg_pill TextView) from a bg/fg colour-resource pair. */

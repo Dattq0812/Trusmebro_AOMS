@@ -1,6 +1,7 @@
 package vn.trusmebro.aoms.admin.billing;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -39,6 +40,11 @@ public final class BaoCao {
             }
         }
         return result;
+    }
+
+    /** Share of the money already collected, 0-100. Rounded down, so 100 means nothing is left to collect. */
+    public static int phanTramThu(BigDecimal daThu, BigDecimal tong) {
+        return tong.signum() == 0 ? 0 : daThu.multiply(BigDecimal.valueOf(100)).divide(tong, 0, RoundingMode.DOWN).intValue();
     }
 
     /** Registration kinds of GET /api/bao-cao/dich-vu, in display order. */
