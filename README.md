@@ -22,7 +22,8 @@ AOMS/
 │   │   └── index.js
 │   ├── database/
 │   ├── tests/
-│   ├── schema.sql
+│   ├── schema.sql       # toàn bộ cấu trúc, ghép từ database/migrations
+│   ├── seed.sql         # dữ liệu mẫu đầy đủ
 │   ├── scripts/
 │   ├── .env.example
 │   └── package.json
@@ -120,13 +121,34 @@ an toàn và chỉ dùng dữ liệu mẫu, không dùng cho production.
 Tài khoản mẫu sau khi seed:
 
 ```text
-admin@chungcu.com
-cudan1@gmail.com
+admin@example.com
+resident@example.com
 ```
 
 Mật khẩu mẫu chỉ dành cho môi trường phát triển và không được dùng khi deploy
 production. Với Supabase, có thể chạy lần lượt nội dung các file migration trong
 SQL Editor rồi chạy seed từ môi trường có `DATABASE_URL`.
+
+#### Dựng lại từ đầu bằng `schema.sql` và `seed.sql`
+
+Dùng khi cần database trống có sẵn dữ liệu để demo: 2 tòa nhà, 120 căn hộ, 150 cư dân,
+hóa đơn 6 tháng gần nhất, 80 sự cố và 200 lượt đặt tiện ích. Trên Supabase: mở SQL Editor,
+dán `schema.sql` rồi chạy, sau đó làm tương tự với `seed.sql`. Trên máy có `psql`:
+
+```powershell
+psql $env:DATABASE_URL -f schema.sql -f seed.sql
+```
+
+| Vai trò | Tài khoản |
+| --- | --- |
+| Ban quản lý | `quanly@example.com` |
+| Tổ kỹ thuật | `kythuat1@example.com` … `kythuat4@example.com` |
+| Chủ sở hữu | `cudan001@example.com` … `cudan120@example.com` |
+| Người thuê | `cudan121@example.com` … `cudan150@example.com` |
+
+Mật khẩu chung là `AomsTest123!`. Mật khẩu này công khai nên chỉ dùng cho database demo.
+Cả hai tệp tự dừng, không ghi đè, nếu database đã có bảng hoặc đã có dữ liệu mẫu. Sau khi thêm
+migration mới, chạy `npm run schema:build` để ghép lại `schema.sql`; test sẽ báo nếu quên.
 
 Để tạo khoảng 10 bản ghi mỗi bảng nghiệp vụ cho kiểm thử, dùng database local
 có tên kết thúc bằng `_test` và chỉ định `AOMS_TEST_DATABASE_URL`:
