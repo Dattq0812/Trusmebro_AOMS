@@ -86,6 +86,24 @@ function validatePayment(body) {
     return errors;
 }
 
+function isAmount(value, max) {
+    return isPositiveNumber(value) && value <= max && Number(value.toFixed(2)) === value;
+}
+
+function validateExtraLine(body) {
+    const errors = [];
+    if (typeof body.tenKhoan !== 'string' || body.tenKhoan.trim().length === 0 || body.tenKhoan.length > 100) {
+        errors.push({ truong: 'tenKhoan', loi: 'Tên khoản phí không hợp lệ' });
+    }
+    if (!isAmount(body.soLuong, 9999)) {
+        errors.push({ truong: 'soLuong', loi: 'Số lượng phải lớn hơn 0, tối đa 9999 và 2 chữ số thập phân' });
+    }
+    if (!isAmount(body.donGia, 100000000)) {
+        errors.push({ truong: 'donGia', loi: 'Đơn giá phải lớn hơn 0, tối đa 100.000.000 và 2 chữ số thập phân' });
+    }
+    return errors;
+}
+
 function validateIdParam(paramName, message) {
     return (req, res, next) => {
         if (!isPositiveInteger(Number(req.params[paramName]))) {
@@ -100,5 +118,6 @@ module.exports = {
     validateFeeUpdate,
     validateIssueInvoices,
     validatePayment,
+    validateExtraLine,
     validateIdParam,
 };
