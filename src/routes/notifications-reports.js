@@ -373,7 +373,7 @@ router.get('/bao-cao/dich-vu', choPhep('QUAN_LY'), validateFilters, async (req, 
                  UNION ALL
                  SELECT can_ho_id, tao_luc AS created_at, 'DICH_VU'::varchar AS loai, trang_thai FROM dang_ky_dich_vu
                  UNION ALL
-                 SELECT can_ho_id, tao_luc AS created_at, 'KHACH_THAM'::varchar AS loai, 'DA_DANG_KY'::varchar AS trang_thai FROM khach_tham
+                 SELECT can_ho_id, tao_luc AS created_at, 'KHACH_THAM'::varchar AS loai, trang_thai FROM khach_tham
              ) source
              JOIN can_ho c ON c.id = source.can_ho_id
              JOIN toa_nha t ON t.id = c.toa_nha_id

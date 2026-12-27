@@ -598,6 +598,34 @@ paths:
       responses:
         default:
           description: Created facility
+  /api/tien-ich/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateFacility
+      summary: Rename, resize, pause, or reopen a facility (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                ten:
+                  type: string
+                  maxLength: 100
+                moTa:
+                  type: string
+                  nullable: true
+                sucChua:
+                  type: integer
+                  minimum: 1
+                dangHoatDong:
+                  type: boolean
+      responses:
+        default:
+          description: Updated facility; 409 when an upcoming slot is larger than the new capacity
   /api/tien-ich/{id}/khung-gio:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -797,6 +825,26 @@ paths:
       responses:
         default:
           description: Created visitor declaration
+  /api/khach-tham/{id}/trang-thai:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: updateVisitorStatus
+      summary: Record that a visitor entered (DA_VAO) or left (DA_RA) (manager only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [trangThai]
+              properties:
+                trangThai:
+                  type: string
+                  enum: [DA_VAO, DA_RA]
+      responses:
+        default:
+          description: Updated visitor
   /api/dang-ky-dich-vu:
     get:
       operationId: listServiceRegistrations
