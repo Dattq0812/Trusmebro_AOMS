@@ -29,13 +29,16 @@ import vn.trusmebro.aoms.admin.databinding.FragmentListBinding;
 import vn.trusmebro.aoms.admin.model.SuCo;
 
 /**
- * Incidents filtered by status. Managers see every incident; technicians see only those assigned to
- * them (the backend scopes GET /api/su-co by role). Tapping one opens its detail and actions.
+ * Incidents filtered by status and by the day they were reported.
+ * Managers see every incident; technicians see only those assigned to them (the backend scopes GET /api/su-co by role). Tapping one opens its detail and actions.
  */
 public class IncidentsFragment extends Fragment {
     private FragmentListBinding binding;
     private IncidentRepository repository;
     private boolean quanLy;
+    private final LocNgay locNgay = new LocNgay();
+    /** Counts loads so a slow answer for an earlier filter is dropped. */
+    private int lanTai;
     /** Index into the filter chips: 0 = all, then SuCo.TRANG_THAI. */
     private int loc;
     /** "Name #id" of technicians seen in the list, offered when assigning. */
@@ -84,6 +87,8 @@ public class IncidentsFragment extends Fragment {
             loc = (int) group.findViewById(ids.get(0)).getTag();
             taiDuLieu();
         });
+        binding.chipNgay.setVisibility(View.VISIBLE);
+        locNgay.gan(binding.chipNgay, getChildFragmentManager(), state, this::taiDuLieu);
         binding.swipe.setOnRefreshListener(this::taiDuLieu);
         taiDuLieu();
     }
@@ -101,17 +106,23 @@ public class IncidentsFragment extends Fragment {
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt("loc", loc);
+        locNgay.luu(outState);
     }
 
     private void taiDuLieu() {
-        int dangLoc = loc;
-        String trangThai = dangLoc == 0 ? null : SuCo.TRANG_THAI[dangLoc - 1];
+        int lan = ++lanTai;
+        String trangThai = loc == 0 ? null : SuCo.TRANG_THAI[loc - 1];
         binding.swipe.setRefreshing(true);
         hienTrangThai(null);
-        Async.run(() -> repository.danhSach(trangThai), new Async.Callback<List<SuCo>>() {
+        // ponytail: GET /api/su-co has no date filter, so the days are filtered on the phone.
+        Async.run(() -> {
+            List<SuCo> rows = repository.danhSach(trangThai);
+            rows.removeIf(sc -> !locNgay.khop(sc.taoLuc));
+            return rows;
+        }, new Async.Callback<List<SuCo>>() {
             @Override
             public void onSuccess(List<SuCo> rows) {
-                if (binding == null || dangLoc != loc) {
+                if (binding == null || lan != lanTai) {
                     return;
                 }
                 binding.swipe.setRefreshing(false);
@@ -123,7 +134,7 @@ public class IncidentsFragment extends Fragment {
 
             @Override
             public void onError(Exception error) {
-                if (binding == null || Ui.hetPhien(requireActivity(), error) || dangLoc != loc) {
+                if (binding == null || Ui.hetPhien(requireActivity(), error) || lan != lanTai) {
                     return;
                 }
                 binding.swipe.setRefreshing(false);

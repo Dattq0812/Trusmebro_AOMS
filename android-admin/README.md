@@ -59,6 +59,7 @@ timeout 90 giây cho Render gói Free, log HTTP mức BASIC chỉ ở bản debu
 - Bố cục kiểu ví điện tử: trang chủ có phần đầu màu, thẻ tổng quan nổi, lưới chức năng nhiều màu (4 cột trên điện thoại, 8 cột trên tablet).
 - Thanh điều hướng luôn ở dưới (cả điện thoại lẫn tablet), 5 mục bằng nhau. Các màn còn lại mở từ lưới trang chủ.
 - Danh sách tự chia cột theo bề ngang (khoảng 360dp một cột).
+- Màn Sự cố có chip **Mọi ngày**: bấm để chọn một ngày hoặc một khoảng ngày báo sự cố, bấm X để bỏ lọc.
 - Chuyển màn có hiệu ứng trượt: màn mới trượt từ phải vào, bấm Back trượt ra (khai báo một lần trong theme, `res/anim/`).
 - Mọi chữ hiển thị nằm trong `res/values/strings.xml`, Java chỉ gọi `getString(R.string..., đối số)`. Riêng thông báo lỗi
   kiểm tra hợp lệ (`billing/KiemTra`) và nhãn trạng thái (`model/SuCo`) giữ trong Java vì đó là lớp Java thuần,

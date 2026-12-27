@@ -187,6 +187,10 @@
     <string name="chon_vai_tro">Chọn vai trò</string>
     <string name="chon_ngay_bat_dau">Chọn ngày bắt đầu</string>
     <string name="chon_ngay">Chọn ngày</string>
+    <string name="loc_theo_ngay">Lọc theo ngày</string>
+    <string name="moi_ngay">Mọi ngày</string>
+    <string name="khoang_ngay">%1$s – %2$s</string>
+    <string name="bo_loc_ngay">Bỏ lọc theo ngày</string>
     <string name="chon_gio">Chọn giờ</string>
     <string name="toi_da_ky_tu">Tối đa %1$d ký tự</string>
     <string name="email_da_dung">Email đã được dùng</string>
