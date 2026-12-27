@@ -46,6 +46,7 @@ final class CardAdapter<T> extends RecyclerView.Adapter<CardAdapter.Holder> {
         b.txtPhu.setVisibility(View.VISIBLE);
         b.layoutNut.setVisibility(View.GONE);
         b.btnPhu.setVisibility(View.VISIBLE);
+        b.btnChinh.setVisibility(View.VISIBLE);
         b.getRoot().setOnClickListener(null);
         b.getRoot().setClickable(false);
         binder.bind(b, items.get(position));

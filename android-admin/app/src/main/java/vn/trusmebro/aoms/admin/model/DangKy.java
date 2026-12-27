@@ -7,7 +7,7 @@ package vn.trusmebro.aoms.admin.model;
 public class DangKy {
     public int id;
     public String maCanHo;
-    /** CHO_DUYET, DA_DUYET, TU_CHOI (visitors have none). */
+    /** CHO_DUYET, DA_DUYET, TU_CHOI; for a visitor DA_DANG_KY, DA_VAO, DA_RA (null from an older server). */
     public String trangThai;
     public String taoLuc;
     public String ghiChu;
