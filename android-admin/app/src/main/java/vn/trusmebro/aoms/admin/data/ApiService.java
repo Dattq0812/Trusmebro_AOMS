@@ -176,6 +176,15 @@ public interface ApiService {
     @POST("api/tien-ich")
     Call<ApiResponse<Object>> taoTienIch(@Body Map<String, Object> body);
 
+    @PATCH("api/tien-ich/{id}")
+    Call<ApiResponse<Object>> suaTienIch(@Path("id") int id, @Body Map<String, Object> body);
+
+    @DELETE("api/dat-tien-ich/{id}")
+    Call<Void> huyDatTienIch(@Path("id") int id);
+
+    @PATCH("api/khach-tham/{id}/trang-thai")
+    Call<ApiResponse<Object>> trangThaiKhach(@Path("id") int id, @Body Map<String, Object> body);
+
     @POST("api/tien-ich/{id}/khung-gio")
     Call<ApiResponse<Object>> taoKhungGio(@Path("id") int tienIchId, @Body Map<String, Object> body);
 

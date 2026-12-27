@@ -476,6 +476,24 @@
 
     <string name="so_tien_ich">%1$d tiện ích</string>
     <string name="chua_co_tien_ich">Chưa có tiện ích.\nBấm \"Thêm tiện ích\" để tạo.</string>
+    <string name="sua">Sửa</string>
+    <string name="sua_tien_ich">Sửa tiện ích</string>
+    <string name="mo_cho_cu_dan_dat">Mở cho cư dân đặt</string>
+    <string name="tab_luot_dat">Lượt đặt</string>
+    <string name="so_luot_dat">%1$d lượt đặt sắp tới</string>
+    <string name="chua_co_luot_dat">Chưa có lượt đặt nào sắp tới</string>
+    <string name="so_cho">%1$d chỗ</string>
+    <string name="huy_luot_dat">Hủy lượt đặt</string>
+    <string name="huy_luot_dat_hoi">Hủy lượt đặt?</string>
+    <string name="huy_luot_dat_mo_ta">%1$s · %2$s, %3$s.\nChỗ này sẽ mở lại cho người khác đặt.</string>
+    <string name="da_huy_luot_dat">Đã hủy lượt đặt</string>
+    <string name="khach_chua_den">Chưa đến</string>
+    <string name="khach_dang_o">Đang ở trong</string>
+    <string name="khach_da_ve">Đã ra về</string>
+    <string name="khach_vao">Ghi nhận khách vào</string>
+    <string name="khach_ra">Ghi nhận khách ra</string>
+    <string name="khach_mo_ta">%1$s, đến căn %2$s. Ghi nhận rồi thì không quay lại bước trước được.</string>
+    <string name="da_ghi_nhan_khach">Đã ghi nhận %1$s</string>
     <string name="so_dang_ky">%1$d đăng ký</string>
     <string name="so_dang_ky_cho">%1$d đăng ký · %2$d chờ duyệt</string>
     <string name="dang_mo">Đang mở</string>
