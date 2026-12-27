@@ -14,6 +14,12 @@ function validateDate(value) {
     return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
+function validateFeeCycle(body, errors) {
+    if (body.chuKy !== undefined && !['THANG', 'TUAN'].includes(body.chuKy)) {
+        errors.push({ truong: 'chuKy', loi: 'Kỳ thu phải là THANG hoặc TUAN' });
+    }
+}
+
 function validateFee(body) {
     const errors = [];
     if (!isPositiveInteger(body.toaNhaId)) {
@@ -28,6 +34,7 @@ function validateFee(body) {
     if (!isPositiveNumber(body.donGia)) {
         errors.push({ truong: 'donGia', loi: 'Đơn giá phải là số dương' });
     }
+    validateFeeCycle(body, errors);
     return errors;
 }
 
@@ -44,6 +51,7 @@ function validateFeeUpdate(body) {
     if (body.donGia !== undefined && !isPositiveNumber(body.donGia)) {
         errors.push({ truong: 'donGia', loi: 'Đơn giá phải là số dương' });
     }
+    validateFeeCycle(body, errors);
     if (Object.keys(body).length === 0) {
         errors.push({ truong: 'body', loi: 'Phải có ít nhất một trường cần cập nhật' });
     }

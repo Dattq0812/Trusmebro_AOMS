@@ -1,6 +1,6 @@
 const { pool } = require('../db');
 const { overduePenaltyEnabled } = require('../config/env');
-const { calculateLineAmount } = require('../utils/billing');
+const { calculateLineAmount, feeQuantity } = require('../utils/billing');
 const { processOverdueInvoices } = require('./overduePenalty');
 
 const UTC_PLUS_7_MS = 7 * 60 * 60 * 1000;
@@ -86,7 +86,7 @@ async function issueDueInvoices() {
                     continue;
                 }
                 const fees = await client.query(
-                    `SELECT id, ten, cach_tinh, don_gia
+                    `SELECT id, ten, cach_tinh, don_gia, chu_ky
                      FROM khoan_phi WHERE toa_nha_id = $1 ORDER BY id`,
                     [contract.toa_nha_id],
                 );
@@ -117,7 +117,7 @@ async function issueDueInvoices() {
                     [invoiceId, `Tiền thuê căn hộ - ${month}`, contract.tien_thue],
                 );
                 for (const fee of fees.rows) {
-                    const quantity = fee.cach_tinh === 'THEO_M2' ? contract.dien_tich : 1;
+                    const quantity = feeQuantity(fee, contract.dien_tich, month);
                     const lineAmount = calculateLineAmount(quantity, fee.don_gia);
                     await client.query(
                         `INSERT INTO chi_tiet_hoa_don

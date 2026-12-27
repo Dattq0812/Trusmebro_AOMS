@@ -2,7 +2,7 @@ const express = require('express');
 const { pool, truyVan } = require('../db');
 const { xacThuc, choPhep } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validate');
-const { calculateLineAmount, canSubmitPayment } = require('../utils/billing');
+const { calculateLineAmount, feeQuantity, canSubmitPayment } = require('../utils/billing');
 const {
     validateFee,
     validateFeeUpdate,
@@ -14,7 +14,7 @@ const {
 
 const router = express.Router();
 const feeFields = `
-    kp.id, kp.toa_nha_id, t.ten AS ten_toa_nha, kp.ten, kp.cach_tinh, kp.don_gia
+    kp.id, kp.toa_nha_id, t.ten AS ten_toa_nha, kp.ten, kp.cach_tinh, kp.don_gia, kp.chu_ky
 `;
 const invoiceFields = `
     hd.id, hd.can_ho_id, c.ma_can_ho, c.toa_nha_id, t.ten AS ten_toa_nha,
@@ -38,6 +38,7 @@ function mapFee(row) {
         ten: row.ten,
         cachTinh: row.cach_tinh,
         donGia: row.don_gia,
+        chuKy: row.chu_ky,
     };
 }
 
@@ -227,10 +228,10 @@ router.get('/khoan-phi', async (req, res, next) => {
 router.post('/khoan-phi', choPhep('QUAN_LY'), validateBody(validateFee), async (req, res, next) => {
     try {
         const result = await truyVan(
-            `INSERT INTO khoan_phi (toa_nha_id, ten, cach_tinh, don_gia)
-             VALUES ($1, $2, $3, $4)
-             RETURNING id, toa_nha_id, ten, cach_tinh, don_gia`,
-            [req.body.toaNhaId, req.body.ten.trim(), req.body.cachTinh, req.body.donGia],
+            `INSERT INTO khoan_phi (toa_nha_id, ten, cach_tinh, don_gia, chu_ky)
+             VALUES ($1, $2, $3, $4, $5)
+             RETURNING id`,
+            [req.body.toaNhaId, req.body.ten.trim(), req.body.cachTinh, req.body.donGia, req.body.chuKy || 'THANG'],
         );
         const fee = await truyVan(
             `SELECT ${feeFields}
@@ -248,7 +249,7 @@ router.post('/khoan-phi', choPhep('QUAN_LY'), validateBody(validateFee), async (
 });
 
 router.patch('/khoan-phi/:id', choPhep('QUAN_LY'), validateIdParam('id', 'ID khoản phí không hợp lệ'), validateBody(validateFeeUpdate), async (req, res, next) => {
-    const allowedFields = { ten: 'ten', cachTinh: 'cach_tinh', donGia: 'don_gia' };
+    const allowedFields = { ten: 'ten', cachTinh: 'cach_tinh', donGia: 'don_gia', chuKy: 'chu_ky' };
     const fields = [];
     const values = [];
     for (const [field, column] of Object.entries(allowedFields)) {
@@ -303,7 +304,7 @@ router.post('/hoa-don/phat-hanh', choPhep('QUAN_LY'), validateBody(validateIssue
                 continue;
             }
             const fees = await client.query(
-                `SELECT id, ten, cach_tinh, don_gia
+                `SELECT id, ten, cach_tinh, don_gia, chu_ky
                  FROM khoan_phi
                  WHERE toa_nha_id = $1
                  ORDER BY id`,
@@ -323,7 +324,7 @@ router.post('/hoa-don/phat-hanh', choPhep('QUAN_LY'), validateBody(validateIssue
                 [apartment.id, req.body.thang, req.body.hanNop],
             );
             for (const fee of fees.rows) {
-                const quantity = fee.cach_tinh === 'THEO_M2' ? apartment.dien_tich : 1;
+                const quantity = feeQuantity(fee, apartment.dien_tich, req.body.thang);
                 const lineAmount = calculateLineAmount(quantity, fee.don_gia);
                 await client.query(
                     `INSERT INTO chi_tiet_hoa_don
