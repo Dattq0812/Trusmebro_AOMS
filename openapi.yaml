@@ -399,7 +399,7 @@ paths:
           description: Payment list
     post:
       operationId: createPayment
-      summary: Submit a payment; bank transfer auto-approves, direct cash waits for confirmation (resident only)
+      summary: Submit a payment; transfer and cash both wait for the manager (resident only)
       requestBody:
         required: true
         content:
@@ -409,6 +409,30 @@ paths:
       responses:
         default:
           description: Payment and receipt for simulated transfer, or pending cash payment
+  /api/thanh-toan/{id}/anh-bien-lai:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: uploadReceiptPhoto
+      summary: Upload the receipt photo as the raw request body, up to 5 MB (resident only)
+      requestBody:
+        required: true
+        content:
+          image/jpeg: &anh_ReceiptPhoto
+            schema:
+              type: string
+              format: binary
+          image/png: *anh_ReceiptPhoto
+          image/webp: *anh_ReceiptPhoto
+      responses:
+        default:
+          description: Updated record; 503 when photo storage is not configured
+    get:
+      operationId: getReceiptPhoto
+      summary: Download the receipt photo
+      responses:
+        default:
+          description: Image bytes, or 404 when there is no photo
   /api/thanh-toan/{id}/duyet:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -477,6 +501,30 @@ paths:
       responses:
         default:
           description: Incident details
+  /api/su-co/{id}/anh:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: uploadIncidentPhoto
+      summary: Upload the incident photo as the raw request body, up to 5 MB (resident only)
+      requestBody:
+        required: true
+        content:
+          image/jpeg: &anh_IncidentPhoto
+            schema:
+              type: string
+              format: binary
+          image/png: *anh_IncidentPhoto
+          image/webp: *anh_IncidentPhoto
+      responses:
+        default:
+          description: Updated record; 503 when photo storage is not configured
+    get:
+      operationId: getIncidentPhoto
+      summary: Download the incident photo
+      responses:
+        default:
+          description: Image bytes, or 404 when there is no photo
   /api/su-co/{id}/tiep-nhan:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -1219,6 +1267,10 @@ components:
         moTa:
           type: string
           maxLength: 5000
+        viTri:
+          type: string
+          enum: [CAN_HO, HANH_LANG, HAM_XE, KHAC]
+          default: CAN_HO
         danhMuc:
           type: string
           maxLength: 50

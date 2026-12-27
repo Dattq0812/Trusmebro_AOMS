@@ -198,21 +198,24 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
                 phuongThuc: 'CHUYEN_KHOAN',
             }),
         }, 201);
-        assert.equal(onlinePayment.duLieu.trangThai, 'DA_DUYET');
-        assert.equal(onlinePayment.duLieu.duyetBoi, null);
-        assert.ok(onlinePayment.duLieu.duyetLuc);
-        assert.equal(onlinePayment.duLieu.thanhToanGiaLap, true);
+        assert.equal(onlinePayment.duLieu.trangThai, 'CHO_XAC_NHAN');
+        assert.equal(onlinePayment.duLieu.duyetLuc, null);
+        assert.equal(onlinePayment.duLieu.bienLai, undefined);
         assert.equal(onlinePayment.duLieu.thongTinChuyenKhoan.soTaiKhoan, '0000000000');
         assert.equal(onlinePayment.duLieu.thongTinChuyenKhoan.laDuLieuMau, true);
         assert.equal(
             onlinePayment.duLieu.thongTinChuyenKhoan.noiDung,
             `phase56-online-${marker}`,
         );
-        assert.equal(Number(onlinePayment.duLieu.bienLai.soTien), 75);
+        const paymentQueueAfterTransfer = await request('/api/thanh-toan?trangThai=CHO_XAC_NHAN', { headers: manager });
+        assert.ok(paymentQueueAfterTransfer.duLieu.some((item) => item.id === onlinePayment.duLieu.id));
+        const approvedTransfer = await request(`/api/thanh-toan/${onlinePayment.duLieu.id}/duyet`, {
+            method: 'PATCH',
+            headers: manager,
+        });
+        assert.equal(Number(approvedTransfer.duLieu.bienLai.soTien), 75);
         const paidOnlineInvoice = await request(`/api/hoa-don/${ids.onlineInvoice}`, { headers: resident2 });
         assert.equal(paidOnlineInvoice.duLieu.trangThai, 'DA_THANH_TOAN');
-        const paymentQueueAfterTransfer = await request('/api/thanh-toan?trangThai=CHO_XAC_NHAN', { headers: manager });
-        assert.ok(!paymentQueueAfterTransfer.duLieu.some((item) => item.id === onlinePayment.duLieu.id));
 
         const technicianUser = await request('/api/nguoi-dung', {
             method: 'POST',
