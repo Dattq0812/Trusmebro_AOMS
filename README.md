@@ -43,7 +43,7 @@ Backend đã hoàn thành:
 - Response lỗi/thành công được chuẩn hóa.
 - CORS allowlist, Helmet, rate limit đăng nhập và giới hạn JSON.
 - Timeout PostgreSQL và graceful shutdown.
-- Migrations `001–011` cho schema nền, auth/căn hộ, billing, sự cố, tiện ích/dịch vụ,
+- Migrations `001–012` cho schema nền, auth/căn hộ, billing, sự cố, tiện ích/dịch vụ,
   thông báo, Phase 7, chi tiết hợp đồng/PDF và các ràng buộc billing hiện hành.
 - Seed phát triển idempotent với admin, cư dân, tòa nhà, căn hộ và khoản phí mẫu.
 - Phase 3: khoản phí, hóa đơn, thanh toán, duyệt/từ chối, biên lai và công nợ.
@@ -578,6 +578,8 @@ PATCH /api/khoan-phi/:id
 POST  /api/hoa-don/phat-hanh
 GET   /api/hoa-don
 GET   /api/hoa-don/:id
+POST   /api/hoa-don/:id/khoan-phat-sinh
+DELETE /api/hoa-don/:id/khoan-phat-sinh/:khoanId
 POST  /api/thanh-toan
 GET   /api/thanh-toan
 PATCH /api/thanh-toan/:id/duyet
@@ -590,6 +592,9 @@ Quy trình Phase 3:
 
 1. `QUAN_LY` tạo khoản phí bằng `POST /api/khoan-phi`.
 2. `QUAN_LY` phát hành hóa đơn theo tháng bằng `POST /api/hoa-don/phat-hanh`.
+   Nếu căn đó dùng thêm dịch vụ, `QUAN_LY` thêm khoản phát sinh
+   (`tenKhoan`, `soLuong`, `donGia`) vào hóa đơn còn chưa thanh toán và chưa quá
+   hạn; tổng tiền được tính lại. Cần migration `012_extra_invoice_lines.sql`.
 3. `CU_DAN` xem hóa đơn của căn hộ đang được gắn.
 4. `CU_DAN` chọn phương thức khi gọi `POST /api/thanh-toan`:
    - `CHUYEN_KHOAN`: backend mô phỏng thanh toán thành công ngay, tự động duyệt,

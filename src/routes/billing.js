@@ -8,6 +8,7 @@ const {
     validateFeeUpdate,
     validateIssueInvoices,
     validatePayment,
+    validateExtraLine,
     validateIdParam,
 } = require('../validators/billing');
 
@@ -122,6 +123,59 @@ async function loadInvoiceDetails(id) {
             loaiDong: row.loai_dong,
         })),
     };
+}
+
+/**
+ * Khóa hóa đơn, chạy `change` rồi tính lại tổng tiền. Chỉ sửa được khi hóa đơn còn chưa thanh toán:
+ * cư dân đang trả hoặc đã trả đúng số tiền cũ, còn hóa đơn quá hạn thì phụ thu đã tính trên số đó.
+ */
+async function changeInvoiceLines(req, res, next, change) {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const invoice = await client.query(
+            `SELECT invoice_view.trang_thai_hieu_luc AS trang_thai
+             FROM hoa_don_phi hd
+             JOIN v_hoa_don_phi_thuc_te invoice_view ON invoice_view.id = hd.id
+             WHERE hd.id = $1
+             FOR UPDATE OF hd`,
+            [req.params.id],
+        );
+        if (invoice.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ thanhCong: false, loi: 'Không tìm thấy hóa đơn' });
+        }
+        if (invoice.rows[0].trang_thai !== 'CHUA_THANH_TOAN') {
+            await client.query('ROLLBACK');
+            return res.status(409).json({
+                thanhCong: false,
+                loi: 'Chỉ sửa được hóa đơn chưa thanh toán và chưa quá hạn',
+            });
+        }
+        if (!await change(client)) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ thanhCong: false, loi: 'Không tìm thấy khoản phát sinh' });
+        }
+        await client.query(
+            `UPDATE hoa_don_phi
+             SET tong_tien = (
+                 SELECT COALESCE(SUM(thanh_tien), 0)
+                 FROM chi_tiet_hoa_don WHERE hoa_don_id = $1
+             )
+             WHERE id = $1`,
+            [req.params.id],
+        );
+        await client.query('COMMIT');
+        return res.status(req.method === 'POST' ? 201 : 200).json({
+            thanhCong: true,
+            duLieu: await loadInvoiceDetails(req.params.id),
+        });
+    } catch (error) {
+        await client.query('ROLLBACK');
+        return next(error);
+    } finally {
+        client.release();
+    }
 }
 
 async function residentCanAccessInvoice(userId, invoiceId) {
@@ -361,6 +415,38 @@ router.get('/hoa-don/:id', validateIdParam('id', 'ID hóa đơn không hợp l�
         next(error);
     }
 });
+
+router.post(
+    '/hoa-don/:id/khoan-phat-sinh',
+    choPhep('QUAN_LY'),
+    validateIdParam('id', 'ID hóa đơn không hợp lệ'),
+    validateBody(validateExtraLine),
+    (req, res, next) => changeInvoiceLines(req, res, next, async (client) => {
+        const { tenKhoan, soLuong, donGia } = req.body;
+        const line = await client.query(
+            `INSERT INTO chi_tiet_hoa_don
+             (hoa_don_id, khoan_phi_id, ten_khoan, so_luong, don_gia, thanh_tien, loai_dong)
+             VALUES ($1, NULL, $2, $3, $4, $5, 'PHI_PHAT_SINH')`,
+            [req.params.id, tenKhoan.trim(), soLuong, donGia, calculateLineAmount(soLuong, donGia)],
+        );
+        return line.rowCount === 1;
+    }),
+);
+
+router.delete(
+    '/hoa-don/:id/khoan-phat-sinh/:khoanId',
+    choPhep('QUAN_LY'),
+    validateIdParam('id', 'ID hóa đơn không hợp lệ'),
+    validateIdParam('khoanId', 'ID khoản phát sinh không hợp lệ'),
+    (req, res, next) => changeInvoiceLines(req, res, next, async (client) => {
+        const line = await client.query(
+            `DELETE FROM chi_tiet_hoa_don
+             WHERE id = $1 AND hoa_don_id = $2 AND loai_dong = 'PHI_PHAT_SINH'`,
+            [req.params.khoanId, req.params.id],
+        );
+        return line.rowCount === 1;
+    }),
+);
 
 router.post('/thanh-toan', choPhep('CU_DAN'), validateBody(validatePayment), async (req, res, next) => {
     const client = await pool.connect();
