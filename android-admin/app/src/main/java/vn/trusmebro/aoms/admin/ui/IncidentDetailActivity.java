@@ -296,8 +296,7 @@ public class IncidentDetailActivity extends AppCompatActivity {
                 }
                 if (dialog != null && dialog.isShowing()) {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                    ((com.google.android.material.textfield.TextInputLayout) dialog.findViewById(R.id.layoutO))
-                            .setError(ApiException.thongBao(error));
+                    Ui.baoLoi(dialog.findViewById(R.id.layoutO), error);
                 } else {
                     Snackbar.make(binding.getRoot(), ApiException.thongBao(error), Snackbar.LENGTH_LONG).show();
                     tai();

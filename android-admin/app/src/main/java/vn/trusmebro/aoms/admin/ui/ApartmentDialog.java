@@ -10,7 +10,6 @@ import java.util.Map;
 import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.billing.KiemTra;
 import vn.trusmebro.aoms.admin.data.ApartmentRepository;
-import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.databinding.DialogApartmentBinding;
 import vn.trusmebro.aoms.admin.model.CanHo;
@@ -77,7 +76,7 @@ final class ApartmentDialog {
                 }
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
                 // 409 duplicate code, 400 unknown building: both messages name the problem.
-                form.layoutMaCanHo.setError(ApiException.thongBao(error));
+                Ui.baoLoi(form.layoutMaCanHo, error);
             }
         });
     }

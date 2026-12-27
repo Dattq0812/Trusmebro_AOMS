@@ -136,7 +136,7 @@ public class FeeFormActivity extends AppCompatActivity {
             public void onError(Exception error) {
                 dangTai(false);
                 if (!Ui.hetPhien(FeeFormActivity.this, error)) {
-                    binding.layoutToaNha.setError(ApiException.thongBao(error));
+                    Ui.baoLoi(binding.layoutToaNha, error);
                 }
             }
         });

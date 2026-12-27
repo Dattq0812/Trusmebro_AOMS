@@ -9,7 +9,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
@@ -74,7 +73,7 @@ public class ServicesFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         repository = new ServiceRepository(requireContext());
         tab = state == null ? 0 : state.getInt("tab");
-        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), Ui.soCot(view)));
+        Ui.luoi(binding.recycler);
         binding.tabs.setVisibility(View.VISIBLE);
         for (int text : new int[]{R.string.tab_tien_ich, R.string.tab_luot_dat, R.string.tab_thang_may, R.string.tab_dich_vu, R.string.tab_khach_tham}) {
             binding.tabs.addTab(binding.tabs.newTab().setText(text), false);
@@ -456,7 +455,7 @@ public class ServicesFragment extends Fragment {
                 binding.swipe.setRefreshing(false);
                 if (dialog != null && dialog.isShowing()) {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                    noiBaoLoi.setError(ApiException.thongBao(error));
+                    Ui.baoLoi(noiBaoLoi, error);
                 } else {
                     Snackbar.make(binding.getRoot(), ApiException.thongBao(error), Snackbar.LENGTH_LONG).show();
                     taiDuLieu();

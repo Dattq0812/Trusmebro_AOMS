@@ -5,10 +5,12 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Rect;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.View;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -18,6 +20,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentManager;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -64,9 +68,20 @@ final class Ui {
     }
 
     /** Columns for a card grid: one per ~360dp of width, so phones get a list and tablets a grid. */
-    static int soCot(View view) {
+    private static int soCot(View view) {
         float widthDp = view.getResources().getConfiguration().screenWidthDp;
         return Math.max(1, (int) (widthDp / 360));
+    }
+
+    /** Card grid; recounts its columns when turned, because those screens are not recreated (see the manifest). */
+    static void luoi(RecyclerView recycler) {
+        GridLayoutManager luoi = new GridLayoutManager(recycler.getContext(), soCot(recycler));
+        recycler.setLayoutManager(luoi);
+        recycler.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left != oldRight - oldLeft) {
+                v.post(() -> luoi.setSpanCount(soCot(v)));
+            }
+        });
     }
 
     static String tien(long soTien) {
@@ -183,11 +198,23 @@ final class Ui {
     static boolean hopLe(TextInputLayout... layouts) {
         for (TextInputLayout layout : layouts) {
             if (layout.getError() != null) {
-                layout.requestFocus();
+                cuonToi(layout);
                 return false;
             }
         }
         return true;
+    }
+
+    /** A refusal from the server, shown on the field it is about. */
+    static void baoLoi(TextInputLayout layout, Exception error) {
+        layout.setError(ApiException.thongBao(error));
+        cuonToi(layout);
+    }
+
+    /** Focus alone scrolls to the text box; the message is under it and may stay behind the keyboard. */
+    private static void cuonToi(TextInputLayout layout) {
+        layout.requestFocus();
+        layout.post(() -> layout.requestRectangleOnScreen(new Rect(0, 0, layout.getWidth(), layout.getHeight())));
     }
 
     /** Joins the non-empty parts with " · " (data only, so no string resource needed). */
@@ -219,9 +246,11 @@ final class Ui {
 
     /** A dialog form whose positive button validates first instead of always closing. */
     static AlertDialog hopThoaiForm(Context context, CharSequence title, View view, int positive, XuLyForm xuLy) {
+        ScrollView cuon = new ScrollView(context); // the keyboard leaves room for only two or three fields
+        cuon.addView(view);
         AlertDialog dialog = new MaterialAlertDialogBuilder(context)
                 .setTitle(title)
-                .setView(view)
+                .setView(cuon)
                 .setNegativeButton(R.string.huy, null)
                 .setPositiveButton(positive, null)
                 .create();

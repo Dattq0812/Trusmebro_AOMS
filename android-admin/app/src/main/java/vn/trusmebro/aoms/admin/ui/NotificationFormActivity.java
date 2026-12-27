@@ -177,7 +177,7 @@ public class NotificationFormActivity extends AppCompatActivity {
             public void onError(Exception error) {
                 dangTai(false);
                 if (!Ui.hetPhien(NotificationFormActivity.this, error)) {
-                    binding.layoutDoiTuong.setError(ApiException.thongBao(error));
+                    Ui.baoLoi(binding.layoutDoiTuong, error);
                     capNhatDoiTuong();
                 }
             }

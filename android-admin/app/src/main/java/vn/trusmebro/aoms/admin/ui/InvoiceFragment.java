@@ -8,7 +8,6 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.google.android.material.chip.Chip;
 import com.google.android.material.datepicker.CalendarConstraints;
@@ -83,7 +82,7 @@ public class InvoiceFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         apartments = new ApartmentRepository(requireContext());
         billing = new BillingRepository(requireContext());
-        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), Ui.soCot(view)));
+        Ui.luoi(binding.recycler);
         binding.recycler.setAdapter(adapter);
         binding.statSePhatHanh.txtNhan.setText(R.string.se_phat_hanh);
         binding.statDaPhatHanh.txtNhan.setText(R.string.da_phat_hanh);
