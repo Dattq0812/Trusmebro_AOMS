@@ -2,6 +2,7 @@ package vn.trusmebro.aoms.admin.ui;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -30,6 +31,7 @@ import vn.trusmebro.aoms.admin.billing.CongNo;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.BillingRepository;
+import vn.trusmebro.aoms.admin.data.ImageRepository;
 import vn.trusmebro.aoms.admin.data.ServiceRepository;
 import vn.trusmebro.aoms.admin.databinding.FragmentPaymentsBinding;
 import vn.trusmebro.aoms.admin.databinding.ItemDebtBinding;
@@ -219,6 +221,29 @@ public class PaymentsFragment extends Fragment {
         }
     }
 
+    private void xemAnh(ThanhToan tt, String moTa) {
+        binding.swipe.setRefreshing(true);
+        Async.run(() -> ImageRepository.tai(requireContext(), tt.anhBienLai), new Async.Callback<Bitmap>() {
+            @Override
+            public void onSuccess(Bitmap anh) {
+                if (binding == null) {
+                    return;
+                }
+                binding.swipe.setRefreshing(false);
+                ImageDialog.mo(requireContext(), anh, getString(R.string.anh_bien_lai_cua, moTa));
+            }
+
+            @Override
+            public void onError(Exception error) {
+                if (binding == null || Ui.hetPhien(requireActivity(), error)) {
+                    return;
+                }
+                binding.swipe.setRefreshing(false);
+                Snackbar.make(binding.getRoot(), ApiException.thongBao(error), Snackbar.LENGTH_LONG).show();
+            }
+        });
+    }
+
     private void xacNhan(ThanhToan tt, String moTa, boolean duyet) {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(duyet ? R.string.duyet_thanh_toan_hoi : R.string.tu_choi_thanh_toan_hoi)
@@ -300,7 +325,10 @@ public class PaymentsFragment extends Fragment {
             String moTa = tenHoaDon(tt, hoaDon.get(tt.hoaDonId));
             holder.b.txtTieuDe.setText(moTa);
             holder.b.txtChiTiet.setText(Ui.dong(getString(R.string.thanh_toan_chi_tiet, phuongThuc(tt.phuongThuc), tt.maGiaoDich, Ui.ngayTuServer(tt.taoLuc)),
-                    tt.ghiChu == null || tt.ghiChu.isEmpty() ? null : getString(R.string.ghi_chu_x, tt.ghiChu)));
+                    tt.ghiChu == null || tt.ghiChu.isEmpty() ? null : getString(R.string.ghi_chu_x, tt.ghiChu),
+                    "CHUYEN_KHOAN".equals(tt.phuongThuc) && tt.anhBienLai == null ? getString(R.string.chua_co_anh_bien_lai) : null));
+            holder.b.btnAnh.setVisibility(tt.anhBienLai == null ? View.GONE : View.VISIBLE);
+            holder.b.btnAnh.setOnClickListener(v -> xemAnh(tt, moTa));
             holder.b.txtSoTien.setText(Ui.tien(tt.soTien));
             holder.b.btnDuyet.setOnClickListener(v -> xacNhan(tt, moTa, true));
             holder.b.btnTuChoi.setOnClickListener(v -> xacNhan(tt, moTa, false));

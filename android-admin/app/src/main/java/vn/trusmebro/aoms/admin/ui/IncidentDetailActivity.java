@@ -2,6 +2,7 @@ package vn.trusmebro.aoms.admin.ui;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
@@ -18,6 +19,7 @@ import java.util.List;
 import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
+import vn.trusmebro.aoms.admin.data.ImageRepository;
 import vn.trusmebro.aoms.admin.data.IncidentRepository;
 import vn.trusmebro.aoms.admin.data.Session;
 import vn.trusmebro.aoms.admin.databinding.ActivityIncidentDetailBinding;
@@ -93,6 +95,9 @@ public class IncidentDetailActivity extends AppCompatActivity {
                 suCo.tenNhanVien == null ? getString(R.string.chua_phan_cong)
                         : getString(R.string.ky_thuat_ten, suCo.tenNhanVien, suCo.nhanVienId),
                 Ui.thoiGianTuServer(suCo.taoLuc)));
+        if (suCo.viTri != null) {
+            info.append(getString(R.string.vi_tri_x, SuCo.nhanViTri(suCo.viTri)));
+        }
         if (suCo.hoanTatLuc != null) {
             info.append(getString(R.string.hoan_tat_luc, Ui.thoiGianTuServer(suCo.hoanTatLuc)));
         }
@@ -101,6 +106,7 @@ public class IncidentDetailActivity extends AppCompatActivity {
                     .append(suCo.danhGia.nhanXet == null ? "" : " – " + suCo.danhGia.nhanXet);
         }
         binding.txtThongTin.setText(info);
+        hienAnh();
 
         SuCo.HanhDong hanhDong = SuCo.hanhDong(vaiTro, suCo.trangThai);
         binding.btnHanhDong.setVisibility(hanhDong == null ? View.GONE : View.VISIBLE);
@@ -122,6 +128,40 @@ public class IncidentDetailActivity extends AppCompatActivity {
             }
             item.txtChiTiet.setText(chiTiet);
         }
+    }
+
+    /** The photo loads on its own, so a slow or missing file never blocks the incident itself. */
+    private void hienAnh() {
+        String path = suCo.anhUrl;
+        if (path == null) {
+            binding.imgAnh.setVisibility(View.GONE);
+            binding.txtAnh.setVisibility(View.GONE);
+            return;
+        }
+        if (binding.imgAnh.getVisibility() == View.VISIBLE) {
+            return; // already shown; the list below was only refreshed
+        }
+        binding.txtAnh.setOnClickListener(null);
+        binding.txtAnh.setText(R.string.dang_tai_anh);
+        binding.txtAnh.setVisibility(View.VISIBLE);
+        Async.run(() -> ImageRepository.tai(this, path), new Async.Callback<Bitmap>() {
+            @Override
+            public void onSuccess(Bitmap anh) {
+                binding.txtAnh.setVisibility(View.GONE);
+                binding.imgAnh.setImageBitmap(anh);
+                binding.imgAnh.setVisibility(View.VISIBLE);
+                binding.imgAnh.setOnClickListener(v ->
+                        ImageDialog.mo(IncidentDetailActivity.this, anh, getString(R.string.anh_su_co)));
+            }
+
+            @Override
+            public void onError(Exception error) {
+                if (!Ui.hetPhien(IncidentDetailActivity.this, error)) {
+                    binding.txtAnh.setText(getString(R.string.cham_thu_lai, ApiException.thongBao(error)));
+                    binding.txtAnh.setOnClickListener(v -> hienAnh());
+                }
+            }
+        });
     }
 
     private String nhan(SuCo.HanhDong hanhDong) {

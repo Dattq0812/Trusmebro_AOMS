@@ -23,6 +23,10 @@ public class SuCo {
     public String tieuDe;
     public String moTa;
     public String danhMuc;
+    /** CAN_HO, HANH_LANG, HAM_XE or KHAC; null from a server without migration 015. */
+    public String viTri;
+    /** Path of the resident's photo, or null. */
+    public String anhUrl;
     public String trangThai;
     public String taoLuc;
     public String capNhatLuc;
@@ -62,6 +66,20 @@ public class SuCo {
             if (DANG_XU_LY.equals(trangThai)) return HanhDong.HOAN_TAT;
         }
         return null;
+    }
+
+    public static String nhanViTri(String viTri) {
+        if (viTri == null) return null;
+        switch (viTri) {
+            case "CAN_HO":
+                return "Trong căn hộ";
+            case "HANH_LANG":
+                return "Hành lang";
+            case "HAM_XE":
+                return "Hầm xe";
+            default:
+                return "Nơi khác";
+        }
     }
 
     public static String nhanTrangThai(String trangThai) {

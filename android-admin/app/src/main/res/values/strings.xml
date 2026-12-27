@@ -421,6 +421,14 @@
     <string name="ky_thuat_ten">%1$s (#%2$d)</string>
     <string name="khong_ghi">Không ghi</string>
     <string name="su_co_thong_tin">Căn hộ: %1$s · %2$s\nDanh mục: %3$s\nNgười báo: %4$s\nKỹ thuật: %5$s\nBáo lúc: %6$s</string>
+    <string name="vi_tri_x">"\nVị trí: %1$s"</string>
+    <string name="anh_su_co">Ảnh sự cố</string>
+    <string name="anh_su_co_phong_to">Ảnh sự cố, chạm để phóng to</string>
+    <string name="anh_cham_de_dong">%1$s, chạm để đóng</string>
+    <string name="dang_tai_anh">Đang tải ảnh…</string>
+    <string name="xem_anh_bien_lai">Xem ảnh biên lai</string>
+    <string name="anh_bien_lai_cua">Ảnh biên lai, %1$s</string>
+    <string name="chua_co_anh_bien_lai">Cư dân chưa gửi ảnh biên lai</string>
     <string name="hoan_tat_luc">"\nHoàn tất: %1$s"</string>
     <string name="danh_gia_x">"\nCư dân đánh giá: %1$d/5"</string>
     <string name="tiep_nhan_hoi">Tiếp nhận sự cố?</string>

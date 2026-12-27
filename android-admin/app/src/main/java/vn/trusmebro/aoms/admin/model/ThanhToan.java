@@ -14,6 +14,8 @@ public class ThanhToan {
     /** CHO_DUYET, CHO_XAC_NHAN (cash to be confirmed), DA_DUYET, TU_CHOI, THAT_BAI */
     public String trangThai;
     public String ghiChu;
+    /** Path of the transfer receipt photo, or null. */
+    public String anhBienLai;
     /** When the money was accepted; null until then. */
     public String duyetLuc;
     public String taoLuc;
