@@ -121,9 +121,27 @@ function validateIdParam(paramName, message) {
     };
 }
 
+function validateFeeQuantities(body) {
+    const errors = [];
+    if (!validateMonth(body.thang)) {
+        errors.push({ truong: 'thang', loi: 'Tháng phải có định dạng YYYY-MM' });
+    }
+    const items = Array.isArray(body.soLuong) ? body.soLuong : [];
+    if (items.length === 0 || !items.every((item) => item && isPositiveInteger(item.canHoId)
+        && typeof item.soLuong === 'number' && item.soLuong >= 0 && item.soLuong <= 1000000
+        && Number(item.soLuong.toFixed(2)) === item.soLuong)) {
+        errors.push({ truong: 'soLuong', loi: 'Mỗi căn cần canHoId và số lượng từ 0 đến 1.000.000, tối đa 2 số lẻ' });
+    } else if (new Set(items.map((item) => item.canHoId)).size !== items.length) {
+        errors.push({ truong: 'soLuong', loi: 'Căn hộ bị lặp lại' });
+    }
+    return errors;
+}
+
 module.exports = {
     validateFee,
     validateFeeUpdate,
+    validateFeeQuantities,
+    validateMonth,
     validateIssueInvoices,
     validatePayment,
     validateExtraLine,

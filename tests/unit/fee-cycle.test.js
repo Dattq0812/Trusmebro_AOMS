@@ -20,6 +20,10 @@ test('weekly fees multiply the monthly quantity', () => {
     assert.equal(feeQuantity({ cach_tinh: 'THEO_M2', chu_ky: 'THANG' }, '62.35', '2026-12'), '62.35');
     assert.equal(feeQuantity({ cach_tinh: 'CO_DINH', chu_ky: 'TUAN' }, '62.35', '2026-12'), '4.00');
     assert.equal(feeQuantity({ cach_tinh: 'THEO_M2', chu_ky: 'TUAN' }, '62.35', '2026-11'), '311.75');
+    const water = { cach_tinh: 'THEO_SO_LUONG', chu_ky: 'THANG' };
+    assert.equal(feeQuantity({ ...water, so_luong: '12.50' }, '62.35', '2026-12'), '12.50');
+    assert.equal(feeQuantity({ ...water, so_luong: null }, '62.35', '2026-12'), 0);
+    assert.equal(feeQuantity({ ...water, chu_ky: 'TUAN', so_luong: '2.00' }, '62.35', '2026-12'), '8.00');
 });
 
 test('fee cycle is optional but must be THANG or TUAN', () => {
