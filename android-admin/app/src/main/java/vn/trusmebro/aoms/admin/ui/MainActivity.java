@@ -1,12 +1,16 @@
 package vn.trusmebro.aoms.admin.ui;
 
+import android.Manifest;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
@@ -24,6 +28,8 @@ public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
     private boolean kyThuat;
     private int tab = R.id.nav_trang_chu;
+    private final ActivityResultLauncher<String> xinQuyenThongBao = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), duocPhep -> { });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,6 +50,11 @@ public class MainActivity extends AppCompatActivity {
                 getSupportFragmentManager().beginTransaction().replace(R.id.content, new IncidentsFragment()).commit();
             }
             return;
+        }
+        NhacNoJob.henGio(this);
+        if (savedInstanceState == null && Build.VERSION.SDK_INT >= 33) {
+            // Asks at most twice in the app's life; Android ignores later requests.
+            xinQuyenThongBao.launch(Manifest.permission.POST_NOTIFICATIONS);
         }
         binding.nav.setOnItemSelectedListener(item -> {
             moTab(item.getItemId());
@@ -102,6 +113,7 @@ public class MainActivity extends AppCompatActivity {
 
     void dangXuat() {
         session.clear();
+        NhacNoJob.huy(this);
         startActivity(new Intent(this, LoginActivity.class));
         finish();
     }

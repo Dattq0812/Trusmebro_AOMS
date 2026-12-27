@@ -47,6 +47,19 @@ public class CongNoTest {
     }
 
     @Test
+    public void nhacHangNgayChiGomCanCoHoaDonQuaHan() {
+        List<CongNo.CanHoNo> rows = CongNo.quaHan(CongNo.theoCanHo(Arrays.asList(
+                hd(1, "A-101", "2026-11", "500000", "CHUA_THANH_TOAN"),
+                hd(2, "A-102", "2026-11", "400000", "QUA_HAN"),
+                hd(3, "A-103", "2026-10", "300000", "QUA_HAN"),
+                hd(3, "A-103", "2026-11", "300000", "CHUA_THANH_TOAN"))));
+        assertEquals(2, rows.size());
+        assertEquals("A-103", rows.get(0).maCanHo);
+        assertEquals(new BigDecimal("600000"), rows.get(0).tong); // the whole debt, not only the overdue month
+        assertEquals("A-102", rows.get(1).maCanHo);
+    }
+
+    @Test
     public void haiThangChuaTinhLaNoTrenHaiThang() {
         List<CongNo.CanHoNo> rows = CongNo.theoCanHo(Arrays.asList(
                 hd(1, "A-101", "2026-10", "1", "QUA_HAN"),

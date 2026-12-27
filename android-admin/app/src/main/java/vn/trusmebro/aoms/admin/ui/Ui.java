@@ -85,6 +85,7 @@ final class Ui {
             return false;
         }
         new Session(activity).clear();
+        NhacNoJob.huy(activity);
         Toast.makeText(activity, R.string.het_phien, Toast.LENGTH_LONG).show();
         activity.startActivity(new Intent(activity, LoginActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
