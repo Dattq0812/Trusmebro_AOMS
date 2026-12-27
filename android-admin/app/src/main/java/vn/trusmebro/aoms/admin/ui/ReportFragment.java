@@ -1,11 +1,15 @@
 package vn.trusmebro.aoms.admin.ui;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -38,14 +42,27 @@ import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.ReportRepository;
 import vn.trusmebro.aoms.admin.databinding.FragmentReportBinding;
+import vn.trusmebro.aoms.admin.databinding.ItemFeeLineBinding;
+import vn.trusmebro.aoms.admin.model.HoaDon;
 import vn.trusmebro.aoms.admin.model.SuCo;
 
 /**
- * Revenue (6 months), this month's collection rate, incidents by status, registrations (from /api/bao-cao/*),
+ * The report of one chosen month: collection rate and who still owes, incidents by status, registrations
+ * (from /api/bao-cao/*), revenue of the 6 months ending there,
  * the most booked facilities (from /api/tien-ich) and the average incident handling time (from /api/su-co).
  */
 public class ReportFragment extends Fragment {
     private FragmentReportBinding binding;
+    private String thang; // yyyy-MM
+    /** Counts loads so a slow answer for the month picked before is dropped. */
+    private int lanTai;
+    /** The invoice may have been paid or changed on the detail screen, so reload when coming back. */
+    private final ActivityResultLauncher<Intent> moHoaDon = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (binding != null) {
+                    taiDuLieu();
+                }
+            });
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {
@@ -55,23 +72,44 @@ public class ReportFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        String[] thangChon = Ui.thangGanDay(12);
+        String[] nhan = new String[thangChon.length];
+        for (int i = 0; i < thangChon.length; i++) {
+            nhan[i] = Ui.thang(thangChon[i]);
+        }
+        thang = state == null ? thangChon[0] : state.getString("thang", thangChon[0]);
+        Ui.danhSachChon(binding.edtThang, nhan);
+        binding.edtThang.setText(Ui.thang(thang), false);
+        binding.edtThang.setOnItemClickListener((parent, v, position, id) -> {
+            thang = thangChon[position];
+            taiDuLieu();
+        });
         binding.txtLoi.setOnClickListener(v -> taiDuLieu());
         taiDuLieu();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString("thang", thang);
     }
 
     private void taiDuLieu() {
         binding.progress.setVisibility(View.VISIBLE);
         binding.txtLoi.setVisibility(View.GONE);
         ReportRepository repository = new ReportRepository(requireContext());
-        Async.run(repository::tai,
+        int lan = ++lanTai;
+        String thangTai = thang;
+        Async.run(() -> repository.tai(thangTai),
                 new Async.Callback<ReportRepository.DuLieu>() {
                     @Override
                     public void onSuccess(ReportRepository.DuLieu result) {
-                        if (binding == null) {
+                        if (binding == null || lan != lanTai) {
                             return;
                         }
                         binding.progress.setVisibility(View.GONE);
                         hienChiSo(result);
+                        hienConNo(result);
                         veDoanhThu(binding.chartDoanhThu, result.doanhThu6Thang);
                         veCongNo(binding.chartCongNo, result.daThu, result.conNo);
                         veSuCo(binding.chartSuCo, result.suCo);
@@ -81,7 +119,7 @@ public class ReportFragment extends Fragment {
 
                     @Override
                     public void onError(Exception error) {
-                        if (binding == null || Ui.hetPhien(requireActivity(), error)) {
+                        if (binding == null || Ui.hetPhien(requireActivity(), error) || lan != lanTai) {
                             return;
                         }
                         binding.progress.setVisibility(View.GONE);
@@ -94,9 +132,9 @@ public class ReportFragment extends Fragment {
     private void hienChiSo(ReportRepository.DuLieu duLieu) {
         BigDecimal tong = duLieu.daThu.add(duLieu.conNo);
 
-        binding.statDoanhThu.txtNhan.setText(R.string.doanh_thu_thang_nay);
+        binding.statDoanhThu.txtNhan.setText(R.string.doanh_thu_trong_thang);
         binding.statDoanhThu.txtGiaTri.setText(Ui.tien(duLieu.daThu));
-        binding.statDoanhThu.txtPhu.setText(getString(R.string.hoa_don_thang_x, Ui.thang(duLieu.thangNay)));
+        binding.statDoanhThu.txtPhu.setText(getString(R.string.hoa_don_thang_x, Ui.thang(duLieu.thang)));
 
         binding.statTyLe.txtNhan.setText(R.string.ty_le_thu);
         binding.statTyLe.txtGiaTri.setText(tong.signum() == 0 ? "—"
@@ -105,18 +143,37 @@ public class ReportFragment extends Fragment {
 
         binding.statDaThu.txtNhan.setText(R.string.da_thu);
         binding.statDaThu.txtGiaTri.setText(Ui.tien(duLieu.daThu));
-        binding.statDaThu.txtPhu.setText(getString(R.string.stat_thang_nay));
+        binding.statDaThu.txtPhu.setText(getString(R.string.so_hoa_don_da_thu,
+                duLieu.soHoaDon - duLieu.chuaDong.size(), duLieu.soHoaDon));
 
         binding.statConNo.txtNhan.setText(R.string.con_no);
         binding.statConNo.txtGiaTri.setText(Ui.tien(duLieu.conNo));
         binding.statConNo.txtGiaTri.setTextColor(ContextCompat.getColor(requireContext(), R.color.chart_debt));
-        binding.statConNo.txtPhu.setText(getString(R.string.stat_chua_thanh_toan));
+        binding.statConNo.txtPhu.setText(getString(R.string.so_hoa_don_chua_dong, duLieu.chuaDong.size()));
 
         BaoCao.ThoiGianXuLy xuLy = duLieu.thoiGianXuLy;
         binding.statXuLy.txtNhan.setText(R.string.xu_ly_su_co_tb);
         binding.statXuLy.txtGiaTri.setText(xuLy.soSuCo == 0 ? "—" : thoiGian(xuLy.trungBinhPhut));
         binding.statXuLy.txtPhu.setText(xuLy.soSuCo == 0 ? getString(R.string.chua_co_su_co_hoan_tat)
                 : getString(R.string.xu_ly_tren_x_su_co, xuLy.soSuCo));
+    }
+
+    /** Who has not paid the chosen month yet; a row opens the invoice. */
+    private void hienConNo(ReportRepository.DuLieu duLieu) {
+        binding.dsConNo.removeAllViews();
+        binding.txtConNo.setText(duLieu.soHoaDon == 0 ? getString(R.string.chua_co_hoa_don_thang)
+                : duLieu.chuaDong.isEmpty() ? getString(R.string.da_dong_du, duLieu.soHoaDon)
+                : getString(R.string.con_no_ghi_chu));
+        for (HoaDon hd : duLieu.chuaDong) {
+            ItemFeeLineBinding dong = ItemFeeLineBinding.inflate(getLayoutInflater(), binding.dsConNo, true);
+            List<String> ten = duLieu.nguoiO.get(hd.canHoId);
+            dong.txtTen.setText(getString(R.string.can_x, hd.maCanHo));
+            dong.txtCach.setText(Ui.cham(ten == null || ten.isEmpty() ? getString(R.string.can_ho_trong)
+                    : TextUtils.join(", ", ten), "QUA_HAN".equals(hd.trangThai) ? getString(R.string.qua_han) : null));
+            dong.txtThanhTien.setText(Ui.tien(hd.tongTien));
+            dong.getRoot().setOnClickListener(v ->
+                    moHoaDon.launch(InvoiceDetailActivity.intent(requireContext(), hd.id)));
+        }
     }
 
     /** 3010 → "2 ngày 2 giờ", 150 → "2 giờ 30 phút", 45 → "45 phút". */
