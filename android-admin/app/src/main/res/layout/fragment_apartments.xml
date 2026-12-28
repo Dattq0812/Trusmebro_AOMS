@@ -32,14 +32,28 @@
         android:scrollbars="none"
         android:visibility="gone">
 
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/chipLoc"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="16dp"
-            app:selectionRequired="true"
-            app:singleLine="true"
-            app:singleSelection="true" />
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp">
+
+            <!-- Outside the group: combines with the chosen building. First, so building names never push it off screen. -->
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipTrong"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipLoc"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true" />
+        </LinearLayout>
     </HorizontalScrollView>
 
     <TextView

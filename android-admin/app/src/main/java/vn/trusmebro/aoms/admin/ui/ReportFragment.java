@@ -43,6 +43,7 @@ import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.ReportRepository;
 import vn.trusmebro.aoms.admin.databinding.FragmentReportBinding;
 import vn.trusmebro.aoms.admin.databinding.ItemFeeLineBinding;
+import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.HoaDon;
 import vn.trusmebro.aoms.admin.model.SuCo;
 
@@ -150,6 +151,12 @@ public class ReportFragment extends Fragment {
         binding.statConNo.txtGiaTri.setText(Ui.tien(duLieu.conNo));
         binding.statConNo.txtGiaTri.setTextColor(ContextCompat.getColor(requireContext(), R.color.chart_debt));
         binding.statConNo.txtPhu.setText(getString(R.string.so_hoa_don_chua_dong, duLieu.chuaDong.size()));
+
+        binding.statLapDay.txtNhan.setText(R.string.ty_le_lap_day);
+        binding.statLapDay.txtGiaTri.setText(duLieu.soCanHo == 0 ? "—"
+                : getString(R.string.phan_tram, CanHo.phanTramLapDay(duLieu.soCanTrong, duLieu.soCanHo)));
+        binding.statLapDay.txtPhu.setText(getString(R.string.co_nguoi_o_tren_tong,
+                duLieu.soCanHo - duLieu.soCanTrong, duLieu.soCanHo));
 
         BaoCao.ThoiGianXuLy xuLy = duLieu.thoiGianXuLy;
         binding.statXuLy.txtNhan.setText(R.string.xu_ly_su_co_tb);

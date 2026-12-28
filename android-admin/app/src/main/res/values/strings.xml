@@ -285,7 +285,12 @@
     <string name="dien_tich_m2">%1$s m²</string>
     <string name="toa_dien_tich">%1$s · %2$s m²</string>
 
-    <string name="tong_can_ho">%1$d căn hộ · %2$d tòa nhà</string>
+    <string name="tong_can_ho">%1$d căn hộ · %2$d tòa nhà · lấp đầy %3$d%%</string>
+    <string name="can_trong">Căn trống</string>
+    <string name="ty_le_lap_day">Tỉ lệ lấp đầy</string>
+    <string name="phan_tram">%1$d%%</string>
+    <string name="co_nguoi_o_tren_tong">%1$d/%2$d căn có người ở</string>
+    <string name="lap_day_trang_chu">Lấp đầy %1$d%% · %2$d căn trống</string>
     <string name="tong_can_ho_loc">Đang hiện %1$d/%2$d căn hộ</string>
     <string name="tim_can_ho">Tìm mã căn, tòa nhà hoặc tên cư dân</string>
     <string name="khong_co_can_ho_phu_hop">Không có căn hộ nào phù hợp</string>

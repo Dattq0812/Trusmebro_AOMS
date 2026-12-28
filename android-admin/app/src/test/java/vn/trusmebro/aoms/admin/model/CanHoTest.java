@@ -61,6 +61,18 @@ public class CanHoTest {
     }
 
     @Test
+    public void tyLeLapDay() {
+        CanHo trong = new CanHo(3, 1, "B1-03", null, BigDecimal.TEN);
+        assertTrue(trong.trong());
+        assertFalse(canHo().trong());
+        assertEquals(1, CanHo.soTrong(Arrays.asList(trong, canHo())));
+        assertEquals(50, CanHo.phanTramLapDay(1, 2));
+        assertEquals(99, CanHo.phanTramLapDay(1, 1000));
+        assertEquals(100, CanHo.phanTramLapDay(0, 3));
+        assertEquals(0, CanHo.phanTramLapDay(0, 0));
+    }
+
+    @Test
     public void canTrongChiTimTheoMaVaToaNha() {
         CanHo c = new CanHo(3, 1, "B1-03", null, BigDecimal.TEN);
         assertTrue(c.khop("b1"));

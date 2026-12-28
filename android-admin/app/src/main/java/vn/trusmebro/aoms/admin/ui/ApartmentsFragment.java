@@ -30,7 +30,7 @@ import vn.trusmebro.aoms.admin.databinding.FragmentApartmentsBinding;
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.ToaNha;
 
-/** Apartment list with who lives where, a search box and one filter chip per building (filtered on the phone). */
+/** Apartment list with who lives where, a search box, one filter chip per building and "Căn trống" (filtered on the phone). */
 public class ApartmentsFragment extends Fragment {
     private FragmentApartmentsBinding binding;
     private ApartmentRepository repository;
@@ -80,6 +80,7 @@ public class ApartmentsFragment extends Fragment {
                 apLoc();
             }
         });
+        binding.chipTrong.setOnCheckedChangeListener((chip, checked) -> apLoc());
         binding.fab.setOnClickListener(v -> themCanHo());
         taiDanhSach();
     }
@@ -173,7 +174,8 @@ public class ApartmentsFragment extends Fragment {
         for (Map.Entry<Integer, String> e : toaNha.entrySet()) {
             themChip(e.getKey(), e.getValue());
         }
-        binding.khungLoc.setVisibility(toaNha.size() > 1 ? View.VISIBLE : View.GONE);
+        binding.chipLoc.setVisibility(toaNha.size() > 1 ? View.VISIBLE : View.GONE);
+        binding.khungLoc.setVisibility(tatCa.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private void themChip(int toaNhaId, String text) {
@@ -196,10 +198,15 @@ public class ApartmentsFragment extends Fragment {
                 loc.add(canHo);
             }
         }
+        binding.chipTrong.setText(getString(R.string.tab_dem, getString(R.string.can_trong), CanHo.soTrong(loc)));
+        if (binding.chipTrong.isChecked()) {
+            loc.removeIf(canHo -> !canHo.trong());
+        }
         adapter.submitList(loc);
         if (loc.size() == tatCa.size()) {
             int soToaNha = (int) tatCa.stream().mapToInt(c -> c.toaNhaId).distinct().count();
-            binding.txtTongQuan.setText(getString(R.string.tong_can_ho, tatCa.size(), soToaNha));
+            binding.txtTongQuan.setText(getString(R.string.tong_can_ho, tatCa.size(), soToaNha,
+                    CanHo.phanTramLapDay(CanHo.soTrong(tatCa), tatCa.size())));
         } else {
             binding.txtTongQuan.setText(getString(R.string.tong_can_ho_loc, loc.size(), tatCa.size()));
         }
