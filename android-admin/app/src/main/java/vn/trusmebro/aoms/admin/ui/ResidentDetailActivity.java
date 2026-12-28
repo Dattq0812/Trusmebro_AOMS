@@ -134,6 +134,7 @@ public class ResidentDetailActivity extends AppCompatActivity {
         binding.txtTen.setText(nguoi.thongTin.hoTen);
         nhanNo(binding.txtNhan, nguoi);
         binding.txtLienHe.setText(Ui.dong(canHo(this, nguoi), nguoi.thongTin.sdt, nguoi.thongTin.email));
+        LienHe.gan(binding.lienHe, nguoi.thongTin.sdt);
         binding.txtNo.setText(no(this, nguoi));
 
         binding.dsChuaDong.removeAllViews();
