@@ -1,6 +1,7 @@
 package vn.trusmebro.aoms.admin.model;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** GET /api/su-co and /api/su-co/:id (backend Phase 4: src/routes/incidents.js). */
@@ -66,6 +67,11 @@ public class SuCo {
             if (DANG_XU_LY.equals(trangThai)) return HanhDong.HOAN_TAT;
         }
         return null;
+    }
+
+    /** Furthest tracker step reached, 0-3: reported, accepted, in progress, finished. A closed incident is finished. */
+    public static int buoc(String trangThai) {
+        return Math.min(3, Math.max(0, Arrays.asList(TRANG_THAI).indexOf(trangThai)));
     }
 
     public static String nhanViTri(String viTri) {

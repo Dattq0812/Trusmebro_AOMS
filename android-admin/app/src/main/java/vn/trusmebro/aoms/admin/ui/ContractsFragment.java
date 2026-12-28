@@ -94,6 +94,7 @@ public class ContractsFragment extends Fragment {
                 apLoc();
             }
         });
+        Ui.iconTrong(binding.txtTrangThai, R.drawable.ic_schedule);
         binding.swipe.setOnRefreshListener(this::tai);
         tai();
     }

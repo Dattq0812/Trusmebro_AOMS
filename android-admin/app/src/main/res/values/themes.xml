@@ -58,11 +58,14 @@
     </style>
 
     <style name="Widget.AomsAdmin.HomeStatValue" parent="">
-        <item name="android:layout_marginTop">4dp</item>
         <item name="android:textAppearance">?attr/textAppearanceTitleLarge</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:gravity">center</item>
         <item name="android:maxLines">1</item>
-        <item name="android:ellipsize">end</item>
+        <!-- Shrinks to fit: a cut-off amount of money reads as a different amount. -->
+        <item name="autoSizeTextType">uniform</item>
+        <item name="autoSizeMinTextSize">12sp</item>
+        <item name="autoSizeMaxTextSize">22sp</item>
     </style>
 
     <!-- Small uppercase-free section label above a group of content. -->

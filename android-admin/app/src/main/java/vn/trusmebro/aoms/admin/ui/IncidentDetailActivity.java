@@ -3,6 +3,7 @@ package vn.trusmebro.aoms.admin.ui;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
@@ -11,6 +12,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -24,6 +26,7 @@ import vn.trusmebro.aoms.admin.data.IncidentRepository;
 import vn.trusmebro.aoms.admin.data.Session;
 import vn.trusmebro.aoms.admin.databinding.ActivityIncidentDetailBinding;
 import vn.trusmebro.aoms.admin.databinding.DialogFieldBinding;
+import vn.trusmebro.aoms.admin.databinding.ItemBuocBinding;
 import vn.trusmebro.aoms.admin.databinding.ItemHistoryBinding;
 import vn.trusmebro.aoms.admin.model.NguoiDung;
 import vn.trusmebro.aoms.admin.model.SuCo;
@@ -89,6 +92,7 @@ public class IncidentDetailActivity extends AppCompatActivity {
         binding.noiDung.setVisibility(View.VISIBLE);
         binding.txtTieuDe.setText(suCo.tieuDe);
         Ui.nhanSuCo(binding.txtNhan, suCo.trangThai);
+        hienBuoc();
         binding.txtMoTa.setText(suCo.moTa);
         StringBuilder info = new StringBuilder(getString(R.string.su_co_thong_tin, suCo.maCanHo, suCo.tenToaNha,
                 suCo.danhMuc == null ? getString(R.string.khong_ghi) : suCo.danhMuc, suCo.nguoiTao,
@@ -127,7 +131,30 @@ public class IncidentDetailActivity extends AppCompatActivity {
                 chiTiet += "\n" + buoc.ghiChu;
             }
             item.txtChiTiet.setText(chiTiet);
+            item.duongNoi.setVisibility(binding.dsLichSu.getChildCount() == suCo.lichSu.size() ? View.INVISIBLE : View.VISIBLE);
         }
+    }
+
+    /** Parcel-style tracker: a tick on every step reached, a number on those still to come. */
+    private void hienBuoc() {
+        String[] ten = getResources().getStringArray(R.array.buoc_su_co);
+        int den = SuCo.buoc(suCo.trangThai);
+        int xong = MaterialColors.getColor(binding.dsBuoc, androidx.appcompat.R.attr.colorPrimary);
+        int chua = MaterialColors.getColor(binding.dsBuoc, com.google.android.material.R.attr.colorOutlineVariant);
+        binding.dsBuoc.removeAllViews();
+        for (int i = 0; i < ten.length; i++) {
+            ItemBuocBinding buoc = ItemBuocBinding.inflate(getLayoutInflater(), binding.dsBuoc, true);
+            buoc.getRoot().setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            buoc.txtSo.setText(String.valueOf(i + 1));
+            buoc.imgXong.setVisibility(i <= den ? View.VISIBLE : View.GONE);
+            buoc.txtTen.setText(ten[i]);
+            buoc.txtTen.setTypeface(null, i == den ? Typeface.BOLD : Typeface.NORMAL);
+            buoc.noiTruoc.setBackgroundColor(i <= den ? xong : chua);
+            buoc.noiTruoc.setVisibility(i == 0 ? View.INVISIBLE : View.VISIBLE);
+            buoc.noiSau.setBackgroundColor(i < den ? xong : chua);
+            buoc.noiSau.setVisibility(i == ten.length - 1 ? View.INVISIBLE : View.VISIBLE);
+        }
+        binding.dsBuoc.setContentDescription(getString(R.string.buoc_x_tren_y, den + 1, ten.length, ten[den]));
     }
 
     /** The photo loads on its own, so a slow or missing file never blocks the incident itself. */

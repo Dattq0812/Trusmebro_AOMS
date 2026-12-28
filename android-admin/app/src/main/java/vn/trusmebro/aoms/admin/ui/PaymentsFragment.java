@@ -109,6 +109,7 @@ public class PaymentsFragment extends Fragment {
             public void onTabReselected(TabLayout.Tab t) {
             }
         });
+        Ui.iconTrong(binding.txtTrangThai, R.drawable.ic_payments);
         binding.swipe.setOnRefreshListener(this::taiDuLieu);
         locNgay.gan(binding.chipNgay, getChildFragmentManager(), state, this::hienDaThu);
         taiDuLieu();

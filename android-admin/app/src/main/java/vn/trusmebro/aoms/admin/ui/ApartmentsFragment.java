@@ -59,6 +59,7 @@ public class ApartmentsFragment extends Fragment {
         toaNhaLoc = state == null ? 0 : state.getInt("toaNha");
         Ui.luoi(binding.recycler);
         binding.recycler.setAdapter(adapter);
+        Ui.iconTrong(binding.txtTrangThai, R.drawable.ic_apartment);
         binding.swipe.setOnRefreshListener(this::taiDanhSach);
         binding.edtTim.addTextChangedListener(new TextWatcher() {
             @Override

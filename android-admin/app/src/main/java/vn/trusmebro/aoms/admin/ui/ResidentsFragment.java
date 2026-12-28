@@ -59,6 +59,7 @@ public class ResidentsFragment extends Fragment {
         binding.layoutTim.setHint(getString(R.string.tim_nguoi_o));
         Ui.luoi(binding.recycler);
         binding.recycler.setAdapter(adapter);
+        Ui.iconTrong(binding.txtTrangThai, R.drawable.ic_person);
         binding.swipe.setOnRefreshListener(this::taiDuLieu);
         binding.edtTim.addTextChangedListener(new TextWatcher() {
             @Override

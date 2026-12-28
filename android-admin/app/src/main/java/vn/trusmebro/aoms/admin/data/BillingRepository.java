@@ -79,10 +79,14 @@ public final class BillingRepository {
     /** Apartment id to invoice total for invoices already issued in {@code thang}. */
     public Map<Integer, BigDecimal> hoaDonDaPhatHanh(String thang) throws Exception {
         Map<Integer, BigDecimal> result = new HashMap<>();
-        for (HoaDon hoaDon : ApiClient.goi(context, api.hoaDon(thang)).duLieu) {
+        for (HoaDon hoaDon : hoaDonCuaThang(thang)) {
             result.put(hoaDon.canHoId, hoaDon.tongTien);
         }
         return result;
+    }
+
+    public List<HoaDon> hoaDonCuaThang(String thang) throws Exception {
+        return ApiClient.goi(context, api.hoaDon(thang)).duLieu;
     }
 
     /** Every invoice keyed by id, used to label payments with apartment and month. */

@@ -51,6 +51,7 @@ public class BuildingsFragment extends Fragment {
         binding.recycler.setAdapter(adapter);
         binding.fab.setVisibility(View.VISIBLE);
         binding.fab.setOnClickListener(v -> moForm(null));
+        Ui.iconTrong(binding.txtTrangThai, R.drawable.ic_apartment);
         binding.swipe.setOnRefreshListener(this::tai);
         tai();
     }

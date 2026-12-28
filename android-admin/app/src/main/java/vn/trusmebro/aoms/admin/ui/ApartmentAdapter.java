@@ -57,8 +57,14 @@ final class ApartmentAdapter extends ListAdapter<CanHo, ApartmentAdapter.Holder>
         CanHo canHo = getItem(position);
         Context c = holder.itemView.getContext();
         holder.binding.txtMaCanHo.setText(canHo.maCanHo);
-        holder.binding.txtToaNha.setText(Ui.cham(canHo.tenToaNha, canHo.tang == null ? null : c.getString(R.string.tang_x, canHo.tang)));
-        holder.binding.txtDienTich.setText(c.getString(R.string.dien_tich_m2, Ui.so(canHo.dienTich)));
+        holder.binding.txtToaNha.setText(Ui.cham(canHo.tenToaNha,
+                canHo.tang == null ? null : c.getString(R.string.tang_x, canHo.tang),
+                c.getString(R.string.dien_tich_m2, Ui.so(canHo.dienTich))));
+        if (canHo.trong()) {
+            Ui.nhan(holder.binding.txtNhan, c.getString(R.string.nhan_trong), R.color.status_warn_bg, R.color.status_warn_fg);
+        } else {
+            Ui.nhan(holder.binding.txtNhan, c.getString(R.string.nhan_dang_o), R.color.status_ok_bg, R.color.status_ok_fg);
+        }
         holder.binding.txtCuDan.setText(cuDan(c, canHo));
         holder.binding.getRoot().setOnClickListener(v -> onClick.onClick(canHo));
     }
