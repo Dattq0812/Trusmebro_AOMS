@@ -51,7 +51,7 @@ public class ApartmentTabsFragment extends Fragment {
     private void mo(int tab) {
         getChildFragmentManager().beginTransaction()
                 .replace(R.id.khungTab, tab == 0 ? new ApartmentsFragment()
-                        : tab == 1 ? new ResidentsFragment() : new BuildingsFragment())
+                        : tab == 1 ? new ResidentsFragment() : tab == 2 ? new BuildingsFragment() : new ContractsFragment())
                 .commit();
     }
 

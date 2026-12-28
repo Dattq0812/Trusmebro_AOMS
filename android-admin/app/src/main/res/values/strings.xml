@@ -154,6 +154,12 @@
     <string name="dien_tich_goi_y">Chỉ áp dụng cho hóa đơn tạo sau khi sửa</string>
     <string name="tab_cu_dan">Cư dân</string>
     <string name="hop_dong">Hợp đồng</string>
+    <string name="sap_het_han">Sắp hết hạn</string>
+    <string name="so_hop_dong">%1$d hợp đồng</string>
+    <string name="khong_co_hop_dong">Không có hợp đồng nào</string>
+    <string name="con_x_ngay">Còn %1$d ngày</string>
+    <string name="het_han_hom_nay">Hết hạn hôm nay</string>
+    <string name="da_het_han">Đã hết hạn</string>
     <string name="chua_co_hop_dong">Căn hộ chưa có hợp đồng thuê</string>
     <string name="tao_hop_dong">Tạo hợp đồng</string>
     <string name="da_tao_hop_dong">Đã tạo bản nháp. Mở hợp đồng để đính kèm PDF</string>
@@ -415,6 +421,8 @@
     <string name="viec_su_co_mo_ta">Tiếp nhận và phân công tổ kỹ thuật</string>
     <string name="viec_dang_ky">%1$d đăng ký chờ duyệt</string>
     <string name="viec_dang_ky_mo_ta">%1$d thang máy · %2$d dịch vụ</string>
+    <string name="viec_hop_dong">%1$d hợp đồng sắp hết hạn</string>
+    <string name="viec_hop_dong_mo_ta">Trong %1$d ngày tới, hỏi người thuê gia hạn hay trả căn</string>
     <string name="viec_no">%1$d căn nợ trên %2$d tháng</string>
     <string name="viec_no_mo_ta">%1$d căn đang nợ, tổng %2$s</string>
 

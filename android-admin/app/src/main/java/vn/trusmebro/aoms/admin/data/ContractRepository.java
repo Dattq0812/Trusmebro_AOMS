@@ -28,8 +28,18 @@ public final class ContractRepository {
         this.api = ApiClient.get(this.context);
     }
 
-    /** One apartment's leases, newest first. Empty on a backend without leases, so the apartment still opens. */
+    /** One apartment's leases, newest first. */
     public List<HopDong> cuaCanHo(int canHoId) throws Exception {
+        return danhSach(canHoId);
+    }
+
+    /** Every lease of the building(s), newest first. */
+    public List<HopDong> tatCa() throws Exception {
+        return danhSach(null);
+    }
+
+    /** Empty on a backend without leases, so the apartment and the home screen still open. */
+    private List<HopDong> danhSach(Integer canHoId) throws Exception {
         try {
             return ApiClient.goi(context, api.hopDong(canHoId)).duLieu;
         } catch (ApiException e) {

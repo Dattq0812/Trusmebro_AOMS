@@ -23,6 +23,7 @@ import vn.trusmebro.aoms.admin.data.ApartmentRepository;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.BillingRepository;
+import vn.trusmebro.aoms.admin.data.ContractRepository;
 import vn.trusmebro.aoms.admin.data.IncidentRepository;
 import vn.trusmebro.aoms.admin.data.ServiceRepository;
 import vn.trusmebro.aoms.admin.data.Session;
@@ -31,6 +32,7 @@ import vn.trusmebro.aoms.admin.databinding.ItemFeatureBinding;
 import vn.trusmebro.aoms.admin.databinding.ItemMenuBinding;
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.DangKy;
+import vn.trusmebro.aoms.admin.model.HopDong;
 import vn.trusmebro.aoms.admin.model.SuCo;
 
 /**
@@ -49,6 +51,7 @@ public class HomeFragment extends Fragment {
         BigDecimal tongNo = BigDecimal.ZERO;
         int soCanHo;
         int soCanTrong;
+        int hopDongSapHet;
         int thangMayCho;
         int dichVuCho;
     }
@@ -142,6 +145,7 @@ public class HomeFragment extends Fragment {
         IncidentRepository incidents = new IncidentRepository(requireContext());
         ServiceRepository services = new ServiceRepository(requireContext());
         ApartmentRepository apartments = new ApartmentRepository(requireContext());
+        ContractRepository contracts = new ContractRepository(requireContext());
         Async.run(() -> {
             TongQuan tq = new TongQuan();
             tq.choDuyet = billing.thanhToanChoDuyet().size();
@@ -154,6 +158,9 @@ public class HomeFragment extends Fragment {
             List<CanHo> canHo = apartments.danhSach();
             tq.soCanHo = canHo.size();
             tq.soCanTrong = CanHo.soTrong(canHo);
+            for (HopDong hd : contracts.tatCa()) {
+                tq.hopDongSapHet += hd.sapHetHan(Ui.homNayIso()) ? 1 : 0;
+            }
             tq.thangMayCho = choDuyet(services.dangKy(ServiceRepository.THANG_MAY));
             tq.dichVuCho = choDuyet(services.dangKy(ServiceRepository.DICH_VU));
             return tq;
@@ -215,6 +222,10 @@ public class HomeFragment extends Fragment {
         if (tq.noTrenNguong > 0) {
             viec(R.drawable.ic_receipt, getString(R.string.viec_no, tq.noTrenNguong, CongNo.NGUONG_THANG),
                     getString(R.string.viec_no_mo_ta, tq.canHoNo, Ui.tien(tq.tongNo)), v -> mo(HostActivity.CONG_NO));
+        }
+        if (tq.hopDongSapHet > 0) {
+            viec(R.drawable.ic_schedule, getString(R.string.viec_hop_dong, tq.hopDongSapHet),
+                    getString(R.string.viec_hop_dong_mo_ta, HopDong.SAP_HET_HAN_NGAY), v -> mo(HostActivity.HOP_DONG));
         }
         if (binding.dsViec.getChildCount() == 0) {
             viec(R.drawable.ic_home, getString(R.string.khong_co_viec), getString(R.string.khong_co_viec_mo_ta), null);
