@@ -6,6 +6,7 @@ import 'package:flutter_apt/core/theme/app_theme.dart';
 import 'package:flutter_apt/core/utils/formatters.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
 import 'package:flutter_apt/features/apartments/domain/apartment_model.dart';
+import 'package:flutter_apt/features/apartments/presentation/apartment_dropdown.dart';
 import 'package:flutter_apt/features/apartments/presentation/apartments_provider.dart';
 import 'package:flutter_apt/features/visitors/domain/visitor_model.dart';
 import 'package:flutter_apt/features/visitors/presentation/visitors_provider.dart';
@@ -71,6 +72,7 @@ class _VisitorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -82,12 +84,12 @@ class _VisitorCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppTheme.primarySoft,
+                    color: colors.primarySoft,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.person_pin_rounded,
-                    color: AppTheme.primary,
+                    color: colors.primary,
                     size: 22,
                   ),
                 ),
@@ -98,37 +100,43 @@ class _VisitorCard extends StatelessWidget {
                     children: [
                       Text(
                         visitor.tenKhach,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.navy,
+                          color: colors.navy,
                         ),
                       ),
                       if (visitor.maCanHo != null)
                         Text(
                           'Căn hộ ${visitor.maCanHo}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: AppTheme.textSecondary,
+                            color: colors.textSecondary,
                           ),
                         ),
                     ],
                   ),
                 ),
                 if (visitor.giayTo != null && visitor.giayTo!.isNotEmpty)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppTheme.background,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      visitor.giayTo!,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.textPrimary,
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.background,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        visitor.giayTo!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: colors.textPrimary,
+                        ),
                       ),
                     ),
                   ),
@@ -203,7 +211,8 @@ class _CreateVisitorSheetState extends ConsumerState<_CreateVisitorSheet> {
   void initState() {
     super.initState();
     final now = DateTime.now().add(const Duration(minutes: 30));
-    _startDateTime = DateTime(now.year, now.month, now.day, now.hour, now.minute);
+    _startDateTime =
+        DateTime(now.year, now.month, now.day, now.hour, now.minute);
     _endDateTime = _startDateTime.add(const Duration(hours: 2));
   }
 
@@ -302,6 +311,7 @@ class _CreateVisitorSheetState extends ConsumerState<_CreateVisitorSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final apartments = ref.watch(apartmentsProvider).value ?? [];
     if (apartments.isNotEmpty) {
       _apartmentId ??= apartments.first.id;
@@ -321,32 +331,22 @@ class _CreateVisitorSheetState extends ConsumerState<_CreateVisitorSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Khai báo khách thăm',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.navy,
+                  color: colors.navy,
                 ),
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<int>(
-                initialValue: _apartmentId,
-                items: apartments
-                    .map(
-                      (apt) => DropdownMenuItem<int>(
-                        value: apt.id,
-                        child: Text(apt.displayLabel),
-                      ),
-                    )
-                    .toList(),
+              ApartmentDropdownField(
+                apartments: apartments,
+                selectedId: _apartmentId,
+                labelText: 'Căn hộ',
                 onChanged: _isSubmitting
                     ? null
                     : (val) => setState(() => _apartmentId = val),
-                decoration: const InputDecoration(
-                  labelText: 'Căn hộ',
-                  prefixIcon: Icon(Icons.home_work_outlined),
-                ),
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -449,33 +449,34 @@ class _DateTimeBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppTheme.surface,
+          color: colors.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppTheme.border),
+          border: Border.all(color: colors.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppTheme.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.navy,
+                color: colors.navy,
               ),
             ),
           ],

@@ -5,6 +5,7 @@ import 'package:flutter_apt/core/config/api_config.dart';
 import 'package:flutter_apt/core/network/api_exception.dart';
 import 'package:flutter_apt/core/network/providers.dart';
 import 'package:flutter_apt/core/theme/app_theme.dart';
+import 'package:flutter_apt/core/theme/theme_provider.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
 import 'package:flutter_apt/features/auth/presentation/auth_provider.dart';
 
@@ -49,6 +50,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  Future<void> _cycleThemeMode() async {
+    final current = ref.read(themeModeProvider);
+    final next = switch (current) {
+      ThemeMode.system => ThemeMode.dark,
+      ThemeMode.dark => ThemeMode.light,
+      ThemeMode.light => ThemeMode.system,
+    };
+    await ref.read(themeModeProvider.notifier).setThemeMode(next);
+  }
+
   Future<void> _openServerSettingsDialog() async {
     final currentUrl = ref.read(serverUrlProvider);
     final controller = TextEditingController(text: currentUrl);
@@ -60,6 +71,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            final colors = context.appColors;
             return AlertDialog(
               title: const Text('Cấu hình máy chủ Backend'),
               content: SingleChildScrollView(
@@ -67,11 +79,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Chọn nhanh môi trường hoặc nhập URL backend AOMS:',
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppTheme.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -156,8 +168,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             color: healthMessage!.startsWith('Lỗi')
-                                ? AppTheme.danger
-                                : AppTheme.success,
+                                ? colors.danger
+                                : colors.success,
                           ),
                         ),
                       ),
@@ -199,24 +211,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final authState = ref.watch(authProvider);
     final serverUrl = ref.watch(serverUrlProvider);
+    final themeMode = ref.watch(themeModeProvider);
     final isLoading = authState.isSubmitting;
     final bannerText = _errorMessage ?? authState.notice;
+
+    final themeIcon = switch (themeMode) {
+      ThemeMode.dark => Icons.dark_mode_rounded,
+      ThemeMode.light => Icons.light_mode_rounded,
+      ThemeMode.system => Icons.brightness_auto_rounded,
+    };
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 12, 0),
-                child: TextButton.icon(
-                  onPressed: isLoading ? null : _openServerSettingsDialog,
-                  icon: const Icon(Icons.dns_outlined, size: 18),
-                  label: const Text('Máy chủ'),
-                ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 12, 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  IconButton(
+                    tooltip: 'Đổi giao diện Sáng / Tối / Hệ thống',
+                    onPressed: isLoading ? null : _cycleThemeMode,
+                    icon: Icon(themeIcon),
+                  ),
+                  TextButton.icon(
+                    onPressed: isLoading ? null : _openServerSettingsDialog,
+                    icon: const Icon(Icons.dns_outlined, size: 18),
+                    label: const Text('Máy chủ'),
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -231,30 +258,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: AppTheme.primarySoft,
+                            color: colors.primarySoft,
                             borderRadius: BorderRadius.circular(18),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.apartment_rounded,
                             size: 42,
-                            color: AppTheme.primary,
+                            color: colors.primary,
                           ),
                         ),
                         const SizedBox(height: 24),
-                        const Text(
+                        Text(
                           'Chào mừng đến AOMS',
                           style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.w800,
-                            color: AppTheme.navy,
+                            color: colors.navy,
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           'Ứng dụng cư dân — quản lý căn hộ, hóa đơn, sự cố và tiện ích chung cư.',
                           style: TextStyle(
                             fontSize: 14,
-                            color: AppTheme.textSecondary,
+                            color: colors.textSecondary,
                             height: 1.5,
                           ),
                         ),
@@ -264,26 +291,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             width: double.infinity,
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: AppTheme.dangerSoft,
+                              color: colors.dangerSoft,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: AppTheme.danger.withValues(alpha: 0.3),
+                                color: colors.danger.withValues(alpha: 0.35),
                               ),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.error_outline_rounded,
-                                  color: AppTheme.danger,
+                                  color: colors.danger,
                                   size: 20,
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
                                     bannerText,
-                                    style: const TextStyle(
-                                      color: AppTheme.danger,
+                                    style: TextStyle(
+                                      color: colors.danger,
                                       fontSize: 13,
                                       height: 1.4,
                                     ),
@@ -294,11 +321,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           const SizedBox(height: 20),
                         ],
-                        const Text(
+                        Text(
                           'Email',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.navy,
+                            color: colors.navy,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -324,11 +351,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           },
                         ),
                         const SizedBox(height: 18),
-                        const Text(
+                        Text(
                           'Mật khẩu',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.navy,
+                            color: colors.navy,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -383,9 +410,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         Center(
                           child: Text(
                             'Backend: $serverUrl',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppTheme.textSecondary,
+                              color: colors.textSecondary,
                             ),
                             textAlign: TextAlign.center,
                           ),

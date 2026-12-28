@@ -6,11 +6,25 @@ const {
     validateApartmentId,
     validateResidentId,
     validateApartmentUpdate,
+    validateApartmentCreate,
     validateResidentAssignment,
 } = require('../validators/apartment');
 const { mapCanHo } = require('../utils/response');
 
 const router = express.Router();
+const APARTMENT_COLUMNS = {
+    toaNhaId: 'toa_nha_id',
+    maCanHo: 'ma_can_ho',
+    dienTich: 'dien_tich',
+    tang: 'tang',
+    soPhongNgu: 'so_phong_ngu',
+    soPhongTam: 'so_phong_tam',
+    huong: 'huong',
+    trangThaiCanHo: 'trang_thai_can_ho',
+    ghiChuBanGiao: 'ghi_chu_ban_giao',
+    maDongHoDien: 'ma_dong_ho_dien',
+    maDongHoNuoc: 'ma_dong_ho_nuoc',
+};
 const apartmentSelect = `
     SELECT c.id, c.toa_nha_id, t.ten AS ten_toa_nha, t.dia_chi AS dia_chi_toa_nha,
            c.ma_can_ho, c.dien_tich, c.tang, c.so_phong_ngu, c.so_phong_tam,
@@ -52,6 +66,25 @@ async function loadApartment(id, includeResidents) {
     return mapCanHo(apartment);
 }
 
+function apartmentColumns(body) {
+    const entries = Object.entries(APARTMENT_COLUMNS).filter(([field]) => body[field] !== undefined);
+    return {
+        columns: entries.map(([, column]) => column),
+        values: entries.map(([field]) => body[field]),
+    };
+}
+
+function sendApartmentConflict(error, res) {
+    if (error.code === '23505') {
+        res.status(409).json({ thanhCong: false, loi: 'Mã căn hộ đã tồn tại trong tòa nhà' });
+    } else if (error.code === '23503') {
+        res.status(400).json({ thanhCong: false, loi: 'Tòa nhà không tồn tại' });
+    } else {
+        return false;
+    }
+    return true;
+}
+
 router.use(xacThuc);
 
 router.get('/', async (req, res, next) => {
@@ -70,6 +103,7 @@ router.get('/', async (req, res, next) => {
         } else if (req.nguoiDung.vaiTro !== 'QUAN_LY') {
             return res.status(403).json({ thanhCong: false, loi: 'Không có quyền thực hiện' });
         }
+        // Current residents come along so the admin list can show who lives where and filter by name.
         const result = await truyVan(`
             SELECT a.*, COALESCE((
                 SELECT json_agg(json_build_object(
@@ -87,6 +121,21 @@ router.get('/', async (req, res, next) => {
         const apartments = result.rows.map((row) => mapCanHo(row));
         res.json({ thanhCong: true, duLieu: apartments });
     } catch (error) {
+        next(error);
+    }
+});
+
+router.post('/', choPhep('QUAN_LY'), validateBody(validateApartmentCreate), async (req, res, next) => {
+    const { columns, values } = apartmentColumns(req.body);
+    try {
+        const created = await truyVan(
+            `INSERT INTO can_ho (${columns.join(', ')})
+             VALUES (${columns.map((_, index) => `$${index + 1}`).join(', ')}) RETURNING id`,
+            values,
+        );
+        res.status(201).json({ thanhCong: true, duLieu: await loadApartment(created.rows[0].id, true) });
+    } catch (error) {
+        if (sendApartmentConflict(error, res)) return;
         next(error);
     }
 });
@@ -112,27 +161,8 @@ router.get('/:id', validateApartmentId, async (req, res, next) => {
 });
 
 router.patch('/:id', choPhep('QUAN_LY'), validateApartmentId, validateBody(validateApartmentUpdate), async (req, res, next) => {
-    const fields = [];
-    const values = [];
-    const allowedFields = {
-        toaNhaId: 'toa_nha_id',
-        maCanHo: 'ma_can_ho',
-        dienTich: 'dien_tich',
-        tang: 'tang',
-        soPhongNgu: 'so_phong_ngu',
-        soPhongTam: 'so_phong_tam',
-        huong: 'huong',
-        trangThaiCanHo: 'trang_thai_can_ho',
-        ghiChuBanGiao: 'ghi_chu_ban_giao',
-        maDongHoDien: 'ma_dong_ho_dien',
-        maDongHoNuoc: 'ma_dong_ho_nuoc',
-    };
-    for (const [field, column] of Object.entries(allowedFields)) {
-        if (req.body[field] !== undefined) {
-            values.push(req.body[field]);
-            fields.push(`${column} = $${values.length}`);
-        }
-    }
+    const { columns, values } = apartmentColumns(req.body);
+    const fields = columns.map((column, index) => `${column} = $${index + 1}`);
     values.push(req.params.id);
     try {
         const result = await truyVan(
@@ -146,12 +176,7 @@ router.patch('/:id', choPhep('QUAN_LY'), validateApartmentId, validateBody(valid
         const apartment = await loadApartment(req.params.id, true);
         res.json({ thanhCong: true, duLieu: apartment });
     } catch (error) {
-        if (error.code === '23505') {
-            return res.status(409).json({ thanhCong: false, loi: 'Mã căn hộ đã tồn tại trong tòa nhà' });
-        }
-        if (error.code === '23503') {
-            return res.status(400).json({ thanhCong: false, loi: 'Tòa nhà không tồn tại' });
-        }
+        if (sendApartmentConflict(error, res)) return;
         next(error);
     }
 });

@@ -39,8 +39,8 @@ function validateApartmentUpdate(body) {
     }
     for (const field of ['tang', 'soPhongNgu', 'soPhongTam']) {
         if (body[field] !== undefined && body[field] !== null
-            && (!Number.isInteger(body[field]) || body[field] < 0)) {
-            errors.push({ truong: field, loi: 'Giá trị phải là số nguyên không âm' });
+            && (!Number.isInteger(body[field]) || body[field] < 0 || body[field] > 200)) {
+            errors.push({ truong: field, loi: 'Giá trị phải là số nguyên từ 0 đến 200' });
         }
     }
     for (const [field, maximum] of Object.entries({
@@ -62,6 +62,13 @@ function validateApartmentUpdate(body) {
         errors.push({ truong: 'body', loi: 'Phải có ít nhất một trường cần cập nhật' });
     }
     return errors;
+}
+
+function validateApartmentCreate(body) {
+    const missing = ['toaNhaId', 'maCanHo', 'dienTich']
+        .filter((field) => body[field] === undefined)
+        .map((field) => ({ truong: field, loi: 'Trường này là bắt buộc' }));
+    return [...missing, ...validateApartmentUpdate(body)];
 }
 
 function validateResidentAssignment(body) {
@@ -87,8 +94,10 @@ function validateResidentAssignment(body) {
 }
 
 module.exports = {
+    validateId,
     validateApartmentId,
     validateResidentId,
     validateApartmentUpdate,
+    validateApartmentCreate,
     validateResidentAssignment,
 };
