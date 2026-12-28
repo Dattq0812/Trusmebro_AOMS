@@ -23,6 +23,11 @@ if (process.env.INVOICE_SCHEDULER_ENABLED !== undefined
     throw new Error('INVOICE_SCHEDULER_ENABLED phải là true hoặc false');
 }
 
+if (process.env.OVERDUE_PENALTY_ENABLED !== undefined
+    && !['true', 'false'].includes(process.env.OVERDUE_PENALTY_ENABLED)) {
+    throw new Error('OVERDUE_PENALTY_ENABLED phải là true hoặc false');
+}
+
 const invoiceSchedulerIntervalMs = process.env.INVOICE_SCHEDULER_INTERVAL_MS === undefined
     ? 60 * 60 * 1000
     : Number(process.env.INVOICE_SCHEDULER_INTERVAL_MS);
@@ -30,8 +35,16 @@ if (!Number.isInteger(invoiceSchedulerIntervalMs) || invoiceSchedulerIntervalMs 
     throw new Error('INVOICE_SCHEDULER_INTERVAL_MS phải là số nguyên ít nhất 60000');
 }
 
+const { SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_BUCKET } = process.env;
+if (Boolean(SUPABASE_URL) !== Boolean(SUPABASE_SERVICE_KEY)) {
+    throw new Error('Cần đặt cả SUPABASE_URL và SUPABASE_SERVICE_KEY, hoặc bỏ trống cả hai');
+}
+
 module.exports = {
     port,
+    imageStorage: SUPABASE_URL
+        ? { url: SUPABASE_URL.replace(/\/+$/, ''), key: SUPABASE_SERVICE_KEY, bucket: SUPABASE_BUCKET || 'aoms-anh' }
+        : null,
     allowedOrigins: (process.env.ALLOWED_ORIGINS || 'http://localhost:3000')
         .split(',')
         .map((origin) => origin.trim())
@@ -39,4 +52,5 @@ module.exports = {
     nodeEnv: process.env.NODE_ENV || 'development',
     invoiceSchedulerEnabled: process.env.INVOICE_SCHEDULER_ENABLED !== 'false',
     invoiceSchedulerIntervalMs,
+    overduePenaltyEnabled: process.env.OVERDUE_PENALTY_ENABLED === 'true',
 };

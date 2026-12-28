@@ -17,12 +17,31 @@ class ServiceApi {
         .toList();
   }
 
+  /// Fetches resident facility booking history (`GET /api/dat-tien-ich`).
+  /// Returns `null` if the endpoint is unavailable (404) on older backends.
+  Future<List<FacilityBookingModel>?> tryGetMyFacilityBookings() async {
+    try {
+      final json = await _client.getJson('/api/dat-tien-ich');
+      final data = json['duLieu'];
+      if (data is! List) return [];
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map(FacilityBookingModel.fromJson)
+          .toList();
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
   Future<FacilityBookingModel> bookFacility({
     required int facilityId,
     required int khungGioId,
     required int soLuong,
     String? facilityName,
     String? slotSummary,
+    DateTime? batDau,
+    DateTime? ketThuc,
   }) async {
     final json = await _client.postJson(
       '/api/tien-ich/$facilityId/dat-cho',
@@ -39,11 +58,80 @@ class ServiceApi {
       data,
       facilityName: facilityName,
       slotSummary: slotSummary,
+      batDau: batDau,
+      ketThuc: ketThuc,
     );
   }
 
   Future<void> cancelFacilityBooking(int bookingId) async {
     await _client.deleteNoContent('/api/dat-tien-ich/$bookingId');
+  }
+
+  // Phase 7: Service Catalog & Slot Bookings
+  Future<List<CatalogServiceModel>> getCatalogServices() async {
+    final json = await _client.getJson('/api/dich-vu');
+    final data = json['duLieu'];
+    if (data is! List) return [];
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map(CatalogServiceModel.fromJson)
+        .toList();
+  }
+
+  Future<List<ServiceSlotModel>> getServiceSlots(int serviceId) async {
+    final json = await _client.getJson('/api/dich-vu/$serviceId/khung-gio');
+    final data = json['duLieu'];
+    if (data is! List) return [];
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map(ServiceSlotModel.fromJson)
+        .toList();
+  }
+
+  Future<ServiceBookingModel> bookCatalogService({
+    required int serviceId,
+    required int khungGioId,
+    int? canHoId,
+    required int soLuong,
+  }) async {
+    final body = <String, dynamic>{
+      'khungGioId': khungGioId,
+      'soLuong': soLuong,
+    };
+    if (canHoId != null && canHoId > 0) {
+      body['canHoId'] = canHoId;
+    }
+
+    final json = await _client.postJson(
+      '/api/dich-vu/$serviceId/dat-cho',
+      data: body,
+    );
+    final data = json['duLieu'];
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('Không đọc được thông tin lượt đặt dịch vụ.');
+    }
+    return ServiceBookingModel.fromJson(data);
+  }
+
+  Future<List<ServiceBookingModel>> getMyServiceBookings({
+    String? trangThai,
+  }) async {
+    final json = await _client.getJson(
+      '/api/dat-dich-vu',
+      queryParameters: trangThai != null && trangThai.isNotEmpty
+          ? {'trangThai': trangThai}
+          : null,
+    );
+    final data = json['duLieu'];
+    if (data is! List) return [];
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map(ServiceBookingModel.fromJson)
+        .toList();
+  }
+
+  Future<void> cancelServiceBooking(int bookingId) async {
+    await _client.deleteNoContent('/api/dat-dich-vu/$bookingId');
   }
 
   Future<List<ElevatorRegistrationModel>> getElevatorRegistrations() async {

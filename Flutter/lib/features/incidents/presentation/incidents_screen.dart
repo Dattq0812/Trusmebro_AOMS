@@ -22,6 +22,7 @@ class IncidentsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.appColors;
     final selectedStatus = ref.watch(incidentStatusFilterProvider);
     final incidentsAsync = ref.watch(incidentsProvider);
 
@@ -31,7 +32,7 @@ class IncidentsScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/incidents/create'),
-        backgroundColor: AppTheme.primary,
+        backgroundColor: colors.primary,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Báo sự cố'),
@@ -122,6 +123,7 @@ class _IncidentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -137,10 +139,10 @@ class _IncidentCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       incident.tieuDe,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.navy,
+                        color: colors.navy,
                       ),
                     ),
                   ),
@@ -153,9 +155,9 @@ class _IncidentCard extends StatelessWidget {
                 incident.moTa,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppTheme.textSecondary,
+                  color: colors.textSecondary,
                   height: 1.4,
                 ),
               ),
@@ -186,20 +188,22 @@ class _IncidentCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Gửi lúc: ${formatDateTime(incident.taoLuc)}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppTheme.textSecondary,
+                  Expanded(
+                    child: Text(
+                      'Gửi lúc: ${formatDateTime(incident.taoLuc)}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: colors.textSecondary,
+                      ),
                     ),
                   ),
                   if (incident.trangThai == 'DA_HOAN_TAT')
-                    const Text(
+                    Text(
                       'Cần đánh giá →',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.primary,
+                        color: colors.primary,
                       ),
                     ),
                 ],
@@ -223,23 +227,28 @@ class _MetaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppTheme.background,
+        color: colors.background,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: AppTheme.textSecondary),
+          Icon(icon, size: 13, color: colors.textSecondary),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppTheme.textPrimary,
-              fontWeight: FontWeight.w500,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],

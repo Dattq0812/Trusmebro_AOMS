@@ -1,5 +1,25 @@
 const { pool } = require('../db');
-const { calculateLineAmount } = require('../utils/billing');
+const { overduePenaltyEnabled } = require('../config/env');
+const { loadFeeLines } = require('../utils/billing');
+const { processOverdueInvoices } = require('./overduePenalty');
+
+const UTC_PLUS_7_MS = 7 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function millisecondsUntilOverdueStatusUpdate(now = new Date()) {
+    const localTime = new Date(now.getTime() + UTC_PLUS_7_MS);
+    let nextLocalRun = Date.UTC(
+        localTime.getUTCFullYear(),
+        localTime.getUTCMonth(),
+        localTime.getUTCDate(),
+        0,
+        5,
+    );
+    if (nextLocalRun <= localTime.getTime()) {
+        nextLocalRun += DAY_MS;
+    }
+    return nextLocalRun - localTime.getTime();
+}
 
 function monthWindow(month) {
     const [year, monthNumber] = month.split('-').map(Number);
@@ -65,15 +85,16 @@ async function issueDueInvoices() {
                     await client.query('COMMIT');
                     continue;
                 }
-                const fees = await client.query(
-                    `SELECT id, ten, cach_tinh, don_gia
-                     FROM khoan_phi WHERE toa_nha_id = $1 ORDER BY id`,
-                    [contract.toa_nha_id],
-                );
+                const lines = await loadFeeLines(client, {
+                    id: contract.can_ho_id,
+                    toaNhaId: contract.toa_nha_id,
+                    dienTich: contract.dien_tich,
+                }, month);
                 const invoice = await client.query(
                     `INSERT INTO hoa_don_phi
-                     (can_ho_id, hop_dong_id, thang, tong_tien, han_nop, trang_thai, nguon_phat_hanh)
-                     VALUES ($1, $2, $3, 0, $4, 'CHUA_THANH_TOAN', 'TU_DONG')
+                     (can_ho_id, hop_dong_id, thang, tong_tien, han_nop,
+                      ngay_phat_hanh, trang_thai, nguon_phat_hanh)
+                     VALUES ($1, $2, $3, 0, $4, $5, 'CHUA_THANH_TOAN', 'TU_DONG')
                      ON CONFLICT (can_ho_id, thang) DO NOTHING
                      RETURNING id`,
                     [
@@ -81,6 +102,7 @@ async function issueDueInvoices() {
                         contract.id,
                         month,
                         dueDateFor(month, contract.ngay_phat_hanh, contract.ngay_den_han),
+                        `${month}-${String(contract.ngay_phat_hanh).padStart(2, '0')}`,
                     ],
                 );
                 if (invoice.rows.length === 0) {
@@ -94,14 +116,12 @@ async function issueDueInvoices() {
                      VALUES ($1, NULL, $2, 1, $3, $3)`,
                     [invoiceId, `Tiền thuê căn hộ - ${month}`, contract.tien_thue],
                 );
-                for (const fee of fees.rows) {
-                    const quantity = fee.cach_tinh === 'THEO_M2' ? contract.dien_tich : 1;
-                    const lineAmount = calculateLineAmount(quantity, fee.don_gia);
+                for (const { fee, quantity, amount } of lines) {
                     await client.query(
                         `INSERT INTO chi_tiet_hoa_don
                          (hoa_don_id, khoan_phi_id, ten_khoan, so_luong, don_gia, thanh_tien)
                          VALUES ($1, $2, $3, $4, $5, $6)`,
-                        [invoiceId, fee.id, fee.ten, quantity, fee.don_gia, lineAmount],
+                        [invoiceId, fee.id, fee.ten, quantity, fee.don_gia, amount],
                     );
                 }
                 await client.query(
@@ -130,21 +150,14 @@ async function sendInvoiceReminders() {
     const client = await pool.connect();
     try {
         const invoices = await client.query(
-            `SELECT hd.id, hd.can_ho_id, hd.thang, hd.tong_tien, hd.han_nop,
-                    CASE WHEN hd.han_nop < CURRENT_DATE THEN 'QUA_HAN' ELSE 'SAP_DEN_HAN' END AS loai
+            `SELECT hd.id, hd.can_ho_id, hd.thang, hd.tong_tien, hd.han_nop
              FROM hoa_don_phi hd
-             WHERE hd.trang_thai NOT IN ('CHO_DUYET', 'DA_THANH_TOAN')
-               AND (
-                   hd.han_nop < CURRENT_DATE
-                   OR hd.han_nop BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL '3 days'
-               )
+             WHERE hd.trang_thai = 'CHUA_THANH_TOAN'
+               AND hd.han_nop BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL '3 days'
                AND NOT EXISTS (
                    SELECT 1 FROM hoa_don_nhac_nho nn
                    WHERE nn.hoa_don_id = hd.id
-                     AND nn.loai = CASE
-                         WHEN hd.han_nop < CURRENT_DATE THEN 'QUA_HAN'
-                         ELSE 'SAP_DEN_HAN'
-                     END
+                     AND nn.loai = 'SAP_DEN_HAN'
                )
              ORDER BY hd.han_nop, hd.id`,
         );
@@ -161,8 +174,9 @@ async function sendInvoiceReminders() {
                     continue;
                 }
                 const existing = await client.query(
-                    'SELECT 1 FROM hoa_don_nhac_nho WHERE hoa_don_id = $1 AND loai = $2',
-                    [invoice.id, invoice.loai],
+                    `SELECT 1 FROM hoa_don_nhac_nho
+                     WHERE hoa_don_id = $1 AND loai = 'SAP_DEN_HAN'`,
+                    [invoice.id],
                 );
                 if (existing.rows.length > 0) {
                     await client.query('COMMIT');
@@ -181,7 +195,7 @@ async function sendInvoiceReminders() {
                      RETURNING id`,
                     [
                         manager.rows[0].id,
-                        invoice.loai === 'QUA_HAN' ? 'Hóa đơn đã quá hạn' : 'Hóa đơn sắp đến hạn',
+                        'Hóa đơn sắp đến hạn',
                         `Hóa đơn tháng ${invoice.thang}, số tiền ${invoice.tong_tien}, hạn nộp ${invoice.han_nop}.`,
                         invoice.can_ho_id,
                     ],
@@ -198,8 +212,8 @@ async function sendInvoiceReminders() {
                 );
                 await client.query(
                     `INSERT INTO hoa_don_nhac_nho (hoa_don_id, loai, thong_bao_id)
-                     VALUES ($1, $2, $3)`,
-                    [invoice.id, invoice.loai, notification.rows[0].id],
+                     VALUES ($1, 'SAP_DEN_HAN', $2)`,
+                    [invoice.id, notification.rows[0].id],
                 );
                 await client.query('COMMIT');
                 sent += 1;
@@ -217,7 +231,10 @@ async function sendInvoiceReminders() {
 async function runInvoiceCycle() {
     const invoices = await issueDueInvoices();
     const reminders = await sendInvoiceReminders();
-    return { ...invoices, reminders };
+    const overdue = overduePenaltyEnabled
+        ? await processOverdueInvoices()
+        : { disabled: true };
+    return { ...invoices, reminders, overdue };
 }
 
 function startInvoiceScheduler(intervalMs) {
@@ -225,6 +242,8 @@ function startInvoiceScheduler(intervalMs) {
         throw new RangeError('Invoice scheduler interval must be an integer of at least 60000 ms');
     }
     let running = false;
+    let stopped = false;
+    let overdueStatusTimer;
     const run = async () => {
         if (running) {
             return;
@@ -241,8 +260,41 @@ function startInvoiceScheduler(intervalMs) {
     };
     const timer = setInterval(run, intervalMs);
     timer.unref();
+    const scheduleOverdueStatusUpdate = () => {
+        overdueStatusTimer = setTimeout(async () => {
+            try {
+                const result = await pool.query(
+                    `SELECT cap_nhat_hoa_don_qua_han(
+                         (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                     ) AS updated`,
+                );
+                console.log('Overdue invoice statuses updated:', result.rows[0].updated);
+            } catch (error) {
+                console.error('Overdue invoice status update failed:', error.message);
+            } finally {
+                if (!stopped) {
+                    scheduleOverdueStatusUpdate();
+                }
+            }
+        }, millisecondsUntilOverdueStatusUpdate());
+        overdueStatusTimer.unref();
+    };
+    scheduleOverdueStatusUpdate();
     void run();
-    return () => clearInterval(timer);
+    return () => {
+        stopped = true;
+        clearInterval(timer);
+        clearTimeout(overdueStatusTimer);
+    };
 }
 
-module.exports = { dueDateFor, monthWindow, issueDueInvoices, sendInvoiceReminders, runInvoiceCycle, startInvoiceScheduler };
+module.exports = {
+    dueDateFor,
+    millisecondsUntilOverdueStatusUpdate,
+    monthWindow,
+    issueDueInvoices,
+    sendInvoiceReminders,
+    processOverdueInvoices,
+    runInvoiceCycle,
+    startInvoiceScheduler,
+};

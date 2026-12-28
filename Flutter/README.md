@@ -1,19 +1,30 @@
 # AOMS Flutter Client (`flutter_apt`)
 
-Ứng dụng Flutter dành cho **Cư dân (`CU_DAN`)** thuộc hệ thống quản lý vận hành chung cư **AOMS** (tích hợp backend `Dattq0812/Trusmebro_AOMS`).
+Ứng dụng Flutter dành cho **Cư dân (`CU_DAN`)** thuộc hệ thống quản lý vận hành chung cư **AOMS** (tích hợp đầy đủ backend `Dattq0812/Trusmebro_AOMS`, tương thích cả nhánh `Main` và `backend`).
 
-## Tính năng đã tích hợp với Backend (Phase 1–6)
+## Tính năng đã tích hợp với Backend (Phase 1–7+)
 - **Xác thực & Phiên đăng nhập:** `POST /api/auth/dang-nhap`, `GET /api/me`, lưu JWT an toàn với `FlutterSecureStorage`, tự động đăng xuất khi `401`, chuyển đổi URL backend và kiểm tra `GET /health`.
-- **Căn hộ & Biểu phí:** `GET /api/can-ho`, `GET /api/can-ho/:id`, `GET /api/khoan-phi`.
-- **Hóa đơn, Công nợ & Thanh toán:** `GET /api/hoa-don` (lọc theo tháng), `GET /api/hoa-don/:id`, `GET /api/cong-no`, `POST /api/thanh-toan`, `GET /api/thanh-toan`, `GET /api/hoa-don/:id/bien-lai`.
+- **Căn hộ & Biểu phí:** `GET /api/can-ho`, `GET /api/can-ho/:id` (hiển thị đầy đủ `tang`, `soPhongNgu`, `soPhongTam`, `huong`, `trangThaiCanHo`, `maDongHoDien`, `maDongHoNuoc`, `ghiChuBanGiao` và 4 tab Tổng quan / Hợp đồng / Hóa đơn / Sự cố), `GET /api/khoan-phi`.
+- **Hợp đồng thuê & Xác nhận PDF 2 bên:** `GET /api/hop-dong`, `GET /api/hop-dong/:id`, tải tài liệu PDF `GET /api/hop-dong/:id/tai-lieu` (kiểm tra header `%PDF-`), xác nhận bản dự thảo PDF `POST /api/hop-dong/:id/xac-nhan` (chủ sở hữu & người thuê), nhắc nhở hợp đồng chờ xác nhận ngay trên Trang chủ.
+- **Hóa đơn, Phụ thu quá hạn & Thanh toán:**
+  - `GET /api/hoa-don` (lọc theo tháng), `GET /api/hoa-don/:id`, `GET /api/cong-no`, `GET /api/hoa-don/:id/bien-lai`.
+  - Hỗ trợ đầy đủ cơ chế quá hạn & phụ thu Phase 7+: hiển thị `tienGoc`, `tienPhat`, `soNgayQuaHan`, mức cảnh báo (`NHAC_QUA_HAN`, `CANH_BAO_1`, `CANH_BAO_2`, `CANH_BAO_CUOI`), dòng phụ thu `PHU_THU_QUA_HAN`, nguồn phát hành (`TU_DONG`/`THU_CONG`) và liên kết trực tiếp tới Hợp đồng thuê (`hopDongId`).
+  - `POST /api/thanh-toan` & `GET /api/thanh-toan`: hỗ trợ đúng 2 phương thức `CHUYEN_KHOAN` (tự động duyệt giả lập, phát hành biên lai & hiển thị thông tin tài khoản chuyển khoản) và `TIEN_MAT` (chờ Ban quản lý duyệt).
 - **Sự cố:** `GET /api/su-co` (lọc theo trạng thái), `POST /api/su-co`, `GET /api/su-co/:id` (kèm timeline xử lý), `POST /api/su-co/:id/danh-gia`.
-- **Tiện ích, Thang máy, Khách thăm & Dịch vụ:** `GET /api/tien-ich`, `POST /api/tien-ich/:id/dat-cho`, `DELETE /api/dat-tien-ich/:id`, `GET/POST /api/thang-may/dang-ky`, `GET/POST /api/khach-tham`, `GET/POST /api/dang-ky-dich-vu`.
-- **Thông báo:** `GET /api/thong-bao`, `PATCH /api/thong-bao/:id/da-doc`, đếm thông báo chưa đọc trên Trang chủ.
+- **Tiện ích, Dịch vụ đặt khung giờ, Thang máy & Khách thăm:**
+  - Tiện ích: `GET /api/tien-ich`, `POST /api/tien-ich/:id/dat-cho` (giới hạn `gioiHanMoiNguoi`), `GET /api/dat-tien-ich`, `DELETE /api/dat-tien-ich/:id` (kèm fallback lưu cục bộ nếu backend cũ).
+  - Dịch vụ theo danh mục & đặt lịch: `GET /api/dich-vu`, `GET /api/dich-vu/:id/khung-gio`, `POST /api/dich-vu/:id/dat-cho`, `GET /api/dat-dich-vu`, `DELETE /api/dat-dich-vu/:id`.
+  - Yêu cầu dịch vụ tự do, thang máy & khách thăm: `GET/POST /api/dang-ky-dich-vu`, `GET/POST /api/thang-may/dang-ky`, `GET/POST /api/khach-tham`.
+- **Thông báo & Giao diện:** `GET /api/thong-bao`, `PATCH /api/thong-bao/:id/da-doc`, Dark Mode / Light Mode / Hệ thống, co giãn cỡ chữ & biểu tượng (`applyTextScaling`) an toàn không overflow.
 
-## Chạy ứng dụng
+## Chạy ứng dụng & Kiểm thử
 
 ```powershell
 flutter pub get
+
+# Kiểm tra phân tích tĩnh và chạy unit/widget test
+flutter analyze
+flutter test
 
 # Android Emulator trỏ về backend local
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
