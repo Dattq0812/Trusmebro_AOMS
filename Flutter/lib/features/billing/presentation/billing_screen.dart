@@ -9,6 +9,7 @@ import 'package:flutter_apt/features/billing/domain/billing_models.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_provider.dart';
 import 'package:flutter_apt/features/payment/domain/payment_model.dart';
 import 'package:flutter_apt/features/payment/presentation/simulated_transfer_dialog.dart';
+import 'package:flutter_apt/features/payment/presentation/simulated_transfer_scanner.dart';
 
 class BillingScreen extends ConsumerStatefulWidget {
   final int initialTab;
@@ -56,6 +57,17 @@ class _BillingScreenState extends ConsumerState<BillingScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Hóa đơn & Thanh toán'),
+        actions: [
+          IconButton(
+            tooltip: 'Quét QR thanh toán giả lập',
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const SimulatedTransferScanner(),
+              ),
+            ),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           labelColor: colors.primary,

@@ -375,16 +375,26 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
 
 ## API theo giai đoạn
 
-### Thanh toán chuyển khoản giả lập (chỉ thử nghiệm local)
+### Thanh toán chuyển khoản giả lập (chỉ môi trường thử nghiệm)
 
 Chạy migration `017` trước khi sử dụng API mới. Mặc định
-`SIMULATED_PAYMENT_ENABLED=false`; chỉ có thể bật `true` nếu `DATABASE_URL`
-trỏ tới PostgreSQL local và tên database kết thúc bằng `_test`. Không bật hoặc
-chạy migration trên production nếu chưa có phê duyệt triển khai.
+`SIMULATED_PAYMENT_ENABLED=false`. Có thể bật trên PostgreSQL local có tên
+database kết thúc bằng `_test`, hoặc trên database thử nghiệm từ xa khi cấu
+hình đủ cả ba biến `SIMULATED_PAYMENT_TEST_DB_HOST`,
+`SIMULATED_PAYMENT_TEST_DB_NAME` và `SIMULATED_PAYMENT_TEST_DB_USER` khớp
+chính xác với `DATABASE_URL`. `HOST` gồm cổng nếu URL có cổng; `NAME` là phần
+đường dẫn tên database trong URL; `USER` là username sau giải mã URL, không
+phải mật khẩu. Không ghi mật khẩu vào ba biến này.
+
+Trước khi cấu hình Render, người triển khai phải xác minh database là bản thử
+nghiệm cách ly, không chứa hóa đơn thật. Việc khớp ba biến chỉ tránh nhầm cấu
+hình, không tự chứng minh database là thử nghiệm. Không bật giả lập trên
+production: thao tác giả lập sẽ thay đổi trạng thái hóa đơn dù không nhận tiền.
 
 `POST /api/thanh-toan` tạo mã chuyển khoản tại backend và trả giao dịch
 `CHO_XAC_NHAN`. Khi bật giả lập, `thanhToanGiaLap` là `true`: ứng dụng tạo QR
-mẫu với mã ngân hàng không có thật. Cư dân phải chủ động gọi
+mẫu với mã ngân hàng không có thật. Cư dân có thể dùng app cư dân trên thiết bị
+khác, đăng nhập cùng tài khoản, quét QR để app gọi
 `PATCH /api/thanh-toan/:id/xac-nhan-gia-lap`; backend kiểm tra chủ giao dịch,
 quyền cư dân và cấp biên lai một lần ngay trong transaction. Gọi lặp trả cùng
 biên lai. Giao dịch và biên lai mang cờ `thanhToanGiaLap`; lịch sử dành cho
@@ -392,9 +402,11 @@ quản lý cũng trả cờ này. Khi tắt giả lập, giao dịch chuyển kh
 chờ quản lý đối soát, duyệt hoặc từ chối thủ công. Báo cáo doanh thu không
 cộng biên lai giả lập.
 
-QR và tài khoản chỉ là dữ liệu mẫu, **không chuyển tiền thật**. Việc quét QR
-không chứng minh tiền đã đến; xác nhận giả lập làm hóa đơn trên database thử
-nghiệm chuyển sang đã thanh toán mà không nhận tiền.
+QR và tài khoản chỉ là dữ liệu mẫu, **không chuyển tiền thật**. Việc quét bằng
+app cư dân chỉ kích hoạt xác nhận giả lập, không chứng minh tiền đã đến; quét
+bằng ứng dụng ngân hàng hoặc nhập thông tin thủ công không gửi tín hiệu xác
+nhận về backend. Xác nhận giả lập làm hóa đơn trên database thử nghiệm chuyển
+sang đã thanh toán mà không nhận tiền.
 
 Các nhóm API Phase 1–7 dưới đây đã được triển khai. Mọi API nghiệp vụ yêu cầu
 JWT; quyền truy cập theo vai trò và phạm vi dữ liệu được backend kiểm tra.
