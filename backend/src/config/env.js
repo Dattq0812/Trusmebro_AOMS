@@ -35,9 +35,17 @@ if (process.env.SIMULATED_PAYMENT_ENABLED !== undefined
 const simulatedPaymentEnabled = process.env.SIMULATED_PAYMENT_ENABLED === 'true';
 if (simulatedPaymentEnabled) {
     const databaseUrl = new URL(process.env.DATABASE_URL);
-    if (!['localhost', '127.0.0.1', '[::1]'].includes(databaseUrl.hostname)
-        || !databaseUrl.pathname.slice(1).endsWith('_test')) {
-        throw new Error('Thanh toán giả lập chỉ được bật với database local có tên kết thúc bằng _test');
+    const databaseName = databaseUrl.pathname.slice(1);
+    const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(databaseUrl.hostname);
+    const localTestDatabase = localHost && databaseName.endsWith('_test');
+    const remoteTestDatabase = !localHost && Boolean(process.env.SIMULATED_PAYMENT_TEST_DB_HOST)
+        && Boolean(process.env.SIMULATED_PAYMENT_TEST_DB_NAME)
+        && Boolean(process.env.SIMULATED_PAYMENT_TEST_DB_USER)
+        && databaseUrl.host === process.env.SIMULATED_PAYMENT_TEST_DB_HOST
+        && databaseName === process.env.SIMULATED_PAYMENT_TEST_DB_NAME
+        && decodeURIComponent(databaseUrl.username) === process.env.SIMULATED_PAYMENT_TEST_DB_USER;
+    if (!localTestDatabase && !remoteTestDatabase) {
+        throw new Error('Thanh toán giả lập chỉ được bật với database local *_test hoặc database thử nghiệm được cấu hình tường minh');
     }
 }
 

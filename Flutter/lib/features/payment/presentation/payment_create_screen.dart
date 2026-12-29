@@ -8,6 +8,7 @@ import 'package:flutter_apt/core/utils/formatters.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
 import 'package:flutter_apt/features/billing/domain/billing_models.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_provider.dart';
+import 'package:flutter_apt/features/payment/domain/payment_model.dart';
 import 'package:flutter_apt/features/payment/presentation/simulated_transfer_dialog.dart';
 
 class PaymentCreateScreen extends ConsumerStatefulWidget {

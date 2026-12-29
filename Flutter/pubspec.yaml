@@ -17,6 +17,7 @@ dependencies:
   qr_flutter: ^4.1.0
 
   material_ui: any
+  mobile_scanner: ^7.5.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

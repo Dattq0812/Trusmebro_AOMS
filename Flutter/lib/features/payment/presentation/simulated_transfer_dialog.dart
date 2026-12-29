@@ -1,37 +1,16 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:flutter_apt/core/utils/formatters.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
+import 'package:flutter_apt/features/billing/domain/billing_models.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_provider.dart';
 import 'package:flutter_apt/features/payment/domain/payment_model.dart';
-
-String buildDemoTransferQr(PaymentModel payment) {
-  String field(String id, String value) =>
-      '$id${value.length.toString().padLeft(2, '0')}$value';
-
-  final account = field('00', '000000') + field('01', '0000000000');
-  final merchant =
-      field('00', 'A000000727') +
-      field('01', account) +
-      field('02', 'QRIBFTTA');
-  final amount = payment.soTien
-      .toStringAsFixed(2)
-      .replaceFirst(RegExp(r'\.?0+$'), '');
-  final payload =
-      '${field('00', '01')}${field('01', '12')}'
-      '${field('38', merchant)}${field('53', '704')}${field('54', amount)}'
-      '${field('58', 'VN')}${field('62', field('08', payment.maGiaoDich))}6304';
-  var crc = 0xffff;
-  for (final byte in payload.codeUnits) {
-    crc ^= byte << 8;
-    for (var i = 0; i < 8; i++) {
-      crc = ((crc << 1) ^ ((crc & 0x8000) != 0 ? 0x1021 : 0)) & 0xffff;
-    }
-  }
-  return '$payload${crc.toRadixString(16).padLeft(4, '0').toUpperCase()}';
-}
+import 'package:flutter_apt/features/payment/domain/simulated_transfer_qr.dart';
 
 Future<void> showSimulatedTransferDialog(
   BuildContext context,
@@ -56,7 +35,79 @@ class _SimulatedTransferDialog extends ConsumerStatefulWidget {
 class _SimulatedTransferDialogState
     extends ConsumerState<_SimulatedTransferDialog> {
   bool _busy = false;
-  PaymentModel? _confirmed;
+  bool _syncing = false;
+  ReceiptModel? _confirmed;
+  String? _syncError;
+  String? _terminalError;
+  late final Timer _pollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) => _sync());
+  }
+
+  @override
+  void dispose() {
+    _pollTimer.cancel();
+    super.dispose();
+  }
+
+  void _invalidateBilling() {
+    ref.invalidate(invoicesProvider);
+    ref.invalidate(allInvoicesProvider);
+    ref.invalidate(debtsProvider);
+    ref.invalidate(paymentsProvider);
+    ref.invalidate(invoiceDetailProvider(widget.payment.hoaDonId));
+    ref.invalidate(receiptProvider(widget.payment.hoaDonId));
+  }
+
+  Future<void> _sync() async {
+    if (_syncing || _busy || _confirmed != null || _terminalError != null) {
+      return;
+    }
+    _syncing = true;
+    try {
+      final payments = await ref.read(paymentApiProvider).getPayments();
+      if (!mounted) return;
+      final matches = payments.where((p) => p.id == widget.payment.id);
+      if (matches.length != 1) {
+        throw StateError('Không tìm thấy giao dịch trong lịch sử.');
+      }
+      final payment = matches.single;
+      if (payment.trangThai == 'DA_DUYET') {
+        final receipt = await ref
+            .read(billingApiProvider)
+            .getReceipt(payment.hoaDonId);
+        if (receipt.thanhToanId != payment.id || !receipt.thanhToanGiaLap) {
+          throw StateError('Biên lai giả lập không khớp giao dịch.');
+        }
+        if (!mounted) return;
+        _pollTimer.cancel();
+        _invalidateBilling();
+        setState(() {
+          _confirmed = receipt;
+          _syncError = null;
+        });
+      } else if (payment.trangThai != 'CHO_XAC_NHAN') {
+        if (!mounted) return;
+        _pollTimer.cancel();
+        setState(() {
+          _terminalError =
+              'Giao dịch không còn chờ xác nhận (${payment.trangThai}).';
+          _syncError = null;
+        });
+      } else if (mounted && _syncError != null) {
+        setState(() => _syncError = null);
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _syncError = 'Không thể cập nhật trạng thái: $error');
+      }
+    } finally {
+      _syncing = false;
+    }
+  }
 
   Future<void> _confirm() async {
     setState(() => _busy = true);
@@ -64,18 +115,43 @@ class _SimulatedTransferDialogState
       final result = await ref
           .read(paymentApiProvider)
           .confirmSimulatedPayment(widget.payment.id);
-      ref.invalidate(invoicesProvider);
-      ref.invalidate(allInvoicesProvider);
-      ref.invalidate(debtsProvider);
-      ref.invalidate(paymentsProvider);
-      ref.invalidate(invoiceDetailProvider(widget.payment.hoaDonId));
-      ref.invalidate(receiptProvider(widget.payment.hoaDonId));
-      if (mounted) setState(() => _confirmed = result);
+      if (!mounted) return;
+      _pollTimer.cancel();
+      _invalidateBilling();
+      setState(() => _confirmed = result.bienLai);
     } catch (error) {
       if (mounted) showAppSnackBar(context, error.toString(), isError: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _copy(String label, String value) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: value));
+      if (mounted) {
+        showAppSnackBar(context, 'Đã sao chép $label.', isSuccess: true);
+      }
+    } catch (error) {
+      if (mounted) {
+        showAppSnackBar(context, 'Không thể sao chép: $error', isError: true);
+      }
+    }
+  }
+
+  Widget _copyableInfo(String label, String value) {
+    return Row(
+      children: [
+        Expanded(
+          child: InfoRow(label: label, value: value),
+        ),
+        IconButton(
+          tooltip: 'Sao chép $label',
+          onPressed: () => _copy(label, value),
+          icon: const Icon(Icons.copy_rounded),
+        ),
+      ],
+    );
   }
 
   @override
@@ -92,9 +168,13 @@ class _SimulatedTransferDialogState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Chỉ thử nghiệm: không chuyển tiền thật. QR dùng mã ngân hàng không có thật, không dùng để thanh toán. Quét QR không xác nhận giao dịch.',
+                'Chỉ thử nghiệm: ngân hàng và tài khoản không có thật, không chuyển tiền. '
+                'Dùng app cư dân trên thiết bị khác, đăng nhập cùng tài khoản và chọn Quét QR giả lập.',
               ),
-              if (_confirmed == null) ...[
+              if (_terminalError != null) ...[
+                const SizedBox(height: 12),
+                Text(_terminalError!),
+              ] else if (_confirmed == null) ...[
                 Center(
                   child: SizedBox(
                     width: 220,
@@ -106,14 +186,18 @@ class _SimulatedTransferDialogState
                     ),
                   ),
                 ),
-                InfoRow(label: 'Ngân hàng', value: transfer.nganHang),
-                InfoRow(label: 'Tài khoản mẫu', value: transfer.soTaiKhoan),
+                _copyableInfo('Ngân hàng mẫu', transfer.nganHang),
+                _copyableInfo('Tài khoản mẫu', transfer.soTaiKhoan),
                 InfoRow(label: 'Chủ tài khoản', value: transfer.chuTaiKhoan),
-                InfoRow(label: 'Nội dung', value: transfer.noiDung),
+                _copyableInfo('Nội dung', transfer.noiDung),
                 InfoRow(
                   label: 'Số tiền giả lập',
                   value: formatCurrency(payment.soTien),
                 ),
+                const Text(
+                  'Nhập thông tin mẫu thủ công không tự xác nhận; có thể dùng nút giả lập bên dưới.',
+                ),
+                if (_syncError != null) Text(_syncError!),
               ] else ...[
                 const SizedBox(height: 12),
                 const Text(
@@ -121,7 +205,7 @@ class _SimulatedTransferDialogState
                 ),
                 InfoRow(
                   label: 'Biên lai giả lập',
-                  value: _confirmed!.bienLai!.soBienLai,
+                  value: _confirmed!.soBienLai,
                 ),
               ],
             ],
@@ -132,7 +216,7 @@ class _SimulatedTransferDialogState
             onPressed: _busy ? null : () => Navigator.pop(context),
             child: Text(_confirmed == null ? 'Để sau' : 'Đóng'),
           ),
-          if (_confirmed == null)
+          if (_confirmed == null && _terminalError == null)
             ElevatedButton(
               onPressed: _busy ? null : _confirm,
               child: Text(_busy ? 'Đang xác nhận...' : 'Xác nhận GIẢ LẬP'),

@@ -1,22 +1,30 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import 'package:flutter_apt/core/network/api_exception.dart';
 import 'package:flutter_apt/core/theme/app_theme.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
 import 'package:flutter_apt/features/apartments/domain/apartment_model.dart';
 import 'package:flutter_apt/features/apartments/presentation/apartment_dropdown.dart';
 import 'package:flutter_apt/features/auth/presentation/auth_provider.dart';
 import 'package:flutter_apt/features/auth/presentation/login_screen.dart';
+import 'package:flutter_apt/features/billing/data/billing_api.dart';
 import 'package:flutter_apt/features/billing/domain/billing_models.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_provider.dart';
 import 'package:flutter_apt/features/contracts/domain/contract_model.dart';
 import 'package:flutter_apt/features/contracts/presentation/contracts_screen.dart';
 import 'package:flutter_apt/features/payment/domain/payment_model.dart';
+import 'package:flutter_apt/features/payment/domain/simulated_transfer_qr.dart';
 import 'package:flutter_apt/features/payment/data/payment_api.dart';
 import 'package:flutter_apt/features/payment/presentation/payment_create_screen.dart';
 import 'package:flutter_apt/features/payment/presentation/simulated_transfer_dialog.dart';
+import 'package:flutter_apt/features/payment/presentation/simulated_transfer_scanner.dart';
 import 'package:flutter_apt/features/services/domain/service_models.dart';
 
 class _FakeUnauthNotifier extends AuthNotifier {
@@ -26,6 +34,7 @@ class _FakeUnauthNotifier extends AuthNotifier {
 
 class _FakePaymentApi implements PaymentApi {
   int confirmations = 0;
+  List<PaymentModel> payments = [];
 
   @override
   Future<PaymentModel> confirmSimulatedPayment(int id) async {
@@ -60,7 +69,54 @@ class _FakePaymentApi implements PaymentApi {
   }) => throw UnimplementedError();
 
   @override
-  Future<List<PaymentModel>> getPayments() => throw UnimplementedError();
+  Future<List<PaymentModel>> getPayments() async => payments;
+}
+
+class _FakeBillingApi implements BillingApi {
+  @override
+  Future<ReceiptModel> getReceipt(int invoiceId) async => const ReceiptModel(
+    id: 9,
+    thanhToanId: 8,
+    hoaDonId: 10,
+    soBienLai: 'BL-DEMO-8',
+    soTien: 75,
+    thanhToanGiaLap: true,
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeScannerPlatform extends MobileScannerPlatform {
+  final captures = StreamController<BarcodeCapture>.broadcast();
+
+  @override
+  Stream<BarcodeCapture?> get barcodesStream => captures.stream;
+
+  @override
+  Stream<TorchState> get torchStateStream =>
+      Stream.value(TorchState.unavailable);
+
+  @override
+  Stream<double> get zoomScaleStateStream => Stream.value(1);
+
+  @override
+  Future<MobileScannerViewAttributes> start(StartOptions options) async =>
+      const MobileScannerViewAttributes(
+        cameraDirection: CameraFacing.back,
+        currentTorchMode: TorchState.unavailable,
+        size: Size(200, 200),
+        numberOfCameras: 1,
+      );
+
+  @override
+  Widget buildCameraView() => const SizedBox.expand();
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> dispose() async {}
 }
 
 void main() {
@@ -90,8 +146,54 @@ void main() {
       );
     });
 
+    test('only confirms a matching active simulated transfer', () async {
+      final api = _FakePaymentApi()..payments = [payment];
+      await expectLater(
+        confirmScannedSimulatedPayment(api, '${buildDemoTransferQr(payment)}X'),
+        throwsA(isA<ApiException>()),
+      );
+      api.payments = [
+        const PaymentModel(
+          id: 8,
+          hoaDonId: 10,
+          nguoiDungId: 2,
+          maGiaoDich: 'AOMS-0123456789abcdef0123',
+          soTien: 75,
+          phuongThuc: 'CHUYEN_KHOAN',
+          trangThai: 'CHO_XAC_NHAN',
+          thongTinChuyenKhoan: SimulatedTransferInfo(
+            nganHang: 'Ngân hàng mẫu',
+            soTaiKhoan: '0000000000',
+            chuTaiKhoan: 'AOMS DEMO',
+            noiDung: 'AOMS-0123456789abcdef0123',
+          ),
+        ),
+      ];
+      await expectLater(
+        confirmScannedSimulatedPayment(api, buildDemoTransferQr(payment)),
+        throwsA(isA<ApiException>()),
+      );
+      expect(api.confirmations, 0);
+    });
+
     testWidgets('requires explicit simulated confirmation', (tester) async {
       final api = _FakePaymentApi();
+      String? clipboardText;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            clipboardText = (call.arguments as Map)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
       await tester.pumpWidget(
         ProviderScope(
           overrides: [paymentApiProvider.overrideWithValue(api)],
@@ -112,6 +214,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(QrImageView), findsOneWidget);
       expect(api.confirmations, 0);
+      await tester.ensureVisible(find.byTooltip('Sao chép Tài khoản mẫu'));
+      await tester.tap(find.byTooltip('Sao chép Tài khoản mẫu'));
+      await tester.pump();
+      expect(clipboardText, '0000000000');
+      await tester.ensureVisible(find.byTooltip('Sao chép Ngân hàng mẫu'));
+      await tester.tap(find.byTooltip('Sao chép Ngân hàng mẫu'));
+      await tester.pump();
+      expect(clipboardText, 'Ngân hàng mẫu');
       await tester.tap(find.text('Xác nhận GIẢ LẬP'));
       await tester.pumpAndSettle();
       expect(api.confirmations, 1);
@@ -120,6 +230,96 @@ void main() {
         find.textContaining('không có tiền thật được xác minh'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('rejects an unrelated scan and confirms a matching QR once', (
+      tester,
+    ) async {
+      final oldPlatform = MobileScannerPlatform.instance;
+      final scanner = _FakeScannerPlatform();
+      MobileScannerController.resetPlatformSessionOwner();
+      MobileScannerPlatform.instance = scanner;
+      final api = _FakePaymentApi()..payments = [payment];
+      addTearDown(() async {
+        MobileScannerPlatform.instance = oldPlatform;
+        MobileScannerController.resetPlatformSessionOwner();
+        await scanner.captures.close();
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [paymentApiProvider.overrideWithValue(api)],
+          child: const MaterialApp(home: SimulatedTransferScanner()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      scanner.captures.add(
+        const BarcodeCapture(barcodes: [Barcode(rawValue: 'unrelated QR')]),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('QR không hợp lệ'), findsOneWidget);
+      expect(api.confirmations, 0);
+
+      await tester.tap(find.text('Quét lại'));
+      await tester.pumpAndSettle();
+      final capture = BarcodeCapture(
+        barcodes: [Barcode(rawValue: buildDemoTransferQr(payment))],
+      );
+      scanner.captures.add(capture);
+      scanner.captures.add(capture);
+      await tester.pumpAndSettle();
+      expect(api.confirmations, 1);
+      expect(find.text('BL-DEMO-8'), findsOneWidget);
+      expect(
+        find.textContaining('không xác minh hay chuyển tiền thật'),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('displaying device refreshes after a scan on another device', (
+      tester,
+    ) async {
+      final api = _FakePaymentApi()..payments = [payment];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            paymentApiProvider.overrideWithValue(api),
+            billingApiProvider.overrideWithValue(_FakeBillingApi()),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () =>
+                      showSimulatedTransferDialog(context, payment),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      api.payments = [
+        const PaymentModel(
+          id: 8,
+          hoaDonId: 10,
+          nguoiDungId: 2,
+          maGiaoDich: 'AOMS-0123456789abcdef0123',
+          soTien: 75,
+          phuongThuc: 'CHUYEN_KHOAN',
+          trangThai: 'DA_DUYET',
+          thanhToanGiaLap: true,
+        ),
+      ];
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('BL-DEMO-8'), findsOneWidget);
+      expect(api.confirmations, 0);
+      await tester.tap(find.text('Đóng'));
+      await tester.pumpAndSettle();
     });
   });
 
