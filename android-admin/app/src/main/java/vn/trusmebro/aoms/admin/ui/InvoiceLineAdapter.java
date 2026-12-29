@@ -3,6 +3,7 @@ package vn.trusmebro.aoms.admin.ui;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -27,13 +28,18 @@ import vn.trusmebro.aoms.admin.model.KhoanPhi;
 final class InvoiceLineAdapter extends RecyclerView.Adapter<InvoiceLineAdapter.Holder> {
     private List<CanHo> canHo = Collections.emptyList();
     private List<KhoanPhi> khoanPhi = Collections.emptyList();
+    private Map<Integer, Map<Integer, BigDecimal>> soLuong = Collections.emptyMap();
     private Map<Integer, BigDecimal> daPhatHanh = Collections.emptyMap();
+    private String thang;
 
     @SuppressLint("NotifyDataSetChanged") // the whole preview changes at once
-    void setData(List<CanHo> canHo, List<KhoanPhi> khoanPhi, Map<Integer, BigDecimal> daPhatHanh) {
+    void setData(List<CanHo> canHo, List<KhoanPhi> khoanPhi, Map<Integer, Map<Integer, BigDecimal>> soLuong,
+                 Map<Integer, BigDecimal> daPhatHanh, String thang) {
+        this.soLuong = soLuong;
         this.canHo = canHo;
         this.khoanPhi = khoanPhi;
         this.daPhatHanh = daPhatHanh;
+        this.thang = thang;
         notifyDataSetChanged();
     }
 
@@ -50,17 +56,20 @@ final class InvoiceLineAdapter extends RecyclerView.Adapter<InvoiceLineAdapter.H
         Context context = b.getRoot().getContext();
         b.txtCanHo.setText(item.maCanHo);
         BigDecimal daCo = daPhatHanh.get(item.id);
+        List<String> chuaNhap = TinhPhi.chuaNhap(khoanPhi, item, soLuong);
+        String thieu = chuaNhap.isEmpty() ? null : context.getString(R.string.chua_nhap_x, TextUtils.join(", ", chuaNhap));
         if (daCo != null) {
-            b.txtChiTiet.setText(item.tenToaNha + " · " + Ui.so(item.dienTich) + " m²");
+            b.txtChiTiet.setText(context.getString(R.string.toa_dien_tich, item.tenToaNha, Ui.so(item.dienTich)));
             b.txtTongTien.setText(Ui.tien(daCo));
             trangThai(b, R.string.da_phat_hanh, R.color.status_ok_bg, R.color.status_ok_fg);
-        } else if (!TinhPhi.coKhoanPhi(khoanPhi, item)) {
-            b.txtChiTiet.setText(item.tenToaNha + " chưa có khoản phí");
+        } else if (!TinhPhi.coKhoanPhi(khoanPhi, item, soLuong)) {
+            b.txtChiTiet.setText(chuaNhap.isEmpty() ? context.getString(R.string.toa_chua_co_phi, item.tenToaNha)
+                    : Ui.dong(item.tenToaNha, thieu));
             b.txtTongTien.setText("—");
             trangThai(b, R.string.bo_qua, R.color.status_muted_bg, R.color.status_muted_fg);
         } else {
-            b.txtChiTiet.setText(item.tenToaNha + " · " + Ui.so(item.dienTich) + " m²");
-            b.txtTongTien.setText(Ui.tien(TinhPhi.tongTien(khoanPhi, item)));
+            b.txtChiTiet.setText(Ui.dong(context.getString(R.string.toa_dien_tich, item.tenToaNha, Ui.so(item.dienTich)), thieu));
+            b.txtTongTien.setText(Ui.tien(TinhPhi.tongTien(khoanPhi, item, soLuong, thang)));
             b.txtTrangThaiDong.setText(R.string.se_phat_hanh);
             b.txtTrangThaiDong.setBackgroundTintList(ColorStateList.valueOf(
                     MaterialColors.getColor(b.getRoot(), com.google.android.material.R.attr.colorPrimaryContainer)));

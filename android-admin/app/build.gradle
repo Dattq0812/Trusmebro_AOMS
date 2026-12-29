@@ -2,6 +2,13 @@ plugins {
     id 'com.android.application'
 }
 
+// Signing key of the release APK: keystore.properties and the .jks stay out of git (see README).
+def khoaKy = new Properties()
+def fileKhoaKy = rootProject.file('keystore.properties')
+if (fileKhoaKy.exists()) {
+    fileKhoaKy.withInputStream { khoaKy.load(it) }
+}
+
 android {
     namespace 'vn.trusmebro.aoms.admin'
     compileSdk 36
@@ -12,14 +19,31 @@ android {
         targetSdk 36
         versionCode 1
         versionName '1.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         // Override: ./gradlew assembleDebug -PapiBaseUrl=http://192.168.1.10:3000
         buildConfigField 'String', 'API_BASE_URL',
                 "\"${project.findProperty('apiBaseUrl') ?: 'http://10.0.2.2:3000'}\""
     }
 
+    signingConfigs {
+        if (fileKhoaKy.exists()) {
+            release {
+                storeFile rootProject.file(khoaKy['storeFile'])
+                storePassword khoaKy['storePassword']
+                keyAlias khoaKy['keyAlias']
+                keyPassword khoaKy['keyPassword']
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            // null leaves the APK unsigned, so the project still builds without the key.
+            signingConfig signingConfigs.findByName('release')
+            // Release only talks https, so it cannot start on the emulator address.
+            buildConfigField 'String', 'API_BASE_URL',
+                    "\"${project.findProperty('apiBaseUrl') ?: 'https://trusmebro-aoms-backend.onrender.com'}\""
         }
     }
     buildFeatures {
@@ -45,4 +69,8 @@ dependencies {
     implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
 
     testImplementation 'junit:junit:4.13.2'
+
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
 }

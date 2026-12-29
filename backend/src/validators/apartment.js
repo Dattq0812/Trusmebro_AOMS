@@ -37,10 +37,38 @@ function validateApartmentUpdate(body) {
     if (body.toaNhaId !== undefined && !validateId(body.toaNhaId)) {
         errors.push({ truong: 'toaNhaId', loi: 'ID tòa nhà không hợp lệ' });
     }
+    for (const field of ['tang', 'soPhongNgu', 'soPhongTam']) {
+        if (body[field] !== undefined && body[field] !== null
+            && (!Number.isInteger(body[field]) || body[field] < 0 || body[field] > 200)) {
+            errors.push({ truong: field, loi: 'Giá trị phải là số nguyên từ 0 đến 200' });
+        }
+    }
+    for (const [field, maximum] of Object.entries({
+        huong: 50,
+        ghiChuBanGiao: 3000,
+        maDongHoDien: 50,
+        maDongHoNuoc: 50,
+    })) {
+        if (body[field] !== undefined && body[field] !== null
+            && (typeof body[field] !== 'string' || body[field].length > maximum)) {
+            errors.push({ truong: field, loi: 'Giá trị không hợp lệ' });
+        }
+    }
+    if (body.trangThaiCanHo !== undefined
+        && !['DANG_SU_DUNG', 'TRONG', 'BAO_TRI'].includes(body.trangThaiCanHo)) {
+        errors.push({ truong: 'trangThaiCanHo', loi: 'Trạng thái căn hộ không hợp lệ' });
+    }
     if (Object.keys(body).length === 0) {
         errors.push({ truong: 'body', loi: 'Phải có ít nhất một trường cần cập nhật' });
     }
     return errors;
+}
+
+function validateApartmentCreate(body) {
+    const missing = ['toaNhaId', 'maCanHo', 'dienTich']
+        .filter((field) => body[field] === undefined)
+        .map((field) => ({ truong: field, loi: 'Trường này là bắt buộc' }));
+    return [...missing, ...validateApartmentUpdate(body)];
 }
 
 function validateResidentAssignment(body) {
@@ -66,8 +94,10 @@ function validateResidentAssignment(body) {
 }
 
 module.exports = {
+    validateId,
     validateApartmentId,
     validateResidentId,
     validateApartmentUpdate,
+    validateApartmentCreate,
     validateResidentAssignment,
 };

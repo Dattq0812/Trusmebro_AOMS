@@ -2,7 +2,6 @@ package vn.trusmebro.aoms.admin.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -12,13 +11,10 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.google.android.material.chip.Chip;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import vn.trusmebro.aoms.admin.R;
 import vn.trusmebro.aoms.admin.data.ApiException;
@@ -29,17 +25,18 @@ import vn.trusmebro.aoms.admin.databinding.FragmentListBinding;
 import vn.trusmebro.aoms.admin.model.SuCo;
 
 /**
- * Incidents filtered by status. Managers see every incident; technicians see only those assigned to
- * them (the backend scopes GET /api/su-co by role). Tapping one opens its detail and actions.
+ * Incidents filtered by status and by the day they were reported.
+ * Managers see every incident; technicians see only those assigned to them (the backend scopes GET /api/su-co by role). Tapping one opens its detail and actions.
  */
 public class IncidentsFragment extends Fragment {
     private FragmentListBinding binding;
     private IncidentRepository repository;
     private boolean quanLy;
+    private final LocNgay locNgay = new LocNgay();
+    /** Counts loads so a slow answer for an earlier filter is dropped. */
+    private int lanTai;
     /** Index into the filter chips: 0 = all, then SuCo.TRANG_THAI. */
     private int loc;
-    /** "Name #id" of technicians seen in the list, offered when assigning. */
-    private String kyThuatDaBiet = "";
 
     private final ActivityResultLauncher<Intent> moChiTiet = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -51,12 +48,10 @@ public class IncidentsFragment extends Fragment {
     private final CardAdapter<SuCo> adapter = new CardAdapter<>((b, suCo) -> {
         b.txtTieuDe.setText(suCo.tieuDe);
         Ui.nhanSuCo(b.txtNhan, suCo.trangThai);
-        b.txtChiTiet.setText(suCo.maCanHo + " · " + suCo.tenToaNha
-                + (suCo.danhMuc == null ? "" : " · " + suCo.danhMuc));
-        b.txtPhu.setText("Báo lúc " + Ui.thoiGianTuServer(suCo.taoLuc) + " · "
-                + (suCo.tenNhanVien == null ? "Chưa phân công" : "Kỹ thuật: " + suCo.tenNhanVien));
-        b.getRoot().setOnClickListener(v -> moChiTiet.launch(
-                IncidentDetailActivity.intent(requireContext(), suCo.id, kyThuatDaBiet)));
+        b.txtChiTiet.setText(Ui.cham(suCo.maCanHo, suCo.tenToaNha, suCo.danhMuc, SuCo.nhanViTri(suCo.viTri)));
+        b.txtPhu.setText(getString(R.string.bao_luc_ky_thuat, Ui.thoiGianTuServer(suCo.taoLuc),
+                suCo.tenNhanVien == null ? getString(R.string.chua_phan_cong) : getString(R.string.ky_thuat_x, suCo.tenNhanVien)));
+        b.getRoot().setOnClickListener(v -> moChiTiet.launch(IncidentDetailActivity.intent(requireContext(), suCo.id)));
     });
 
     @Override
@@ -70,7 +65,7 @@ public class IncidentsFragment extends Fragment {
         repository = new IncidentRepository(requireContext());
         quanLy = Session.QUAN_LY.equals(new Session(requireContext()).vaiTro());
         loc = state == null ? 0 : state.getInt("loc");
-        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), Ui.soCot(view)));
+        Ui.luoi(binding.recycler);
         binding.recycler.setAdapter(adapter);
 
         binding.khungLoc.setVisibility(View.VISIBLE);
@@ -85,6 +80,9 @@ public class IncidentsFragment extends Fragment {
             loc = (int) group.findViewById(ids.get(0)).getTag();
             taiDuLieu();
         });
+        binding.chipNgay.setVisibility(View.VISIBLE);
+        locNgay.gan(binding.chipNgay, getChildFragmentManager(), state, this::taiDuLieu);
+        Ui.iconTrong(binding.txtTrangThai, R.drawable.ic_build);
         binding.swipe.setOnRefreshListener(this::taiDuLieu);
         taiDuLieu();
     }
@@ -102,51 +100,42 @@ public class IncidentsFragment extends Fragment {
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt("loc", loc);
+        locNgay.luu(outState);
     }
 
     private void taiDuLieu() {
-        int dangLoc = loc;
-        String trangThai = dangLoc == 0 ? null : SuCo.TRANG_THAI[dangLoc - 1];
+        int lan = ++lanTai;
+        String trangThai = loc == 0 ? null : SuCo.TRANG_THAI[loc - 1];
         binding.swipe.setRefreshing(true);
         hienTrangThai(null);
-        Async.run(() -> repository.danhSach(trangThai), new Async.Callback<List<SuCo>>() {
+        // ponytail: GET /api/su-co has no date filter, so the days are filtered on the phone.
+        Async.run(() -> {
+            List<SuCo> rows = repository.danhSach(trangThai);
+            rows.removeIf(sc -> !locNgay.khop(sc.taoLuc));
+            return rows;
+        }, new Async.Callback<List<SuCo>>() {
             @Override
             public void onSuccess(List<SuCo> rows) {
-                if (binding == null || dangLoc != loc) {
+                if (binding == null || lan != lanTai) {
                     return;
                 }
                 binding.swipe.setRefreshing(false);
                 adapter.setData(rows);
-                ghiNhoKyThuat(rows);
-                binding.txtTomTat.setText(rows.size() + " sự cố" + (quanLy ? "" : " được giao cho bạn"));
+                binding.txtTomTat.setText(getString(quanLy ? R.string.so_su_co : R.string.so_su_co_duoc_giao, rows.size()));
                 hienTrangThai(rows.isEmpty() ? getString(R.string.khong_co_su_co) : null);
             }
 
             @Override
             public void onError(Exception error) {
-                if (binding == null || Ui.hetPhien(requireActivity(), error) || dangLoc != loc) {
+                if (binding == null || Ui.hetPhien(requireActivity(), error) || lan != lanTai) {
                     return;
                 }
                 binding.swipe.setRefreshing(false);
                 binding.txtTomTat.setText("");
                 adapter.setData(java.util.Collections.emptyList());
-                hienTrangThai(ApiException.thongBao(error) + "\nKéo xuống để thử lại");
+                hienTrangThai(getString(R.string.keo_thu_lai, ApiException.thongBao(error)));
             }
         });
-    }
-
-    // ponytail: the backend has no "list technicians" endpoint, so only technicians already seen on
-    // incidents are suggested; a new one is assigned by the ID shown when their account was created.
-    private void ghiNhoKyThuat(List<SuCo> rows) {
-        Map<Integer, String> kyThuat = new LinkedHashMap<>();
-        for (SuCo suCo : rows) {
-            if (suCo.nhanVienId != null) {
-                kyThuat.put(suCo.nhanVienId, suCo.tenNhanVien + " #" + suCo.nhanVienId);
-            }
-        }
-        if (!kyThuat.isEmpty()) {
-            kyThuatDaBiet = TextUtils.join(", ", kyThuat.values());
-        }
     }
 
     private void hienTrangThai(String message) {

@@ -18,11 +18,53 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('PORT phải là số nguyên trong khoảng 1-65535');
 }
 
+if (process.env.INVOICE_SCHEDULER_ENABLED !== undefined
+    && !['true', 'false'].includes(process.env.INVOICE_SCHEDULER_ENABLED)) {
+    throw new Error('INVOICE_SCHEDULER_ENABLED phải là true hoặc false');
+}
+
+if (process.env.OVERDUE_PENALTY_ENABLED !== undefined
+    && !['true', 'false'].includes(process.env.OVERDUE_PENALTY_ENABLED)) {
+    throw new Error('OVERDUE_PENALTY_ENABLED phải là true hoặc false');
+}
+
+if (process.env.SIMULATED_PAYMENT_ENABLED !== undefined
+    && !['true', 'false'].includes(process.env.SIMULATED_PAYMENT_ENABLED)) {
+    throw new Error('SIMULATED_PAYMENT_ENABLED phải là true hoặc false');
+}
+const simulatedPaymentEnabled = process.env.SIMULATED_PAYMENT_ENABLED === 'true';
+if (simulatedPaymentEnabled) {
+    const databaseUrl = new URL(process.env.DATABASE_URL);
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(databaseUrl.hostname)
+        || !databaseUrl.pathname.slice(1).endsWith('_test')) {
+        throw new Error('Thanh toán giả lập chỉ được bật với database local có tên kết thúc bằng _test');
+    }
+}
+
+const invoiceSchedulerIntervalMs = process.env.INVOICE_SCHEDULER_INTERVAL_MS === undefined
+    ? 60 * 60 * 1000
+    : Number(process.env.INVOICE_SCHEDULER_INTERVAL_MS);
+if (!Number.isInteger(invoiceSchedulerIntervalMs) || invoiceSchedulerIntervalMs < 60 * 1000) {
+    throw new Error('INVOICE_SCHEDULER_INTERVAL_MS phải là số nguyên ít nhất 60000');
+}
+
+const { SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_BUCKET } = process.env;
+if (Boolean(SUPABASE_URL) !== Boolean(SUPABASE_SERVICE_KEY)) {
+    throw new Error('Cần đặt cả SUPABASE_URL và SUPABASE_SERVICE_KEY, hoặc bỏ trống cả hai');
+}
+
 module.exports = {
     port,
+    imageStorage: SUPABASE_URL
+        ? { url: SUPABASE_URL.replace(/\/+$/, ''), key: SUPABASE_SERVICE_KEY, bucket: SUPABASE_BUCKET || 'aoms-anh' }
+        : null,
     allowedOrigins: (process.env.ALLOWED_ORIGINS || 'http://localhost:3000')
         .split(',')
         .map((origin) => origin.trim())
         .filter(Boolean),
     nodeEnv: process.env.NODE_ENV || 'development',
+    invoiceSchedulerEnabled: process.env.INVOICE_SCHEDULER_ENABLED !== 'false',
+    invoiceSchedulerIntervalMs,
+    overduePenaltyEnabled: process.env.OVERDUE_PENALTY_ENABLED === 'true',
+    simulatedPaymentEnabled,
 };

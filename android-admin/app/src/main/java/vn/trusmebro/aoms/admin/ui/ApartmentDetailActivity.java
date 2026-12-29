@@ -12,36 +12,33 @@ import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import vn.trusmebro.aoms.admin.R;
-import vn.trusmebro.aoms.admin.billing.KiemTra;
 import vn.trusmebro.aoms.admin.data.ApartmentRepository;
 import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.BillingRepository;
+import vn.trusmebro.aoms.admin.data.ContractRepository;
 import vn.trusmebro.aoms.admin.databinding.ActivityApartmentDetailBinding;
-import vn.trusmebro.aoms.admin.databinding.DialogApartmentBinding;
 import vn.trusmebro.aoms.admin.databinding.ItemResidentBinding;
 import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.HoaDon;
+import vn.trusmebro.aoms.admin.model.HopDong;
+import vn.trusmebro.aoms.admin.model.ToaNha;
 
 /**
  * One apartment. Tab "Cư dân": add a resident or end a stay (with confirmation). Tab "Hóa đơn": the
- * apartment's invoices, each opening its fee lines and receipt. The toolbar edits code, area and building.
+ * apartment's invoices, each opening its fee lines and receipt. Tab "Hợp đồng": its leases, and drafting a
+ * new one. The toolbar edits code, area and building.
  */
 public class ApartmentDetailActivity extends AppCompatActivity {
     private static final String EXTRA_ID = "canHoId";
@@ -53,31 +50,74 @@ public class ApartmentDetailActivity extends AppCompatActivity {
     private int tab;
     private final Adapter adapter = new Adapter();
 
+    /** The invoice total may have changed on the detail screen, so reload when coming back. */
+    private final ActivityResultLauncher<Intent> moHoaDon = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> tai());
     private final CardAdapter<HoaDon> hoaDonAdapter = new CardAdapter<>((b, hd) -> {
-        b.txtTieuDe.setText("Tháng " + hd.thang.substring(5) + "/" + hd.thang.substring(0, 4));
+        b.txtTieuDe.setText(getString(R.string.thang_x, Ui.thang(hd.thang)));
         Ui.nhanHoaDon(b.txtNhan, hd.trangThai);
         b.txtChiTiet.setText(Ui.tien(hd.tongTien));
-        b.txtPhu.setText("Hạn nộp " + Ui.ngayTuServer(hd.hanNop));
-        b.getRoot().setOnClickListener(v -> startActivity(InvoiceDetailActivity.intent(this, hd.id)));
+        b.txtPhu.setText(getString(R.string.han_nop_x, Ui.ngayTuServer(hd.hanNop)));
+        b.getRoot().setOnClickListener(v -> moHoaDon.launch(InvoiceDetailActivity.intent(this, hd.id)));
     });
 
-    private final ActivityResultLauncher<Intent> moForm = registerForActivityResult(
+    private final ActivityResultLauncher<Intent> moHopDong = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK) {
-                    Snackbar.make(binding.getRoot(), "Đã thêm cư dân vào căn hộ", Snackbar.LENGTH_SHORT)
+                    tai();
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> taoHopDong = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    Snackbar.make(binding.getRoot(), R.string.da_tao_hop_dong, Snackbar.LENGTH_LONG)
                             .setAnchorView(binding.fabThem).show();
                     tai();
                 }
             });
 
-    /** What one load returns: the apartment with residents, and its invoices. */
+    private final CardAdapter<HopDong> hopDongAdapter = new CardAdapter<>((b, hd) -> {
+        b.txtTieuDe.setText(hd.maHopDong);
+        Ui.nhanHopDong(b.txtNhan, hd.trangThai);
+        b.txtChiTiet.setText(Ui.cham(hd.tenNguoiThue, getString(R.string.tien_moi_thang, Ui.tien(hd.tienThue))));
+        b.txtPhu.setText(ContractDetailActivity.thoiHan(this, hd));
+        b.getRoot().setOnClickListener(v -> moHopDong.launch(ContractDetailActivity.intent(this, hd.id)));
+    });
+
+    private final ActivityResultLauncher<Intent> moForm = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    // The backend lists only current residents, so say when a future one will show up.
+                    String batDau = result.getData() == null ? null
+                            : result.getData().getStringExtra(ResidentFormActivity.KET_QUA_BAT_DAU);
+                    Snackbar.make(binding.getRoot(), batDau != null && batDau.compareTo(Ui.homNayIso()) > 0
+                                    ? getString(R.string.da_them_cu_dan_tu_ngay, Ui.hienNgay(batDau))
+                                    : getString(R.string.da_them_cu_dan), Snackbar.LENGTH_LONG)
+                            .setAnchorView(binding.fabThem).show();
+                    tai();
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> moThongBao = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    int soNguoi = result.getData().getIntExtra(NotificationFormActivity.KET_QUA, 0);
+                    Snackbar.make(binding.getRoot(), getString(R.string.da_gui_den, soNguoi), Snackbar.LENGTH_LONG)
+                            .setAnchorView(binding.fabThem.getVisibility() == View.VISIBLE ? binding.fabThem : null).show();
+                }
+            });
+
+    /** What one load returns: the apartment with residents, its invoices and its leases. */
     private static final class DuLieu {
         final CanHo canHo;
         final List<HoaDon> hoaDon;
+        final List<HopDong> hopDong;
 
-        DuLieu(CanHo canHo, List<HoaDon> hoaDon) {
+        DuLieu(CanHo canHo, List<HoaDon> hoaDon, List<HopDong> hopDong) {
             this.canHo = canHo;
             this.hoaDon = hoaDon;
+            this.hopDong = hopDong;
         }
     }
 
@@ -98,15 +138,20 @@ public class ApartmentDetailActivity extends AppCompatActivity {
                 suaCanHo();
                 return true;
             }
+            if (item.getItemId() == R.id.action_gui_thong_bao) {
+                moThongBao.launch(NotificationFormActivity.choCanHo(this, canHoId));
+                return true;
+            }
             return false;
         });
 
         canHoId = getIntent().getIntExtra(EXTRA_ID, 0);
         repository = new ApartmentRepository(this);
         tab = savedInstanceState == null ? 0 : savedInstanceState.getInt("tab");
-        binding.recycler.setLayoutManager(new GridLayoutManager(this, Ui.soCot(binding.getRoot())));
+        Ui.luoi(binding.recycler);
         binding.tabs.addTab(binding.tabs.newTab().setText(R.string.tab_cu_dan), tab == 0);
         binding.tabs.addTab(binding.tabs.newTab().setText(R.string.tab_hoa_don_ngan), tab == 1);
+        binding.tabs.addTab(binding.tabs.newTab().setText(R.string.hop_dong), tab == 2);
         binding.tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab t) {
@@ -122,7 +167,13 @@ public class ApartmentDetailActivity extends AppCompatActivity {
             public void onTabReselected(TabLayout.Tab t) {
             }
         });
-        binding.fabThem.setOnClickListener(v -> moForm.launch(ResidentFormActivity.intent(this, canHoId)));
+        binding.fabThem.setOnClickListener(v -> {
+            if (tab == 2) {
+                taoHopDong.launch(ContractFormActivity.intent(this, canHoId));
+            } else {
+                moForm.launch(ResidentFormActivity.intent(this, canHoId));
+            }
+        });
         hienTab();
         tai();
     }
@@ -136,18 +187,23 @@ public class ApartmentDetailActivity extends AppCompatActivity {
     private void tai() {
         dangTai(true);
         BillingRepository billing = new BillingRepository(this);
-        Async.run(() -> new DuLieu(repository.chiTiet(canHoId), billing.hoaDonCuaCanHo(canHoId)),
+        ContractRepository contracts = new ContractRepository(this);
+        Async.run(() -> new DuLieu(repository.chiTiet(canHoId), billing.hoaDonCuaCanHo(canHoId), contracts.cuaCanHo(canHoId)),
                 new Async.Callback<DuLieu>() {
                     @Override
                     public void onSuccess(DuLieu result) {
                         dangTai(false);
                         canHo = result.canHo;
                         binding.txtMaCanHo.setText(canHo.maCanHo);
-                        binding.txtThongTin.setText(canHo.tenToaNha + " · " + Ui.so(canHo.dienTich) + " m²");
-                        binding.tabs.getTabAt(0).setText(getString(R.string.tab_cu_dan) + " (" + canHo.cuDan.size() + ")");
-                        binding.tabs.getTabAt(1).setText(getString(R.string.tab_hoa_don_ngan) + " (" + result.hoaDon.size() + ")");
+                        binding.txtThongTin.setText(Ui.cham(canHo.tenToaNha,
+                                canHo.tang == null ? null : getString(R.string.tang_x, canHo.tang),
+                                getString(R.string.dien_tich_m2, Ui.so(canHo.dienTich))));
+                        binding.tabs.getTabAt(0).setText(getString(R.string.tab_dem, getString(R.string.tab_cu_dan), canHo.cuDan.size()));
+                        binding.tabs.getTabAt(1).setText(getString(R.string.tab_dem, getString(R.string.tab_hoa_don_ngan), result.hoaDon.size()));
+                        binding.tabs.getTabAt(2).setText(getString(R.string.tab_dem, getString(R.string.hop_dong), result.hopDong.size()));
                         adapter.setData(canHo.cuDan);
                         hoaDonAdapter.setData(result.hoaDon);
+                        hopDongAdapter.setData(result.hopDong);
                         hienTab();
                     }
 
@@ -162,27 +218,32 @@ public class ApartmentDetailActivity extends AppCompatActivity {
     }
 
     private void hienTab() {
-        binding.recycler.setAdapter(tab == 0 ? adapter : hoaDonAdapter);
-        binding.fabThem.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
+        RecyclerView.Adapter<?> dangXem = tab == 0 ? adapter : tab == 1 ? hoaDonAdapter : hopDongAdapter;
+        binding.recycler.setAdapter(dangXem);
+        binding.fabThem.setVisibility(tab == 1 ? View.GONE : View.VISIBLE);
+        binding.fabThem.setText(tab == 2 ? R.string.tao_hop_dong : R.string.them_cu_dan);
         if (canHo == null) {
             return;
         }
-        boolean trong = tab == 0 ? canHo.cuDan.isEmpty() : hoaDonAdapter.getItemCount() == 0;
-        hienTrangThai(!trong ? null : getString(tab == 0 ? R.string.chua_co_cu_dan : R.string.chua_co_hoa_don));
+        hienTrangThai(dangXem.getItemCount() > 0 ? null : getString(tab == 0 ? R.string.chua_co_cu_dan
+                : tab == 1 ? R.string.chua_co_hoa_don : R.string.chua_co_hop_dong));
     }
 
-    /** Edit code, area or building; only changed fields are sent. Buildings come from the apartment list. */
     private void suaCanHo() {
         dangTai(true);
-        Async.run(() -> repository.danhSach(), new Async.Callback<List<CanHo>>() {
+        Async.run(repository::toaNha, new Async.Callback<List<ToaNha>>() {
             @Override
-            public void onSuccess(List<CanHo> tatCa) {
-                dangTai(false);
-                Map<String, Integer> toaNha = new LinkedHashMap<>();
-                for (CanHo item : tatCa) {
-                    toaNha.put(item.tenToaNha, item.toaNhaId);
+            public void onSuccess(List<ToaNha> toaNha) {
+                if (isFinishing()) {
+                    return; // user left while loading; showing a dialog on a finished activity crashes
                 }
-                moHopThoaiSua(toaNha);
+                dangTai(false);
+                ApartmentDialog.mo(ApartmentDetailActivity.this, ToaNha.theoTen(toaNha), canHo, null, daLuu -> {
+                    setResult(RESULT_OK);
+                    Snackbar.make(binding.getRoot(), R.string.da_cap_nhat_can_ho, Snackbar.LENGTH_SHORT)
+                            .setAnchorView(binding.fabThem.getVisibility() == View.VISIBLE ? binding.fabThem : null).show();
+                    tai();
+                });
             }
 
             @Override
@@ -195,64 +256,11 @@ public class ApartmentDetailActivity extends AppCompatActivity {
         });
     }
 
-    private void moHopThoaiSua(Map<String, Integer> toaNha) {
-        DialogApartmentBinding form = DialogApartmentBinding.inflate(getLayoutInflater());
-        form.edtToaNha.setSimpleItems(toaNha.keySet().toArray(new String[0]));
-        form.edtToaNha.setText(canHo.tenToaNha, false);
-        form.edtMaCanHo.setText(canHo.maCanHo);
-        form.edtDienTich.setText(canHo.dienTich.stripTrailingZeros().toPlainString());
-        Ui.xoaLoiKhiSua(form.layoutMaCanHo, form.layoutDienTich);
-        Ui.hopThoaiForm(this, getString(R.string.sua_can_ho), form.getRoot(), R.string.luu, dialog -> {
-            String ma = Ui.chu(form.layoutMaCanHo);
-            String dienTichText = Ui.chu(form.layoutDienTich);
-            Integer toaNhaId = toaNha.get(String.valueOf(form.edtToaNha.getText()));
-            form.layoutMaCanHo.setError(KiemTra.batBuoc(ma, "Mã căn hộ", 20));
-            form.layoutDienTich.setError(KiemTra.dienTich(dienTichText));
-            if (!Ui.hopLe(form.layoutMaCanHo, form.layoutDienTich)) {
-                return false;
-            }
-            BigDecimal dienTich = new BigDecimal(dienTichText);
-            String maMoi = ma.equals(canHo.maCanHo) ? null : ma;
-            BigDecimal dienTichMoi = dienTich.compareTo(canHo.dienTich) == 0 ? null : dienTich;
-            Integer toaNhaMoi = toaNhaId == null || toaNhaId == canHo.toaNhaId ? null : toaNhaId;
-            if (maMoi == null && dienTichMoi == null && toaNhaMoi == null) {
-                return true; // nothing changed; the backend rejects an empty PATCH
-            }
-            luuCanHo(dialog, form, maMoi, dienTichMoi, toaNhaMoi);
-            return false;
-        });
-    }
-
-    private void luuCanHo(AlertDialog dialog, DialogApartmentBinding form, String ma, BigDecimal dienTich, Integer toaNhaId) {
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
-        Async.run(() -> repository.suaCanHo(canHoId, ma, dienTich, toaNhaId), new Async.Callback<CanHo>() {
-            @Override
-            public void onSuccess(CanHo result) {
-                dialog.dismiss();
-                setResult(RESULT_OK);
-                Snackbar.make(binding.getRoot(), "Đã cập nhật căn hộ", Snackbar.LENGTH_SHORT)
-                        .setAnchorView(binding.fabThem.getVisibility() == View.VISIBLE ? binding.fabThem : null).show();
-                tai();
-            }
-
-            @Override
-            public void onError(Exception error) {
-                if (Ui.hetPhien(ApartmentDetailActivity.this, error)) {
-                    return;
-                }
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                // 409 duplicate code, 400 unknown building: both messages name the problem.
-                form.layoutMaCanHo.setError(ApiException.thongBao(error));
-            }
-        });
-    }
-
     /** Required by the course: confirm before every delete-like action. */
     private void xacNhanHuyGan(CanHo.CuDan cuDan) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.huy_gan)
-                .setMessage(cuDan.hoTen + " sẽ không còn là cư dân của căn hộ này từ hôm nay. "
-                        + "Lịch sử cư trú vẫn được giữ lại.")
+                .setMessage(getString(R.string.huy_gan_hoi, cuDan.hoTen))
                 .setNegativeButton(R.string.huy, null)
                 .setPositiveButton(R.string.huy_gan, (d, w) -> huyGan(cuDan))
                 .show();
@@ -266,7 +274,7 @@ public class ApartmentDetailActivity extends AppCompatActivity {
         }, new Async.Callback<Boolean>() {
             @Override
             public void onSuccess(Boolean ok) {
-                Snackbar.make(binding.getRoot(), "Đã hủy gắn " + cuDan.hoTen, Snackbar.LENGTH_LONG)
+                Snackbar.make(binding.getRoot(), getString(R.string.da_huy_gan, cuDan.hoTen), Snackbar.LENGTH_LONG)
                         .setAnchorView(binding.fabThem).show();
                 tai();
             }
@@ -311,12 +319,13 @@ public class ApartmentDetailActivity extends AppCompatActivity {
             CanHo.CuDan cuDan = items.get(position);
             holder.b.txtHoTen.setText(cuDan.hoTen);
             boolean chuSoHuu = "CHU_SO_HUU".equals(cuDan.vaiTroCuDan);
-            Ui.nhan(holder.b.txtVaiTro, chuSoHuu ? "Chủ sở hữu" : "Người thuê",
+            Ui.nhan(holder.b.txtVaiTro, getString(chuSoHuu ? R.string.chu_so_huu : R.string.nguoi_thue),
                     chuSoHuu ? R.color.status_ok_bg : R.color.status_muted_bg,
                     chuSoHuu ? R.color.status_ok_fg : R.color.status_muted_fg);
-            holder.b.txtLienHe.setText(cuDan.email + (cuDan.sdt == null ? "" : " · " + cuDan.sdt));
-            holder.b.txtThoiHan.setText("Từ " + Ui.ngayTuServer(cuDan.batDau)
-                    + (cuDan.ketThuc == null ? "" : " đến hết " + Ui.ngayTuServer(cuDan.ketThuc)));
+            holder.b.txtLienHe.setText(Ui.cham(cuDan.email, cuDan.sdt));
+            LienHe.gan(holder.b.lienHe, cuDan.sdt);
+            holder.b.txtThoiHan.setText(cuDan.ketThuc == null ? getString(R.string.tu_ngay, Ui.ngayTuServer(cuDan.batDau))
+                    : getString(R.string.tu_ngay_den, Ui.ngayTuServer(cuDan.batDau), Ui.ngayTuServer(cuDan.ketThuc)));
             // Backend keeps a resident active through their end date, and DELETE only ends open-ended
             // stays, so the button is offered only when there is no end date yet.
             holder.b.btnHuyGan.setVisibility(cuDan.ketThuc == null ? View.VISIBLE : View.GONE);

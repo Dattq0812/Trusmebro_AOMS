@@ -92,9 +92,51 @@ public class KiemTraTest {
     }
 
     @Test
+    public void tienThueVaNgayHopDong() {
+        assertNull(KiemTra.soTien("8500000", "tiền thuê"));
+        assertEquals("Nhập tiền thuê", KiemTra.soTien("", "tiền thuê"));
+        assertEquals("Tiền thuê phải lớn hơn 0", KiemTra.soTien("0", "tiền thuê"));
+        assertNull(KiemTra.ngayTrongThang("1"));
+        assertNull(KiemTra.ngayTrongThang("28"));
+        assertNotNull(KiemTra.ngayTrongThang("0"));
+        assertNotNull(KiemTra.ngayTrongThang("29"));
+        assertNotNull(KiemTra.ngayTrongThang(""));
+    }
+
+    @Test
     public void idDuong() {
         assertNull(KiemTra.idDuong("12"));
         assertNotNull(KiemTra.idDuong("0"));
         assertNotNull(KiemTra.idDuong("abc"));
+    }
+
+    @Test
+    public void soDuongGiongBackend() {
+        assertNull(KiemTra.soDuong("2.5", "số lượng", 9999));
+        assertNull(KiemTra.soDuong("9999", "số lượng", 9999));
+        assertNotNull(KiemTra.soDuong("9999.01", "số lượng", 9999));
+        assertNotNull(KiemTra.soDuong("0", "số lượng", 9999));
+        assertNotNull(KiemTra.soDuong("1.005", "số lượng", 9999));
+        assertNotNull(KiemTra.soDuong("", "số lượng", 9999));
+        assertNotNull(KiemTra.soDuong("abc", "số lượng", 9999));
+    }
+
+    @Test
+    public void tangTuKhongDenHaiTram() {
+        assertNull(KiemTra.tang("0"));
+        assertNull(KiemTra.tang(" 200 "));
+        assertNotNull(KiemTra.tang("201"));
+        assertNotNull(KiemTra.tang("-1"));
+        assertNotNull(KiemTra.tang(""));
+    }
+
+    @Test
+    public void soLuongPhiNhanSoKhong() {
+        assertNull(KiemTra.soLuongPhi("0"));
+        assertNull(KiemTra.soLuongPhi("12.50"));
+        assertNotNull(KiemTra.soLuongPhi("12.345"));
+        assertNotNull(KiemTra.soLuongPhi("-1"));
+        assertNotNull(KiemTra.soLuongPhi("1000000.01"));
+        assertNotNull(KiemTra.soLuongPhi(""));
     }
 }

@@ -9,12 +9,18 @@ public class KhoanPhi {
     public static final String THEO_SO_LUONG = "THEO_SO_LUONG";
     public static final String[] CACH_TINH = {THEO_M2, CO_DINH, THEO_SO_LUONG};
 
+    /** Charging cycles of chuKy; a weekly fee still lands in the monthly invoice, once per week. */
+    public static final String THANG = "THANG";
+    public static final String TUAN = "TUAN";
+
     public int id;
     public int toaNhaId;
     public String tenToaNha;
     public String ten;
     public String cachTinh;
     public BigDecimal donGia;
+    /** THANG or TUAN; null from a backend without migration 013, which charges every fee monthly. */
+    public String chuKy;
 
     public KhoanPhi() {
     }
@@ -37,6 +43,10 @@ public class KhoanPhi {
             default:
                 return "Theo số lượng";
         }
+    }
+
+    public static String nhanChuKy(String chuKy) {
+        return TUAN.equals(chuKy) ? "Mỗi tuần" : "Mỗi tháng";
     }
 
     /** Unit suffix shown after the price. */

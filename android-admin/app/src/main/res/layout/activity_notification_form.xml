@@ -114,6 +114,14 @@
                     android:layout_marginTop="24dp"
                     android:text="@string/gui"
                     app:icon="@drawable/ic_notification" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLuuNhap"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/luu_nhap" />
             </LinearLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>

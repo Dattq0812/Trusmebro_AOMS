@@ -40,6 +40,22 @@
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/layoutTang"
+        style="?attr/textInputOutlinedStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/tang"
+        app:helperText="@string/tang_goi_y">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/edtTang"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="number"
+            android:maxLength="3" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/layoutDienTich"
         style="?attr/textInputOutlinedStyle"
         android:layout_width="match_parent"

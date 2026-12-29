@@ -1,5 +1,7 @@
 const INCIDENT_STATUSES = ['MOI', 'DA_TIEP_NHAN', 'DANG_XU_LY', 'DA_HOAN_TAT', 'DA_DONG'];
 
+const INCIDENT_LOCATIONS = ['CAN_HO', 'HANH_LANG', 'HAM_XE', 'KHAC'];
+
 function isPositiveInteger(value) {
     return Number.isInteger(value) && value > 0;
 }
@@ -19,6 +21,9 @@ function validateCreateIncident(body) {
         typeof body.danhMuc !== 'string' || body.danhMuc.trim().length === 0 || body.danhMuc.length > 50
     )) {
         errors.push({ truong: 'danhMuc', loi: 'Danh mục không hợp lệ' });
+    }
+    if (body.viTri !== undefined && !INCIDENT_LOCATIONS.includes(body.viTri)) {
+        errors.push({ truong: 'viTri', loi: 'Vị trí phải là CAN_HO, HANH_LANG, HAM_XE hoặc KHAC' });
     }
     return errors;
 }

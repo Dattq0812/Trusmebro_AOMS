@@ -27,6 +27,7 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
         apartments: [],
         fee: null,
         invoice: null,
+        onlineInvoice: null,
         incident: null,
         technician: null,
         building: null,
@@ -156,11 +157,21 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
                 hoaDonId: ids.invoice,
                 maGiaoDich: `phase56-${marker}`,
                 soTien: 75,
-                phuongThuc: 'CHUYEN_KHOAN',
+                phuongThuc: 'TIEN_MAT',
             }),
         }, 201);
         ids.payment = payment.duLieu.id;
-        assert.equal(payment.duLieu.trangThai, 'CHO_DUYET');
+        assert.equal(payment.duLieu.trangThai, 'CHO_XAC_NHAN');
+        const pendingInvoice = await request(`/api/hoa-don/${ids.invoice}`, { headers: resident1 });
+        assert.equal(pendingInvoice.duLieu.trangThai, 'CHO_XAC_NHAN');
+        if (process.env.SIMULATED_PAYMENT_ENABLED === 'true') {
+            await request(`/api/thanh-toan/${ids.payment}/xac-nhan-gia-lap`, {
+                method: 'PATCH', headers: resident1,
+            }, 409);
+        }
+        await request(`/api/hoa-don/${ids.invoice}/bien-lai`, { headers: resident1 }, 404);
+        const paymentQueue = await request('/api/thanh-toan?trangThai=CHO_XAC_NHAN', { headers: manager });
+        assert.ok(paymentQueue.duLieu.some((item) => item.id === ids.payment));
         await request(`/api/thanh-toan/${ids.payment}/duyet`, {
             method: 'PATCH',
             headers: manager,
@@ -171,6 +182,82 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
         assert.equal(paidInvoice.duLieu.trangThai, 'DA_THANH_TOAN');
         const residentDebt = await request('/api/cong-no', { headers: resident1 });
         assert.ok(!residentDebt.duLieu.some((item) => item.id === ids.invoice));
+
+        const issuedOnlineInvoice = await request('/api/hoa-don/phat-hanh', {
+            method: 'POST',
+            headers: manager,
+            body: JSON.stringify({
+                thang: invoiceMonth,
+                hanNop: dueDate,
+                canHoId: ids.apartments[1],
+            }),
+        }, 201);
+        ids.onlineInvoice = issuedOnlineInvoice.duLieu.hoaDon[0].id;
+        const onlinePayment = await request('/api/thanh-toan', {
+            method: 'POST',
+            headers: resident2,
+            body: JSON.stringify({
+                hoaDonId: ids.onlineInvoice,
+                maGiaoDich: `phase56-online-${marker}`,
+                soTien: 75,
+                phuongThuc: 'CHUYEN_KHOAN',
+            }),
+        }, 201);
+        assert.equal(onlinePayment.duLieu.trangThai, 'CHO_XAC_NHAN');
+        assert.equal(onlinePayment.duLieu.duyetLuc, null);
+        assert.equal(onlinePayment.duLieu.bienLai, undefined);
+        assert.equal(onlinePayment.duLieu.thongTinChuyenKhoan.soTaiKhoan, '0000000000');
+        assert.equal(onlinePayment.duLieu.thongTinChuyenKhoan.laDuLieuMau, true);
+        assert.equal(
+            onlinePayment.duLieu.thongTinChuyenKhoan.noiDung,
+            onlinePayment.duLieu.maGiaoDich,
+        );
+        assert.match(onlinePayment.duLieu.maGiaoDich, /^AOMS-/);
+        const paymentQueueAfterTransfer = await request('/api/thanh-toan?trangThai=CHO_XAC_NHAN', { headers: manager });
+        assert.ok(paymentQueueAfterTransfer.duLieu.some((item) => item.id === onlinePayment.duLieu.id));
+        let approvedTransfer;
+        if (process.env.SIMULATED_PAYMENT_ENABLED === 'true') {
+            assert.equal(onlinePayment.duLieu.thanhToanGiaLap, true);
+            await assert.rejects(truyVan(
+                'UPDATE thanh_toan SET thanh_toan_gia_lap = FALSE WHERE id = $1',
+                [onlinePayment.duLieu.id],
+            ), /Khong duoc thay doi loai giao dich gia lap/);
+            await request(`/api/thanh-toan/${onlinePayment.duLieu.id}/xac-nhan-gia-lap`, {
+                method: 'PATCH', headers: resident1,
+            }, 404);
+            await request(`/api/thanh-toan/${onlinePayment.duLieu.id}/xac-nhan-gia-lap`, {
+                method: 'PATCH', headers: manager,
+            }, 403);
+            await request(`/api/thanh-toan/${onlinePayment.duLieu.id}/duyet`, {
+                method: 'PATCH', headers: manager,
+            }, 409);
+            const confirmations = await Promise.all([1, 2].map(() => request(
+                `/api/thanh-toan/${onlinePayment.duLieu.id}/xac-nhan-gia-lap`,
+                { method: 'PATCH', headers: resident2 },
+            )));
+            approvedTransfer = confirmations[0];
+            assert.equal(confirmations[0].duLieu.bienLai.id, confirmations[1].duLieu.bienLai.id);
+            assert.equal(approvedTransfer.duLieu.bienLai.thanhToanGiaLap, true);
+            const history = await request('/api/thanh-toan', { headers: manager });
+            assert.equal(history.duLieu.find((item) => item.id === onlinePayment.duLieu.id).thanhToanGiaLap, true);
+            const simulatedReceipt = await request(`/api/hoa-don/${ids.onlineInvoice}/bien-lai`, { headers: resident2 });
+            assert.equal(simulatedReceipt.duLieu.thanhToanGiaLap, true);
+        } else {
+            assert.equal(onlinePayment.duLieu.thanhToanGiaLap, false);
+            await request(`/api/thanh-toan/${onlinePayment.duLieu.id}/xac-nhan-gia-lap`, {
+                method: 'PATCH', headers: resident2,
+            }, 403);
+            approvedTransfer = await request(`/api/thanh-toan/${onlinePayment.duLieu.id}/duyet`, {
+                method: 'PATCH',
+                headers: manager,
+            });
+        }
+        assert.equal(Number(approvedTransfer.duLieu.bienLai.soTien), 75);
+        const paidOnlineInvoice = await request(`/api/hoa-don/${ids.onlineInvoice}`, { headers: resident2 });
+        assert.equal(paidOnlineInvoice.duLieu.trangThai, 'DA_THANH_TOAN');
+        const revenue = await request(`/api/bao-cao/doanh-thu?toaNhaId=${ids.building}`, { headers: manager });
+        assert.equal(Number(revenue.duLieu[0].doanhThu),
+            process.env.SIMULATED_PAYMENT_ENABLED === 'true' ? 75 : 150);
 
         const technicianUser = await request('/api/nguoi-dung', {
             method: 'POST',
@@ -372,9 +459,36 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
         if (ids.elevator) await truyVan('DELETE FROM dang_ky_thang_may WHERE id = $1', [ids.elevator]);
         if (ids.bookings.length) await truyVan('DELETE FROM dat_tien_ich WHERE id = ANY($1::int[])', [ids.bookings]);
         if (ids.facility) await truyVan('DELETE FROM tien_ich WHERE id = $1', [ids.facility]);
-        if (ids.invoice) {
-            await truyVan('DELETE FROM bien_lai WHERE hoa_don_id = $1', [ids.invoice]);
-            await truyVan('DELETE FROM hoa_don_phi WHERE id = $1', [ids.invoice]);
+        for (const invoiceId of [ids.invoice, ids.onlineInvoice]) {
+            if (invoiceId) {
+                await truyVan('DELETE FROM bien_lai WHERE hoa_don_id = $1', [invoiceId]);
+            }
+        }
+        if (ids.invoice || ids.onlineInvoice) {
+            await truyVan('ALTER TABLE thanh_toan DISABLE TRIGGER trg_thanh_toan_guard_lock');
+            try {
+                await truyVan(
+                    'DELETE FROM thanh_toan WHERE hoa_don_id = ANY($1::int[])',
+                    [[ids.invoice, ids.onlineInvoice].filter(Boolean)],
+                );
+            } finally {
+                await truyVan('ALTER TABLE thanh_toan ENABLE TRIGGER trg_thanh_toan_guard_lock');
+            }
+            await truyVan('ALTER TABLE chi_tiet_hoa_don DISABLE TRIGGER trg_chi_tiet_hoa_don_guard_lock');
+            try {
+                for (const invoiceId of [ids.invoice, ids.onlineInvoice]) {
+                    if (invoiceId) {
+                        await truyVan('DELETE FROM chi_tiet_hoa_don WHERE hoa_don_id = $1', [invoiceId]);
+                    }
+                }
+            } finally {
+                await truyVan('ALTER TABLE chi_tiet_hoa_don ENABLE TRIGGER trg_chi_tiet_hoa_don_guard_lock');
+            }
+        }
+        for (const invoiceId of [ids.invoice, ids.onlineInvoice]) {
+            if (invoiceId) {
+                await truyVan('DELETE FROM hoa_don_phi WHERE id = $1', [invoiceId]);
+            }
         }
         if (ids.fee) await truyVan('DELETE FROM khoan_phi WHERE id = $1', [ids.fee]);
         if (ids.users.length) {

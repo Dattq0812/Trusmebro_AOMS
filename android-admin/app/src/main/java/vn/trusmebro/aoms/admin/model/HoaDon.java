@@ -15,12 +15,15 @@ public class HoaDon {
     public String thang;
     public BigDecimal tongTien;
     public String hanNop;
-    /** CHUA_THANH_TOAN, CHO_DUYET, DA_THANH_TOAN; cong-no also reports QUA_HAN. */
+    /** CHUA_THANH_TOAN, CHO_DUYET, CHO_XAC_NHAN, DA_THANH_TOAN, QUA_HAN. */
     public String trangThai;
     /** Fee lines; only filled by GET /api/hoa-don/:id. */
     public List<ChiTiet> chiTiet = new ArrayList<>();
 
     public static class ChiTiet {
+        public int id;
+        /** PHI_PHAT_SINH for a fee added to this invoice only; other lines cannot be removed. */
+        public String loaiDong;
         public String tenKhoan;
         /** Area in m² for THEO_M2 fees, otherwise 1. */
         public BigDecimal soLuong;
@@ -33,5 +36,6 @@ public class HoaDon {
         public String soBienLai;
         public BigDecimal soTien;
         public String phatHanhLuc;
+        public boolean thanhToanGiaLap;
     }
 }

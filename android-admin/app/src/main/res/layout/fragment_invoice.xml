@@ -1,10 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The whole screen scrolls as one: the month, totals and fee chips slide away as you scroll the list
+     and come back at the top. The send button floats over the list. -->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
+    <com.google.android.material.appbar.AppBarLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurface"
+        app:elevation="0dp"
+        app:liftOnScroll="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_scrollFlags="scroll">
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/progress"
         android:layout_width="match_parent"
@@ -12,10 +25,11 @@
         android:indeterminate="true"
         android:visibility="invisible" />
 
-    <!-- 1. What to close: month and due date -->
+    <!-- 1. Which month to bill and the due date -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
         android:paddingTop="4dp">
@@ -35,23 +49,35 @@
                 android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/layoutHanNop"
-            style="?attr/textInputOutlinedStyle"
-            android:layout_width="0dp"
+        <!-- Plain text with its own button, not a field: next to the month it was mistaken for a filter -->
+        <LinearLayout
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="@string/han_nop"
-            app:endIconDrawable="@drawable/ic_calendar"
-            app:endIconMode="custom">
+            android:layout_marginEnd="12dp"
+            android:orientation="vertical">
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/edtHanNop"
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:focusable="false"
-                android:inputType="none" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:text="@string/han_nop"
+                android:textAppearance="?attr/textAppearanceLabelMedium"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <TextView
+                android:id="@+id/txtHanNop"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceTitleMedium" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDoiHan"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/doi_han_nop"
+            android:enabled="false"
+            android:text="@string/doi" />
     </LinearLayout>
 
     <!-- 2. Summary of what will happen -->
@@ -88,7 +114,7 @@
             android:layout_weight="1" />
     </LinearLayout>
 
-    <!-- 3. Fee schedule, one chip per fee -->
+    <!-- 3. Fee schedule, one chip per fee; picking one shows only that fee's building below -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -108,11 +134,14 @@
             android:id="@+id/chipsPhi"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:singleLine="true" />
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true" />
     </HorizontalScrollView>
 
     <!-- 4. Per-apartment preview -->
     <TextView
+        android:id="@+id/txtDanhSach"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="16dp"
@@ -129,52 +158,27 @@
         android:padding="24dp"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:visibility="gone" />
+    </LinearLayout>
+    </com.google.android.material.appbar.AppBarLayout>
 
+    <!-- 5. Apartment list; bottom padding keeps the last card clear of the send button -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="match_parent"
         android:clipToPadding="false"
         android:paddingHorizontal="10dp"
-        android:paddingVertical="4dp" />
+        android:paddingTop="4dp"
+        android:paddingBottom="88dp"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
-    <!-- 5. Action bar -->
-    <LinearLayout
-        android:layout_width="match_parent"
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/btnChot"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainer"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="12dp">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/tong_phat_hanh"
-                android:textAppearance="?attr/textAppearanceLabelMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-
-            <TextView
-                android:id="@+id/txtTongKet"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textAppearance="?attr/textAppearanceTitleLarge" />
-        </LinearLayout>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnChot"
-            android:layout_width="wrap_content"
-            android:layout_height="56dp"
-            android:enabled="false"
-            android:text="@string/chot_hoa_don"
-            app:icon="@drawable/ic_receipt" />
-    </LinearLayout>
-</LinearLayout>
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:enabled="false"
+        android:text="@string/chot_hoa_don"
+        app:icon="@drawable/ic_receipt" />
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -19,17 +19,19 @@ class PaymentApi {
 
   Future<PaymentModel> createPayment({
     required int hoaDonId,
-    required String maGiaoDich,
+    String? maGiaoDich,
     required double soTien,
     required String phuongThuc,
     String? ghiChu,
   }) async {
     final body = <String, dynamic>{
       'hoaDonId': hoaDonId,
-      'maGiaoDich': maGiaoDich.trim(),
       'soTien': soTien,
       'phuongThuc': phuongThuc.trim(),
     };
+    if (maGiaoDich != null) {
+      body['maGiaoDich'] = maGiaoDich.trim();
+    }
     if (ghiChu != null && ghiChu.trim().isNotEmpty) {
       body['ghiChu'] = ghiChu.trim();
     }
@@ -40,5 +42,21 @@ class PaymentApi {
       throw const ApiException('Không đọc được thông tin giao dịch vừa tạo.');
     }
     return PaymentModel.fromJson(data);
+  }
+
+  Future<PaymentModel> confirmSimulatedPayment(int id) async {
+    final json = await _client.patchJson(
+      '/api/thanh-toan/$id/xac-nhan-gia-lap',
+    );
+    final data = json['duLieu'];
+    if (data is! Map<String, dynamic> ||
+        data['thanhToan'] is! Map<String, dynamic> ||
+        data['bienLai'] is! Map<String, dynamic>) {
+      throw const ApiException('Không đọc được kết quả xác nhận giả lập.');
+    }
+    return PaymentModel.fromJson({
+      ...data['thanhToan'] as Map<String, dynamic>,
+      'bienLai': data['bienLai'],
+    });
   }
 }

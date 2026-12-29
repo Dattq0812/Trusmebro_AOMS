@@ -131,6 +131,50 @@ test('resident cannot configure a fee', async () => {
     assert.equal(body.thanhCong, false);
 });
 
+test('resident cannot create a service catalog entry', async () => {
+    const token = jwt.sign({ id: 2, vaiTro: 'CU_DAN' }, process.env.JWT_SECRET);
+    const response = await request('/api/dich-vu', {
+        method: 'POST',
+        headers: {
+            authorization: `Bearer ${token}`,
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({}),
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 403);
+    assert.equal(body.thanhCong, false);
+});
+
+test('resident cannot list the technician directory', async () => {
+    const token = jwt.sign({ id: 2, vaiTro: 'CU_DAN' }, process.env.JWT_SECRET);
+    const response = await request('/api/nhan-vien/ky-thuat', {
+        headers: { authorization: `Bearer ${token}` },
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 403);
+    assert.equal(body.thanhCong, false);
+});
+
+test('rental contract creation validates payload before accessing the database', async () => {
+    const token = jwt.sign({ id: 1, vaiTro: 'QUAN_LY' }, process.env.JWT_SECRET);
+    const response = await request('/api/hop-dong', {
+        method: 'POST',
+        headers: {
+            authorization: `Bearer ${token}`,
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({ canHoId: 0, nguoiThueId: 0, tienThue: 0 }),
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 400);
+    assert.equal(body.thanhCong, false);
+    assert.equal(body.loi, 'Dữ liệu không hợp lệ');
+});
+
 test('admin billing request validates month before database access', async () => {
     const token = jwt.sign({ id: 1, vaiTro: 'QUAN_LY' }, process.env.JWT_SECRET);
     const response = await request('/api/hoa-don/phat-hanh', {
@@ -245,6 +289,17 @@ test('admin facility request validates before database access', async () => {
 test('notification API requires authentication', async () => {
     const response = await request('/api/thong-bao');
     assert.equal(response.status, 401);
+});
+
+test('overdue debt details require an authenticated manager', async () => {
+    const response = await request('/api/bao-cao/cong-no/chi-tiet');
+    assert.equal(response.status, 401);
+
+    const residentToken = jwt.sign({ id: 2, vaiTro: 'CU_DAN' }, process.env.JWT_SECRET);
+    const residentResponse = await request('/api/bao-cao/cong-no/chi-tiet', {
+        headers: { authorization: `Bearer ${residentToken}` },
+    });
+    assert.equal(residentResponse.status, 403);
 });
 
 test('report endpoint rejects invalid filters before database access', async () => {

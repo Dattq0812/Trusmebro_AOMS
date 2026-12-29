@@ -154,8 +154,8 @@
                                     <TextView
                                         android:id="@+id/txtChoDuyet"
                                         style="@style/Widget.AomsAdmin.HomeStatValue"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content" />
+                                        android:layout_width="match_parent"
+                                        android:layout_height="36dp" />
                                 </LinearLayout>
 
                                 <View
@@ -180,8 +180,8 @@
                                     <TextView
                                         android:id="@+id/txtSuCo"
                                         style="@style/Widget.AomsAdmin.HomeStatValue"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content" />
+                                        android:layout_width="match_parent"
+                                        android:layout_height="36dp" />
                                 </LinearLayout>
 
                                 <View
@@ -206,50 +206,27 @@
                                     <TextView
                                         android:id="@+id/txtCongNo"
                                         style="@style/Widget.AomsAdmin.HomeStatValue"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="36dp"
                                         android:textColor="@color/chart_debt" />
                                 </LinearLayout>
                             </LinearLayout>
 
-                            <LinearLayout
-                                android:id="@+id/oBaoCao"
+                            <View
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:background="@drawable/bg_feature"
-                                android:backgroundTint="?attr/colorPrimaryContainer"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:foreground="?attr/selectableItemBackground"
-                                android:gravity="center_vertical"
-                                android:minHeight="52dp"
-                                android:orientation="horizontal"
-                                android:paddingHorizontal="14dp">
+                                android:layout_height="1dp"
+                                android:layout_marginHorizontal="6dp"
+                                android:layout_marginTop="4dp"
+                                android:layout_marginBottom="4dp"
+                                android:background="?attr/colorOutlineVariant" />
 
-                                <ImageView
-                                    android:layout_width="24dp"
-                                    android:layout_height="24dp"
-                                    android:importantForAccessibility="no"
-                                    android:src="@drawable/ic_chart"
-                                    app:tint="?attr/colorPrimary" />
+                            <include
+                                android:id="@+id/oLapDay"
+                                layout="@layout/view_tien_do" />
 
-                                <TextView
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginHorizontal="12dp"
-                                    android:layout_weight="1"
-                                    android:text="@string/bao_cao_tong_quan"
-                                    android:textAppearance="?attr/textAppearanceTitleSmall"
-                                    android:textColor="?attr/colorOnPrimaryContainer" />
-
-                                <ImageView
-                                    android:layout_width="24dp"
-                                    android:layout_height="24dp"
-                                    android:importantForAccessibility="no"
-                                    android:src="@drawable/ic_chevron_right"
-                                    app:tint="?attr/colorPrimary" />
-                            </LinearLayout>
+                            <include
+                                android:id="@+id/oDaThu"
+                                layout="@layout/view_tien_do" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 

@@ -2,9 +2,16 @@ package vn.trusmebro.aoms.admin.data;
 
 import android.content.Context;
 
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
 
 import vn.trusmebro.aoms.admin.model.DangKy;
+import vn.trusmebro.aoms.admin.model.DatTienIch;
 import vn.trusmebro.aoms.admin.model.ThongBao;
 import vn.trusmebro.aoms.admin.model.TienIch;
 
@@ -29,6 +36,36 @@ public final class ServiceRepository {
     public void taoTienIch(int toaNhaId, String ten, String moTa, int sucChua) throws Exception {
         ApiClient.goi(context, api.taoTienIch(ApiResponse.body(
                 "toaNhaId", toaNhaId, "ten", ten, "moTa", moTa, "sucChua", sucChua)));
+    }
+
+    /** A paused facility (dangHoatDong = false) takes no new bookings; the ones already made stay. */
+    public void suaTienIch(int id, String ten, String moTa, int sucChua, boolean dangHoatDong) throws Exception {
+        ApiClient.goi(context, api.suaTienIch(id, ApiResponse.body(
+                "ten", ten, "moTa", moTa, "sucChua", sucChua, "dangHoatDong", dangHoatDong)));
+    }
+
+    /** Bookings whose slot has not started (the only ones that can be cancelled), soonest first. */
+    public List<DatTienIch> luotDatSapToi() throws Exception {
+        List<DatTienIch> result = new ArrayList<>();
+        SimpleDateFormat utc = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+        utc.setTimeZone(TimeZone.getTimeZone("UTC"));
+        String bayGio = utc.format(new Date()); // same layout as batDau, so the text compares in time order
+        for (DatTienIch dat : ApiClient.goi(context, api.datTienIch()).duLieu) {
+            if (dat.batDau.compareTo(bayGio) > 0) {
+                result.add(dat);
+            }
+        }
+        Collections.sort(result, (a, b) -> a.batDau.compareTo(b.batDau));
+        return result;
+    }
+
+    public void huyLuotDat(int id) throws Exception {
+        ApiClient.goi(context, api.huyDatTienIch(id));
+    }
+
+    /** trangThai: DA_VAO when the visitor arrives, then DA_RA when they leave. */
+    public void trangThaiKhach(int id, String trangThai) throws Exception {
+        ApiClient.goi(context, api.trangThaiKhach(id, ApiResponse.body("trangThai", trangThai)));
     }
 
     /** batDau/ketThuc: ISO 8601 with offset, e.g. 2026-12-20T18:00:00+07:00 (the backend requires a zone). */

@@ -1,6 +1,7 @@
 package vn.trusmebro.aoms.admin.model;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** GET /api/su-co and /api/su-co/:id (backend Phase 4: src/routes/incidents.js). */
@@ -23,6 +24,10 @@ public class SuCo {
     public String tieuDe;
     public String moTa;
     public String danhMuc;
+    /** CAN_HO, HANH_LANG, HAM_XE or KHAC; null from a server without migration 015. */
+    public String viTri;
+    /** Path of the resident's photo, or null. */
+    public String anhUrl;
     public String trangThai;
     public String taoLuc;
     public String capNhatLuc;
@@ -62,6 +67,25 @@ public class SuCo {
             if (DANG_XU_LY.equals(trangThai)) return HanhDong.HOAN_TAT;
         }
         return null;
+    }
+
+    /** Furthest tracker step reached, 0-3: reported, accepted, in progress, finished. A closed incident is finished. */
+    public static int buoc(String trangThai) {
+        return Math.min(3, Math.max(0, Arrays.asList(TRANG_THAI).indexOf(trangThai)));
+    }
+
+    public static String nhanViTri(String viTri) {
+        if (viTri == null) return null;
+        switch (viTri) {
+            case "CAN_HO":
+                return "Trong căn hộ";
+            case "HANH_LANG":
+                return "Hành lang";
+            case "HAM_XE":
+                return "Hầm xe";
+            default:
+                return "Nơi khác";
+        }
     }
 
     public static String nhanTrangThai(String trangThai) {

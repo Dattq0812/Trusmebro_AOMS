@@ -1,11 +1,15 @@
 package vn.trusmebro.aoms.admin.ui;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -38,11 +42,29 @@ import vn.trusmebro.aoms.admin.data.ApiException;
 import vn.trusmebro.aoms.admin.data.Async;
 import vn.trusmebro.aoms.admin.data.ReportRepository;
 import vn.trusmebro.aoms.admin.databinding.FragmentReportBinding;
+import vn.trusmebro.aoms.admin.databinding.ItemFeeLineBinding;
+import vn.trusmebro.aoms.admin.databinding.ViewStatBinding;
+import vn.trusmebro.aoms.admin.model.CanHo;
+import vn.trusmebro.aoms.admin.model.HoaDon;
 import vn.trusmebro.aoms.admin.model.SuCo;
 
-/** Revenue (6 months), this month's collection rate, incidents by status and registrations, from /api/bao-cao/*. */
+/**
+ * The report of one chosen month: collection rate and who still owes, incidents by status, registrations
+ * (from /api/bao-cao/*), revenue of the 6 months ending there,
+ * the most booked facilities (from /api/tien-ich) and the average incident handling time (from /api/su-co).
+ */
 public class ReportFragment extends Fragment {
     private FragmentReportBinding binding;
+    private String thang; // yyyy-MM
+    /** Counts loads so a slow answer for the month picked before is dropped. */
+    private int lanTai;
+    /** The invoice may have been paid or changed on the detail screen, so reload when coming back. */
+    private final ActivityResultLauncher<Intent> moHoaDon = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (binding != null) {
+                    taiDuLieu();
+                }
+            });
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {
@@ -52,66 +74,136 @@ public class ReportFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        String[] thangChon = Ui.thangGanDay(12);
+        String[] nhan = new String[thangChon.length];
+        for (int i = 0; i < thangChon.length; i++) {
+            nhan[i] = Ui.thang(thangChon[i]);
+        }
+        thang = state == null ? thangChon[0] : state.getString("thang", thangChon[0]);
+        Ui.danhSachChon(binding.edtThang, nhan);
+        binding.edtThang.setText(Ui.thang(thang), false);
+        binding.edtThang.setOnItemClickListener((parent, v, position, id) -> {
+            thang = thangChon[position];
+            taiDuLieu();
+        });
         binding.txtLoi.setOnClickListener(v -> taiDuLieu());
         taiDuLieu();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString("thang", thang);
     }
 
     private void taiDuLieu() {
         binding.progress.setVisibility(View.VISIBLE);
         binding.txtLoi.setVisibility(View.GONE);
         ReportRepository repository = new ReportRepository(requireContext());
-        Async.run(repository::tai,
+        int lan = ++lanTai;
+        String thangTai = thang;
+        Async.run(() -> repository.tai(thangTai),
                 new Async.Callback<ReportRepository.DuLieu>() {
                     @Override
                     public void onSuccess(ReportRepository.DuLieu result) {
-                        if (binding == null) {
+                        if (binding == null || lan != lanTai) {
                             return;
                         }
                         binding.progress.setVisibility(View.GONE);
                         hienChiSo(result);
+                        hienConNo(result);
                         veDoanhThu(binding.chartDoanhThu, result.doanhThu6Thang);
                         veCongNo(binding.chartCongNo, result.daThu, result.conNo);
                         veSuCo(binding.chartSuCo, result.suCo);
                         veDichVu(result.dichVu);
+                        veTienIch(result.tienIch);
                     }
 
                     @Override
                     public void onError(Exception error) {
-                        if (binding == null || Ui.hetPhien(requireActivity(), error)) {
+                        if (binding == null || Ui.hetPhien(requireActivity(), error) || lan != lanTai) {
                             return;
                         }
                         binding.progress.setVisibility(View.GONE);
-                        binding.txtLoi.setText(ApiException.thongBao(error) + "\nChạm để thử lại");
+                        binding.txtLoi.setText(getString(R.string.cham_thu_lai, ApiException.thongBao(error)));
                         binding.txtLoi.setVisibility(View.VISIBLE);
                     }
                 });
     }
 
-    /** "2026-12" → "12/2026". */
-    private static String nhanThang(String thang) {
-        return thang.substring(5) + "/" + thang.substring(0, 4);
-    }
-
     private void hienChiSo(ReportRepository.DuLieu duLieu) {
         BigDecimal tong = duLieu.daThu.add(duLieu.conNo);
 
-        binding.statDoanhThu.txtNhan.setText(R.string.doanh_thu_thang_nay);
+        icon(binding.statDoanhThu, R.drawable.ic_chart);
+        binding.statDoanhThu.txtNhan.setText(R.string.doanh_thu_trong_thang);
         binding.statDoanhThu.txtGiaTri.setText(Ui.tien(duLieu.daThu));
-        binding.statDoanhThu.txtPhu.setText("Hóa đơn tháng " + nhanThang(duLieu.thangNay));
+        binding.statDoanhThu.txtPhu.setText(getString(R.string.hoa_don_thang_x, Ui.thang(duLieu.thang)));
 
+        icon(binding.statTyLe, R.drawable.ic_payments);
         binding.statTyLe.txtNhan.setText(R.string.ty_le_thu);
         binding.statTyLe.txtGiaTri.setText(tong.signum() == 0 ? "—"
-                : Math.round(duLieu.daThu.doubleValue() * 100 / tong.doubleValue()) + "%");
-        binding.statTyLe.txtPhu.setText("trên tổng phải thu");
+                : getString(R.string.phan_tram, BaoCao.phanTramThu(duLieu.daThu, tong)));
+        binding.statTyLe.txtPhu.setText(getString(R.string.stat_tren_tong));
 
+        icon(binding.statDaThu, R.drawable.ic_receipt);
         binding.statDaThu.txtNhan.setText(R.string.da_thu);
         binding.statDaThu.txtGiaTri.setText(Ui.tien(duLieu.daThu));
-        binding.statDaThu.txtPhu.setText("tháng này");
+        binding.statDaThu.txtPhu.setText(getString(R.string.so_hoa_don_da_thu,
+                duLieu.soHoaDon - duLieu.chuaDong.size(), duLieu.soHoaDon));
 
+        icon(binding.statConNo, R.drawable.ic_fee);
         binding.statConNo.txtNhan.setText(R.string.con_no);
         binding.statConNo.txtGiaTri.setText(Ui.tien(duLieu.conNo));
         binding.statConNo.txtGiaTri.setTextColor(ContextCompat.getColor(requireContext(), R.color.chart_debt));
-        binding.statConNo.txtPhu.setText("chưa thanh toán");
+        binding.statConNo.txtPhu.setText(getString(R.string.so_hoa_don_chua_dong, duLieu.chuaDong.size()));
+
+        icon(binding.statLapDay, R.drawable.ic_apartment);
+        binding.statLapDay.txtNhan.setText(R.string.ty_le_lap_day);
+        binding.statLapDay.txtGiaTri.setText(duLieu.soCanHo == 0 ? "—"
+                : getString(R.string.phan_tram, CanHo.phanTramLapDay(duLieu.soCanTrong, duLieu.soCanHo)));
+        binding.statLapDay.txtPhu.setText(getString(R.string.co_nguoi_o_tren_tong,
+                duLieu.soCanHo - duLieu.soCanTrong, duLieu.soCanHo));
+
+        BaoCao.ThoiGianXuLy xuLy = duLieu.thoiGianXuLy;
+        icon(binding.statXuLy, R.drawable.ic_build);
+        binding.statXuLy.txtNhan.setText(R.string.xu_ly_su_co_tb);
+        binding.statXuLy.txtGiaTri.setText(xuLy.soSuCo == 0 ? "—" : thoiGian(xuLy.trungBinhPhut));
+        binding.statXuLy.txtPhu.setText(xuLy.soSuCo == 0 ? getString(R.string.chua_co_su_co_hoan_tat)
+                : getString(R.string.xu_ly_tren_x_su_co, xuLy.soSuCo));
+    }
+
+    private static void icon(ViewStatBinding stat, int icon) {
+        stat.icon.setImageResource(icon);
+        stat.icon.setVisibility(View.VISIBLE);
+    }
+
+    /** Who has not paid the chosen month yet; a row opens the invoice. */
+    private void hienConNo(ReportRepository.DuLieu duLieu) {
+        binding.dsConNo.removeAllViews();
+        binding.txtConNo.setText(duLieu.soHoaDon == 0 ? getString(R.string.chua_co_hoa_don_thang)
+                : duLieu.chuaDong.isEmpty() ? getString(R.string.da_dong_du, duLieu.soHoaDon)
+                : getString(R.string.con_no_ghi_chu));
+        for (HoaDon hd : duLieu.chuaDong) {
+            ItemFeeLineBinding dong = ItemFeeLineBinding.inflate(getLayoutInflater(), binding.dsConNo, true);
+            List<String> ten = duLieu.nguoiO.get(hd.canHoId);
+            dong.txtTen.setText(getString(R.string.can_x, hd.maCanHo));
+            dong.txtCach.setText(Ui.cham(ten == null || ten.isEmpty() ? getString(R.string.can_ho_trong)
+                    : TextUtils.join(", ", ten), "QUA_HAN".equals(hd.trangThai) ? getString(R.string.qua_han) : null));
+            dong.txtThanhTien.setText(Ui.tien(hd.tongTien));
+            dong.getRoot().setOnClickListener(v ->
+                    moHoaDon.launch(InvoiceDetailActivity.intent(requireContext(), hd.id)));
+        }
+    }
+
+    /** 3010 → "2 ngày 2 giờ", 150 → "2 giờ 30 phút", 45 → "45 phút". */
+    private String thoiGian(long phut) {
+        int ngay = (int) (phut / 1440);
+        int gio = (int) (phut % 1440 / 60);
+        if (ngay > 0) {
+            return getString(R.string.thoi_gian_ngay_gio, ngay, gio);
+        }
+        return gio > 0 ? getString(R.string.thoi_gian_gio_phut, gio, (int) (phut % 60))
+                : getString(R.string.thoi_gian_phut, (int) phut);
     }
 
     private void veDoanhThu(BarChart chart, Map<String, BigDecimal> doanhThu) {
@@ -120,7 +212,7 @@ public class ReportFragment extends Fragment {
         List<String> labels = new ArrayList<>();
         for (Map.Entry<String, BigDecimal> thang : doanhThu.entrySet()) {
             entries.add(new BarEntry(entries.size(), thang.getValue().floatValue() / 1_000_000f));
-            labels.add(nhanThang(thang.getKey()));
+            labels.add(Ui.thang(thang.getKey()));
         }
         BarDataSet dataSet = new BarDataSet(entries, getString(R.string.doanh_thu_6_thang));
         dataSet.setColor(ContextCompat.getColor(requireContext(), R.color.brand));
@@ -155,15 +247,15 @@ public class ReportFragment extends Fragment {
     private void veCongNo(PieChart chart, BigDecimal daThu, BigDecimal conNo) {
         int textColor = mauChu();
         float tong = daThu.floatValue() + conNo.floatValue();
-        float tyLeDaThu = tong == 0 ? 0 : daThu.floatValue() * 100f / tong;
 
         PieDataSet dataSet = new PieDataSet(Arrays.asList(
-                new PieEntry(daThu.floatValue(), "Đã thu"),
-                new PieEntry(conNo.floatValue(), "Còn nợ")), "");
+                new PieEntry(daThu.floatValue(), getString(R.string.da_thu)),
+                new PieEntry(conNo.floatValue(), getString(R.string.con_no))), "");
         dataSet.setColors(ContextCompat.getColor(requireContext(), R.color.brand),
                 ContextCompat.getColor(requireContext(), R.color.chart_debt));
         dataSet.setSliceSpace(2f);
-        dataSet.setValueTextColor(Color.WHITE);
+        // The slices turn pale in dark mode, where white would be unreadable.
+        dataSet.setValueTextColor(ContextCompat.getColor(requireContext(), R.color.m3_on_primary));
         dataSet.setValueTextSize(12f);
         PieData data = new PieData(dataSet);
         data.setValueFormatter(anSoKhong("%.0f%%"));
@@ -171,15 +263,15 @@ public class ReportFragment extends Fragment {
         chart.setUsePercentValues(true);
         chart.setDrawEntryLabels(false);
         chart.setHoleColor(Color.TRANSPARENT);
-        chart.setCenterText(String.format(java.util.Locale.US, "%.0f%%\nđã thu", tyLeDaThu));
+        chart.setCenterText(getString(R.string.phan_tram_da_thu, BaoCao.phanTramThu(daThu, daThu.add(conNo))));
         chart.setCenterTextColor(textColor);
         chart.setCenterTextSize(16f);
         chart.getDescription().setEnabled(false);
         chart.getLegend().setTextColor(textColor);
-        chart.setContentDescription("Đã thu " + Ui.tien(daThu) + ", còn nợ " + Ui.tien(conNo));
+        chart.setContentDescription(getString(R.string.mo_ta_bieu_do_thu, Ui.tien(daThu), Ui.tien(conNo)));
         if (tong == 0) {
             chart.clear(); // an empty pie would draw nothing but "0%"; show the "no data" text instead
-            chart.setNoDataText("Chưa có hóa đơn tháng này");
+            chart.setNoDataText(getString(R.string.chua_co_hoa_don_thang));
             chart.setNoDataTextColor(textColor);
             return;
         }
@@ -196,18 +288,30 @@ public class ReportFragment extends Fragment {
         veNgang(chart, nhan, getString(R.string.su_co_theo_trang_thai));
     }
 
-    private static final String[] NHAN_DICH_VU = {"Thang máy", "Dịch vụ", "Khách thăm"};
-
     /** Total registrations per kind, plus a line saying how many still wait for approval. */
     private void veDichVu(Map<String, int[]> dichVu) {
         Map<String, Integer> tong = new LinkedHashMap<>();
+        String[] nhan = getResources().getStringArray(R.array.loai_dang_ky);
         int thangMayCho = dichVu.get("THANG_MAY")[1];
         int dichVuCho = dichVu.get("DICH_VU")[1];
         for (int i = 0; i < BaoCao.LOAI_DICH_VU.length; i++) {
-            tong.put(NHAN_DICH_VU[i], dichVu.get(BaoCao.LOAI_DICH_VU[i])[0]);
+            tong.put(nhan[i], dichVu.get(BaoCao.LOAI_DICH_VU[i])[0]);
         }
-        binding.txtDichVuCho.setText("Đang chờ duyệt: " + thangMayCho + " thang máy · " + dichVuCho + " dịch vụ");
+        binding.txtDichVuCho.setText(getString(R.string.dang_cho_duyet_dv, thangMayCho, dichVuCho));
         veNgang(binding.chartDichVu, tong, getString(R.string.dang_ky_dich_vu_bao_cao));
+    }
+
+    /** Top facilities by booked places; the most booked one is also named in the line above the chart. */
+    private void veTienIch(Map<String, Integer> tienIch) {
+        if (tienIch.isEmpty()) {
+            binding.txtTienIch.setText(R.string.tien_ich_chua_co_luot);
+            binding.chartTienIch.setVisibility(View.GONE);
+            return;
+        }
+        Map.Entry<String, Integer> dauBang = tienIch.entrySet().iterator().next();
+        binding.txtTienIch.setText(getString(R.string.tien_ich_ghi_chu, dauBang.getKey(), dauBang.getValue()));
+        binding.chartTienIch.setVisibility(View.VISIBLE);
+        veNgang(binding.chartTienIch, tienIch, getString(R.string.tien_ich_dung_nhieu_nhat));
     }
 
     /** Horizontal bars, first map entry drawn on top; values are counts. */

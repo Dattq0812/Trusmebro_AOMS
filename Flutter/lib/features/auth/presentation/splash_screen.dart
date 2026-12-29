@@ -7,34 +7,39 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    final colors = context.appColors;
+    return Scaffold(
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.apartment_rounded,
-              size: 64,
-              color: AppTheme.primary,
-            ),
-            SizedBox(height: 16),
-            Text(
-              'AOMS',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.navy,
-                letterSpacing: 1.2,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.apartment_rounded,
+                size: 64,
+                color: colors.primary,
               ),
-            ),
-            SizedBox(height: 6),
-            Text(
-              'Hệ thống quản lý vận hành chung cư',
-              style: TextStyle(color: AppTheme.textSecondary),
-            ),
-            SizedBox(height: 28),
-            CircularProgressIndicator(),
-          ],
+              const SizedBox(height: 16),
+              Text(
+                'AOMS',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  color: colors.navy,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Hệ thống quản lý vận hành chung cư',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: colors.textSecondary),
+              ),
+              const SizedBox(height: 28),
+              const CircularProgressIndicator(),
+            ],
+          ),
         ),
       ),
     );

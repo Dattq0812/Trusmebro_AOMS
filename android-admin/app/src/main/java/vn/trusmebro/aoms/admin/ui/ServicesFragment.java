@@ -9,7 +9,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
@@ -36,25 +35,28 @@ import vn.trusmebro.aoms.admin.data.ServiceRepository;
 import vn.trusmebro.aoms.admin.databinding.DialogFacilityBinding;
 import vn.trusmebro.aoms.admin.databinding.DialogSlotBinding;
 import vn.trusmebro.aoms.admin.databinding.FragmentListBinding;
-import vn.trusmebro.aoms.admin.model.CanHo;
 import vn.trusmebro.aoms.admin.model.DangKy;
+import vn.trusmebro.aoms.admin.model.DatTienIch;
 import vn.trusmebro.aoms.admin.model.TienIch;
+import vn.trusmebro.aoms.admin.model.ToaNha;
 
 /**
  * Residents' services for the manager: facilities and their bookable time slots (capacity is
- * enforced by the backend in a transaction), then elevator, service and visitor registrations.
+ * enforced by the backend in a transaction), upcoming bookings, then elevator, service and visitor registrations.
  */
 public class ServicesFragment extends Fragment {
-    private static final String[] LOAI = {null, ServiceRepository.THANG_MAY, ServiceRepository.DICH_VU,
+    /** Registration list behind each tab; null for the facility and booking tabs. */
+    private static final String[] LOAI = {null, null, ServiceRepository.THANG_MAY, ServiceRepository.DICH_VU,
             ServiceRepository.KHACH_THAM};
 
     private FragmentListBinding binding;
     private ServiceRepository repository;
     private int tab;
-    /** Building name → id, from the apartment list (there is no /toa-nha endpoint). */
+    /** Building name → id. */
     private final Map<String, Integer> toaNha = new LinkedHashMap<>();
 
     private final CardAdapter<TienIch> tienIchAdapter = new CardAdapter<>(this::hienTienIch);
+    private final CardAdapter<DatTienIch> luotDatAdapter = new CardAdapter<>(this::hienLuotDat);
     private final CardAdapter<DangKy> dangKyAdapter = new CardAdapter<>(this::hienDangKy);
 
     private interface Viec {
@@ -71,9 +73,9 @@ public class ServicesFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         repository = new ServiceRepository(requireContext());
         tab = state == null ? 0 : state.getInt("tab");
-        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), Ui.soCot(view)));
+        Ui.luoi(binding.recycler);
         binding.tabs.setVisibility(View.VISIBLE);
-        for (int text : new int[]{R.string.tab_tien_ich, R.string.tab_thang_may, R.string.tab_dich_vu, R.string.tab_khach_tham}) {
+        for (int text : new int[]{R.string.tab_tien_ich, R.string.tab_luot_dat, R.string.tab_thang_may, R.string.tab_dich_vu, R.string.tab_khach_tham}) {
             binding.tabs.addTab(binding.tabs.newTab().setText(text), false);
         }
         binding.tabs.selectTab(binding.tabs.getTabAt(tab));
@@ -93,7 +95,8 @@ public class ServicesFragment extends Fragment {
             }
         });
         binding.fab.setText(R.string.them_tien_ich);
-        binding.fab.setOnClickListener(v -> themTienIch());
+        binding.fab.setOnClickListener(v -> moFormTienIch(null));
+        Ui.iconTrong(binding.txtTrangThai, R.drawable.ic_calendar);
         binding.swipe.setOnRefreshListener(this::taiDuLieu);
         taiDuLieu();
     }
@@ -114,17 +117,25 @@ public class ServicesFragment extends Fragment {
             ApartmentRepository canHoRepo = new ApartmentRepository(requireContext());
             Async.run(() -> {
                 if (toaNha.isEmpty()) {
-                    for (CanHo canHo : canHoRepo.danhSach()) {
-                        toaNha.put(canHo.tenToaNha, canHo.toaNhaId);
-                    }
+                    toaNha.putAll(ToaNha.theoTen(canHoRepo.toaNha()));
                 }
                 return repository.tienIch();
             }, new Callback<List<TienIch>>(dangTab) {
                 @Override
                 void hien(List<TienIch> rows) {
                     tienIchAdapter.setData(rows);
-                    binding.txtTomTat.setText(rows.size() + " tiện ích");
-                    hienTrangThai(rows.isEmpty() ? "Chưa có tiện ích.\nBấm \"Thêm tiện ích\" để tạo." : null);
+                    binding.txtTomTat.setText(getString(R.string.so_tien_ich, rows.size()));
+                    hienTrangThai(rows.isEmpty() ? getString(R.string.chua_co_tien_ich) : null);
+                }
+            });
+        } else if (dangTab == 1) {
+            binding.recycler.setAdapter(luotDatAdapter);
+            Async.run(repository::luotDatSapToi, new Callback<List<DatTienIch>>(dangTab) {
+                @Override
+                void hien(List<DatTienIch> rows) {
+                    luotDatAdapter.setData(rows);
+                    binding.txtTomTat.setText(getString(R.string.so_luot_dat, rows.size()));
+                    hienTrangThai(rows.isEmpty() ? getString(R.string.chua_co_luot_dat) : null);
                 }
             });
         } else {
@@ -139,7 +150,8 @@ public class ServicesFragment extends Fragment {
                     for (DangKy row : rows) {
                         cho += "CHO_DUYET".equals(row.trangThai) ? 1 : 0;
                     }
-                    binding.txtTomTat.setText(rows.size() + " đăng ký" + (dangTab == 3 ? "" : " · " + cho + " chờ duyệt"));
+                    binding.txtTomTat.setText(ServiceRepository.KHACH_THAM.equals(LOAI[dangTab]) ? getString(R.string.so_dang_ky, rows.size())
+                            : getString(R.string.so_dang_ky_cho, rows.size(), cho));
                     hienTrangThai(rows.isEmpty() ? getString(R.string.khong_co_du_lieu) : null);
                 }
             });
@@ -172,8 +184,9 @@ public class ServicesFragment extends Fragment {
             binding.swipe.setRefreshing(false);
             binding.txtTomTat.setText("");
             tienIchAdapter.setData(Collections.emptyList());
+            luotDatAdapter.setData(Collections.emptyList());
             dangKyAdapter.setData(Collections.emptyList());
-            hienTrangThai(ApiException.thongBao(error) + "\nKéo xuống để thử lại");
+            hienTrangThai(getString(R.string.keo_thu_lai, ApiException.thongBao(error)));
         }
     }
 
@@ -182,47 +195,80 @@ public class ServicesFragment extends Fragment {
     private void hienTienIch(vn.trusmebro.aoms.admin.databinding.ItemCardBinding b, TienIch ti) {
         b.txtTieuDe.setText(ti.ten);
         if (ti.dangHoatDong) {
-            Ui.nhan(b.txtNhan, "Đang mở", R.color.status_ok_bg, R.color.status_ok_fg);
+            Ui.nhan(b.txtNhan, getString(R.string.dang_mo), R.color.status_ok_bg, R.color.status_ok_fg);
         } else {
-            Ui.nhan(b.txtNhan, "Tạm ngưng", R.color.status_muted_bg, R.color.status_muted_fg);
+            Ui.nhan(b.txtNhan, getString(R.string.tam_ngung), R.color.status_muted_bg, R.color.status_muted_fg);
         }
         b.txtNhan.setVisibility(View.VISIBLE);
-        b.txtChiTiet.setText(tenToaNha(ti.toaNhaId) + " · Sức chứa " + ti.sucChua + " người"
-                + (ti.moTa == null || ti.moTa.isEmpty() ? "" : "\n" + ti.moTa));
+        b.txtChiTiet.setText(Ui.dong(getString(R.string.toa_suc_chua, tenToaNha(ti.toaNhaId), ti.sucChua), ti.moTa));
         StringBuilder khung = new StringBuilder();
         for (TienIch.KhungGio kg : ti.khungGio) {
             if (khung.length() > 0) khung.append('\n');
             khung.append(Ui.thoiGianTuServer(kg.batDau)).append("–").append(Ui.thoiGianTuServer(kg.ketThuc).substring(11))
-                    .append(" · đã đặt ").append(kg.daDat).append('/').append(kg.sucChua)
-                    .append(kg.conTrong <= 0 ? " (hết chỗ)" : "");
+                    .append(getString(kg.conTrong <= 0 ? R.string.da_dat_het_cho : R.string.da_dat, kg.daDat, kg.sucChua));
         }
-        b.txtPhu.setText(khung.length() == 0 ? "Chưa có khung giờ sắp tới" : khung);
-        if (ti.dangHoatDong) {
+        b.txtPhu.setText(khung.length() == 0 ? getString(R.string.chua_co_khung_gio) : khung);
+        b.layoutNut.setVisibility(View.VISIBLE);
+        b.btnPhu.setText(R.string.sua);
+        b.btnPhu.setOnClickListener(v -> moFormTienIch(ti));
+        b.btnChinh.setVisibility(ti.dangHoatDong ? View.VISIBLE : View.GONE);
+        b.btnChinh.setText(R.string.them_khung_gio);
+        b.btnChinh.setOnClickListener(v -> themKhungGio(ti));
+    }
+
+    private void hienLuotDat(vn.trusmebro.aoms.admin.databinding.ItemCardBinding b, DatTienIch dat) {
+        b.txtTieuDe.setText(dat.tenTienIch);
+        b.txtChiTiet.setText(getString(R.string.tu_den, Ui.thoiGianTuServer(dat.batDau), Ui.thoiGianTuServer(dat.ketThuc)));
+        b.txtPhu.setText(Ui.cham(dat.hoTen, dat.maCanHo == null ? null : getString(R.string.can_x, dat.maCanHo),
+                getString(R.string.so_cho, dat.soLuong)));
+        b.layoutNut.setVisibility(View.VISIBLE);
+        b.btnChinh.setVisibility(View.GONE);
+        b.btnPhu.setText(R.string.huy_luot_dat);
+        b.btnPhu.setOnClickListener(v -> xacNhan(R.string.huy_luot_dat_hoi,
+                getString(R.string.huy_luot_dat_mo_ta, dat.hoTen, dat.tenTienIch, Ui.thoiGianTuServer(dat.batDau)),
+                R.string.huy_luot_dat, () -> repository.huyLuotDat(dat.id), getString(R.string.da_huy_luot_dat)));
+    }
+
+    /** Pill plus the one next step; an older server sends no status and gets neither. */
+    private void hienTrangThaiKhach(vn.trusmebro.aoms.admin.databinding.ItemCardBinding b, DangKy dk) {
+        boolean chuaDen = "DA_DANG_KY".equals(dk.trangThai);
+        boolean dangO = "DA_VAO".equals(dk.trangThai);
+        if (dk.trangThai == null) {
+            return;
+        }
+        b.txtNhan.setVisibility(View.VISIBLE);
+        Ui.nhan(b.txtNhan, getString(chuaDen ? R.string.khach_chua_den : dangO ? R.string.khach_dang_o : R.string.khach_da_ve),
+                chuaDen ? R.color.status_warn_bg : dangO ? R.color.status_ok_bg : R.color.status_muted_bg,
+                chuaDen ? R.color.status_warn_fg : dangO ? R.color.status_ok_fg : R.color.status_muted_fg);
+        if (chuaDen || dangO) {
+            int nut = chuaDen ? R.string.khach_vao : R.string.khach_ra;
             b.layoutNut.setVisibility(View.VISIBLE);
             b.btnPhu.setVisibility(View.GONE);
-            b.btnChinh.setText(R.string.them_khung_gio);
-            b.btnChinh.setOnClickListener(v -> themKhungGio(ti));
+            b.btnChinh.setText(nut);
+            b.btnChinh.setOnClickListener(v -> xacNhan(nut, getString(R.string.khach_mo_ta, dk.tenKhach, dk.maCanHo), nut,
+                    () -> repository.trangThaiKhach(dk.id, chuaDen ? "DA_VAO" : "DA_RA"), getString(R.string.da_ghi_nhan_khach, dk.tenKhach)));
         }
     }
 
     private void hienDangKy(vn.trusmebro.aoms.admin.databinding.ItemCardBinding b, DangKy dk) {
         String loai = LOAI[tab];
         if (ServiceRepository.KHACH_THAM.equals(loai)) {
+            hienTrangThaiKhach(b, dk);
             b.txtTieuDe.setText(dk.tenKhach);
-            b.txtChiTiet.setText("Đến căn " + dk.maCanHo + (dk.giayTo == null ? "" : " · Giấy tờ: " + dk.giayTo)
-                    + "\nTừ " + Ui.thoiGianTuServer(dk.batDau) + " đến " + Ui.thoiGianTuServer(dk.ketThuc));
+            b.txtChiTiet.setText(Ui.dong(
+                    Ui.cham(getString(R.string.khach_den_can, dk.maCanHo), dk.giayTo == null ? null : getString(R.string.giay_to_x, dk.giayTo)),
+                    getString(R.string.tu_den, Ui.thoiGianTuServer(dk.batDau), Ui.thoiGianTuServer(dk.ketThuc))));
         } else if (ServiceRepository.THANG_MAY.equals(loai)) {
             Ui.nhanDuyet(b.txtNhan, dk.trangThai);
-            b.txtTieuDe.setText("Căn " + dk.maCanHo + " · chuyển đồ");
-            b.txtChiTiet.setText("Ngày " + Ui.ngayTuServer(dk.ngayChuyen) + ", " + Ui.gio(dk.gioBatDau)
-                    + "–" + Ui.gio(dk.gioKetThuc));
+            b.txtTieuDe.setText(getString(R.string.can_chuyen_do, dk.maCanHo));
+            b.txtChiTiet.setText(getString(R.string.ngay_gio, Ui.ngayTuServer(dk.ngayChuyen), Ui.gio(dk.gioBatDau), Ui.gio(dk.gioKetThuc)));
         } else {
             Ui.nhanDuyet(b.txtNhan, dk.trangThai);
             b.txtTieuDe.setText(dk.tenDichVu);
-            b.txtChiTiet.setText("Căn " + dk.maCanHo + (dk.moTa == null || dk.moTa.isEmpty() ? "" : "\n" + dk.moTa));
+            b.txtChiTiet.setText(Ui.dong(getString(R.string.can_x, dk.maCanHo), dk.moTa));
         }
-        b.txtPhu.setText((dk.ghiChu == null || dk.ghiChu.isEmpty() ? "" : "Ghi chú: " + dk.ghiChu + "\n")
-                + "Gửi lúc " + Ui.thoiGianTuServer(dk.taoLuc));
+        b.txtPhu.setText(Ui.dong(dk.ghiChu == null || dk.ghiChu.isEmpty() ? null : getString(R.string.ghi_chu_x, dk.ghiChu),
+                getString(R.string.gui_luc, Ui.thoiGianTuServer(dk.taoLuc))));
         if ("CHO_DUYET".equals(dk.trangThai)) {
             b.layoutNut.setVisibility(View.VISIBLE);
             b.btnPhu.setText(R.string.tu_choi);
@@ -236,47 +282,68 @@ public class ServicesFragment extends Fragment {
         for (Map.Entry<String, Integer> e : toaNha.entrySet()) {
             if (e.getValue() == id) return e.getKey();
         }
-        return "Tòa #" + id;
+        return getString(R.string.toa_so, id);
     }
 
     // --- Actions ---
 
     private void quyetDinh(String loai, DangKy dk, boolean duyet, CharSequence moTa) {
+        xacNhan(duyet ? R.string.duyet_dang_ky_hoi : R.string.tu_choi_dang_ky_hoi, getString(R.string.quyet_dinh_mo_ta, moTa),
+                duyet ? R.string.duyet : R.string.tu_choi, () -> repository.quyetDinh(loai, dk.id, duyet),
+                getString(duyet ? R.string.da_duyet : R.string.da_tu_choi));
+    }
+
+    private void xacNhan(int tieuDe, String moTa, int nut, Viec viec, String thanhCong) {
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(duyet ? "Duyệt đăng ký?" : "Từ chối đăng ký?")
-                .setMessage(moTa + "\nCư dân sẽ thấy kết quả trong app của họ.")
-                .setNegativeButton(R.string.huy, null)
-                .setPositiveButton(duyet ? R.string.duyet : R.string.tu_choi, (d, w) ->
-                        luu(() -> repository.quyetDinh(loai, dk.id, duyet), duyet ? "Đã duyệt" : "Đã từ chối", null, null))
+                .setTitle(tieuDe)
+                .setMessage(moTa)
+                .setNegativeButton(R.string.quay_lai, null)
+                .setPositiveButton(nut, (d, w) -> luu(viec, thanhCong, null, null))
                 .show();
     }
 
-    private void themTienIch() {
-        if (toaNha.isEmpty()) {
-            Snackbar.make(binding.getRoot(), "Chưa tải được danh sách tòa nhà, kéo xuống để thử lại", Snackbar.LENGTH_LONG).show();
+    /** cu = null adds a facility; editing cannot move it to another building but can pause it. */
+    private void moFormTienIch(TienIch cu) {
+        if (cu == null && toaNha.isEmpty()) {
+            Snackbar.make(binding.getRoot(), R.string.chua_tai_toa_nha, Snackbar.LENGTH_LONG).show();
             return;
         }
         DialogFacilityBinding form = DialogFacilityBinding.inflate(getLayoutInflater());
         List<String> ten = new ArrayList<>(toaNha.keySet());
         form.edtToaNha.setSimpleItems(ten.toArray(new String[0]));
-        if (ten.size() == 1) {
+        if (cu != null) {
+            form.edtToaNha.setText(tenToaNha(cu.toaNhaId), false);
+            form.layoutToaNha.setEnabled(false);
+            form.layoutTen.getEditText().setText(cu.ten);
+            form.layoutMoTa.getEditText().setText(cu.moTa);
+            form.layoutSucChua.getEditText().setText(String.valueOf(cu.sucChua));
+            form.swDangMo.setVisibility(View.VISIBLE);
+            form.swDangMo.setChecked(cu.dangHoatDong);
+        } else if (ten.size() == 1) {
             form.edtToaNha.setText(ten.get(0), false);
         }
         form.edtToaNha.setOnItemClickListener((p, v, pos, id) -> form.layoutToaNha.setError(null));
         Ui.xoaLoiKhiSua(form.layoutTen, form.layoutSucChua);
-        Ui.hopThoaiForm(requireContext(), getString(R.string.them_tien_ich), form.getRoot(), R.string.luu, dialog -> {
+        Ui.hopThoaiForm(requireContext(), getString(cu == null ? R.string.them_tien_ich : R.string.sua_tien_ich), form.getRoot(), R.string.luu, dialog -> {
             Integer toaNhaId = toaNha.get(String.valueOf(form.edtToaNha.getText()));
             String tenTienIch = Ui.chu(form.layoutTen);
             String moTa = Ui.chu(form.layoutMoTa);
             String sucChua = Ui.chu(form.layoutSucChua);
-            form.layoutToaNha.setError(toaNhaId == null ? "Chọn tòa nhà" : null);
-            form.layoutTen.setError(KiemTra.batBuoc(tenTienIch, "Tên tiện ích", 100));
+            form.layoutToaNha.setError(cu == null && toaNhaId == null ? getString(R.string.chon_toa_nha) : null);
+            form.layoutTen.setError(KiemTra.batBuoc(tenTienIch, getString(R.string.ten_tien_ich), 100));
             form.layoutSucChua.setError(KiemTra.sucChua(sucChua, 10000));
             if (!Ui.hopLe(form.layoutToaNha, form.layoutTen, form.layoutSucChua)) {
                 return false;
             }
-            luu(() -> repository.taoTienIch(toaNhaId, tenTienIch, moTa.isEmpty() ? null : moTa, Integer.parseInt(sucChua)),
-                    "Đã thêm " + tenTienIch, dialog, form.layoutTen);
+            boolean dangMo = form.swDangMo.isChecked();
+            if (cu == null) {
+                luu(() -> repository.taoTienIch(toaNhaId, tenTienIch, moTa.isEmpty() ? null : moTa, Integer.parseInt(sucChua)),
+                        getString(R.string.da_them_x, tenTienIch), dialog, form.layoutTen);
+            } else {
+                // A refusal is about bookings that no longer fit, so it belongs under the capacity.
+                luu(() -> repository.suaTienIch(cu.id, tenTienIch, moTa, Integer.parseInt(sucChua), dangMo),
+                        getString(R.string.da_luu_x, tenTienIch), dialog, form.layoutSucChua);
+            }
             return false;
         });
     }
@@ -287,7 +354,7 @@ public class ServicesFragment extends Fragment {
         String[] ngay = {null};
         int[][] gio = {null, null}; // {hour, minute} for start and end
         form.edtSucChua.setText(String.valueOf(ti.sucChua));
-        form.layoutSucChua.setHelperText("Tối đa " + ti.sucChua + " (sức chứa tiện ích)");
+        form.layoutSucChua.setHelperText(getString(R.string.toi_da_suc_chua, ti.sucChua));
         View.OnClickListener chonNgay = v -> Ui.chonNgay(getChildFragmentManager(), getString(R.string.ngay), ngay[0], iso -> {
             ngay[0] = iso;
             form.edtNgay.setText(Ui.hienNgay(iso));
@@ -299,9 +366,9 @@ public class ServicesFragment extends Fragment {
         chonGio(form.layoutKetThuc, gio, 1, 19);
         Ui.xoaLoiKhiSua(form.layoutSucChua);
         Ui.hopThoaiForm(requireContext(), getString(R.string.them_khung_gio) + " · " + ti.ten, form.getRoot(), R.string.luu, dialog -> {
-            form.layoutNgay.setError(ngay[0] == null ? "Chọn ngày" : null);
-            form.layoutBatDau.setError(gio[0] == null ? "Chọn giờ" : null);
-            form.layoutKetThuc.setError(gio[1] == null ? "Chọn giờ" : null);
+            form.layoutNgay.setError(ngay[0] == null ? getString(R.string.chon_ngay) : null);
+            form.layoutBatDau.setError(gio[0] == null ? getString(R.string.chon_gio) : null);
+            form.layoutKetThuc.setError(gio[1] == null ? getString(R.string.chon_gio) : null);
             String sucChua = Ui.chu(form.layoutSucChua);
             form.layoutSucChua.setError(KiemTra.sucChua(sucChua, ti.sucChua));
             if (!Ui.hopLe(form.layoutNgay, form.layoutBatDau, form.layoutKetThuc, form.layoutSucChua)) {
@@ -316,7 +383,7 @@ public class ServicesFragment extends Fragment {
                 return false;
             }
             luu(() -> repository.taoKhungGio(ti.id, batDau, ketThuc, Integer.parseInt(sucChua)),
-                    "Đã thêm khung giờ cho " + ti.ten, dialog, form.layoutSucChua);
+                    getString(R.string.da_them_khung_gio, ti.ten), dialog, form.layoutSucChua);
             return false;
         });
     }
@@ -389,7 +456,7 @@ public class ServicesFragment extends Fragment {
                 binding.swipe.setRefreshing(false);
                 if (dialog != null && dialog.isShowing()) {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                    noiBaoLoi.setError(ApiException.thongBao(error));
+                    Ui.baoLoi(noiBaoLoi, error);
                 } else {
                     Snackbar.make(binding.getRoot(), ApiException.thongBao(error), Snackbar.LENGTH_LONG).show();
                     taiDuLieu();

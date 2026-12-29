@@ -10,19 +10,15 @@ import 'package:flutter_apt/features/billing/presentation/billing_provider.dart'
 class InvoiceDetailScreen extends ConsumerWidget {
   final int invoiceId;
 
-  const InvoiceDetailScreen({
-    super.key,
-    required this.invoiceId,
-  });
+  const InvoiceDetailScreen({super.key, required this.invoiceId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.appColors;
     final invoiceAsync = ref.watch(invoiceDetailProvider(invoiceId));
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Hóa đơn #$invoiceId'),
-      ),
+      appBar: AppBar(title: Text('Hóa đơn #$invoiceId')),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(invoiceDetailProvider(invoiceId));
@@ -37,10 +33,66 @@ class InvoiceDetailScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(invoiceDetailProvider(invoiceId)),
           ),
           data: (invoice) {
+            final overdueDays = invoice.overdueDays;
+            final daysLeft = invoice.daysUntilDue;
+
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(20),
               children: [
+                if (overdueDays > 0) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: colors.dangerSoft,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.warning_amber_rounded, color: colors.danger),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Hóa đơn đã quá hạn $overdueDays ngày (hạn nộp ${formatDate(invoice.hanNop)}). Vui lòng thanh toán sớm.',
+                            style: TextStyle(
+                              color: colors.danger,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ] else if (invoice.isDueSoon) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: colors.warningSoft,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.schedule_rounded, color: colors.warning),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            daysLeft == 0
+                                ? 'Hóa đơn đến hạn thanh toán trong hôm nay.'
+                                : 'Hóa đơn sắp đến hạn thanh toán (còn $daysLeft ngày).',
+                            style: TextStyle(
+                              color: colors.warning,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
@@ -52,14 +104,14 @@ class InvoiceDetailScreen extends ConsumerWidget {
                             Expanded(
                               child: Text(
                                 formatMonthLabel(invoice.thang),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800,
-                                  color: AppTheme.navy,
+                                  color: colors.navy,
                                 ),
                               ),
                             ),
-                            StatusBadge(code: invoice.trangThai),
+                            StatusBadge(code: invoice.effectiveStatus),
                           ],
                         ),
                         const SizedBox(height: 14),
@@ -70,27 +122,103 @@ class InvoiceDetailScreen extends ConsumerWidget {
                         InfoRow(
                           label: 'Hạn nộp',
                           value: formatDate(invoice.hanNop),
+                          valueStyle: invoice.isOverdue
+                              ? TextStyle(
+                                  color: colors.danger,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                )
+                              : null,
                         ),
+                        InfoRow(
+                          label: 'Nguồn phát hành',
+                          value: invoice.isAutoIssued
+                              ? 'Tự động theo hợp đồng'
+                              : 'Phát hành thủ công',
+                        ),
+                        if (invoice.hopDongId != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: () => context.push(
+                                  '/contracts/${invoice.hopDongId}',
+                                ),
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                icon: const Icon(
+                                  Icons.description_outlined,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  'Xem hợp đồng #${invoice.hopDongId}',
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (invoice.maCanhBao != null) ...[
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Cấp cảnh báo',
+                                style: TextStyle(
+                                  color: colors.textSecondary,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              StatusBadge(code: invoice.maCanhBao!),
+                            ],
+                          ),
+                        ],
+                        if (invoice.hasPenalty) ...[
+                          const SizedBox(height: 6),
+                          if (invoice.tienGoc != null)
+                            InfoRow(
+                              label: 'Tiền gốc',
+                              value: formatCurrency(invoice.tienGoc!),
+                            ),
+                          InfoRow(
+                            label: 'Phụ thu quá hạn',
+                            value: formatCurrency(invoice.tienPhat),
+                            valueStyle: TextStyle(
+                              color: colors.danger,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 8),
                         const Divider(),
                         const SizedBox(height: 10),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Tổng thanh toán',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.navy,
+                            Expanded(
+                              child: Text(
+                                'Tổng thanh toán',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.navy,
+                                ),
                               ),
                             ),
                             Text(
                               formatCurrency(invoice.tongTien),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800,
-                                color: AppTheme.primary,
+                                color: colors.primary,
                               ),
                             ),
                           ],
@@ -104,16 +232,20 @@ class InvoiceDetailScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 Card(
                   child: invoice.chiTiet.isEmpty
-                      ? const Padding(
-                          padding: EdgeInsets.all(18),
+                      ? Padding(
+                          padding: const EdgeInsets.all(18),
                           child: Text(
                             'Chưa có dòng chi tiết khoản phí.',
-                            style: TextStyle(color: AppTheme.textSecondary),
+                            style: TextStyle(color: colors.textSecondary),
                           ),
                         )
                       : Column(
                           children: [
-                            for (var i = 0; i < invoice.chiTiet.length; i++) ...[
+                            for (
+                              var i = 0;
+                              i < invoice.chiTiet.length;
+                              i++
+                            ) ...[
                               if (i > 0)
                                 const Divider(indent: 16, endIndent: 16),
                               Padding(
@@ -126,32 +258,55 @@ class InvoiceDetailScreen extends ConsumerWidget {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
-                                            invoice.chiTiet[i].tenKhoan,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              color: AppTheme.navy,
-                                              fontSize: 14,
-                                            ),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  invoice.chiTiet[i].tenKhoan,
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.w600,
+                                                    color:
+                                                        invoice
+                                                            .chiTiet[i]
+                                                            .isPenalty
+                                                        ? colors.danger
+                                                        : colors.navy,
+                                                    fontSize: 14,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (invoice.chiTiet[i].isPenalty)
+                                                Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                        left: 6,
+                                                      ),
+                                                  child: StatusBadge(
+                                                    code: 'QUA_HAN',
+                                                    customLabel: 'Phụ thu',
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                           const SizedBox(height: 4),
                                           Text(
                                             'SL: ${formatNumber(invoice.chiTiet[i].soLuong)} × ${formatCurrency(invoice.chiTiet[i].donGia)}',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
-                                              color: AppTheme.textSecondary,
+                                              color: colors.textSecondary,
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
+                                    const SizedBox(width: 10),
                                     Text(
                                       formatCurrency(
                                         invoice.chiTiet[i].thanhTien,
                                       ),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w700,
-                                        color: AppTheme.textPrimary,
+                                        color: colors.textPrimary,
                                         fontSize: 14,
                                       ),
                                     ),
@@ -167,18 +322,18 @@ class InvoiceDetailScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppTheme.infoSoft,
+                      color: colors.infoSoft,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.hourglass_top_rounded, color: AppTheme.info),
-                        SizedBox(width: 12),
+                        Icon(Icons.hourglass_top_rounded, color: colors.info),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Hóa đơn đang có yêu cầu thanh toán chờ Ban quản lý duyệt.',
+                            'Hóa đơn đang có yêu cầu thanh toán chờ xác nhận hoặc xử lý. Xem lịch sử giao dịch để tiếp tục nếu là giả lập.',
                             style: TextStyle(
-                              color: AppTheme.info,
+                              color: colors.info,
                               fontWeight: FontWeight.w600,
                               fontSize: 13,
                             ),
@@ -192,7 +347,8 @@ class InvoiceDetailScreen extends ConsumerWidget {
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton.icon(
-                      onPressed: () => context.push('/billing/${invoice.id}/pay'),
+                      onPressed: () =>
+                          context.push('/billing/${invoice.id}/pay'),
                       icon: const Icon(Icons.payment_rounded),
                       label: const Text('Tạo yêu cầu thanh toán'),
                     ),
@@ -218,6 +374,7 @@ class _ReceiptCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.appColors;
     final receiptAsync = ref.watch(receiptProvider(invoiceId));
 
     return receiptAsync.when(
@@ -232,31 +389,32 @@ class _ReceiptCard extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           child: Text(
             'Chưa tải được biên lai: $error',
-            style: const TextStyle(color: AppTheme.textSecondary),
+            style: TextStyle(color: colors.textSecondary),
           ),
         ),
       ),
       data: (receipt) {
         return Card(
-          color: AppTheme.successSoft.withValues(alpha: 0.45),
+          color: colors.successSoft.withValues(alpha: 0.55),
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(
-                      Icons.verified_rounded,
-                      color: AppTheme.success,
-                    ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Đã phát hành biên lai',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.success,
-                        fontSize: 15,
+                    Icon(Icons.verified_rounded, color: colors.success),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        receipt.thanhToanGiaLap
+                            ? 'Biên lai GIẢ LẬP — không xác nhận tiền thật'
+                            : 'Đã phát hành biên lai',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: colors.success,
+                          fontSize: 15,
+                        ),
                       ),
                     ),
                   ],
