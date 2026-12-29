@@ -193,7 +193,7 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
             }),
         }, 201);
         ids.onlineInvoice = issuedOnlineInvoice.duLieu.hoaDon[0].id;
-        const onlinePayment = await request('/api/thanh-toan', {
+        const onlineRequest = {
             method: 'POST',
             headers: resident2,
             body: JSON.stringify({
@@ -202,21 +202,19 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
                 soTien: 75,
                 phuongThuc: 'CHUYEN_KHOAN',
             }),
-        }, 201);
-        assert.equal(onlinePayment.duLieu.trangThai, 'CHO_XAC_NHAN');
-        assert.equal(onlinePayment.duLieu.duyetLuc, null);
-        assert.equal(onlinePayment.duLieu.bienLai, undefined);
-        assert.equal(onlinePayment.duLieu.thongTinChuyenKhoan.soTaiKhoan, '0000000000');
-        assert.equal(onlinePayment.duLieu.thongTinChuyenKhoan.laDuLieuMau, true);
-        assert.equal(
-            onlinePayment.duLieu.thongTinChuyenKhoan.noiDung,
-            onlinePayment.duLieu.maGiaoDich,
-        );
-        assert.match(onlinePayment.duLieu.maGiaoDich, /^AOMS-/);
-        const paymentQueueAfterTransfer = await request('/api/thanh-toan?trangThai=CHO_XAC_NHAN', { headers: manager });
-        assert.ok(paymentQueueAfterTransfer.duLieu.some((item) => item.id === onlinePayment.duLieu.id));
-        let approvedTransfer;
+        };
         if (process.env.SIMULATED_PAYMENT_ENABLED === 'true') {
+            const onlinePayment = await request('/api/thanh-toan', onlineRequest, 201);
+            assert.equal(onlinePayment.duLieu.trangThai, 'CHO_XAC_NHAN');
+            assert.equal(onlinePayment.duLieu.duyetLuc, null);
+            assert.equal(onlinePayment.duLieu.bienLai, undefined);
+            assert.equal(onlinePayment.duLieu.thongTinChuyenKhoan.soTaiKhoan, '0000000000');
+            assert.equal(onlinePayment.duLieu.thongTinChuyenKhoan.laDuLieuMau, true);
+            assert.equal(
+                onlinePayment.duLieu.thongTinChuyenKhoan.noiDung,
+                onlinePayment.duLieu.maGiaoDich,
+            );
+            assert.match(onlinePayment.duLieu.maGiaoDich, /^AOMS-/);
             assert.equal(onlinePayment.duLieu.thanhToanGiaLap, true);
             await assert.rejects(truyVan(
                 'UPDATE thanh_toan SET thanh_toan_gia_lap = FALSE WHERE id = $1',
@@ -231,33 +229,43 @@ test('Phase 3-6 workflows enforce billing, incident, service, and notice rules',
             await request(`/api/thanh-toan/${onlinePayment.duLieu.id}/duyet`, {
                 method: 'PATCH', headers: manager,
             }, 409);
+            await request(`/api/thanh-toan/${onlinePayment.duLieu.id}/tu-choi`, {
+                method: 'PATCH', headers: manager,
+            }, 409);
             const confirmations = await Promise.all([1, 2].map(() => request(
                 `/api/thanh-toan/${onlinePayment.duLieu.id}/xac-nhan-gia-lap`,
                 { method: 'PATCH', headers: resident2 },
             )));
-            approvedTransfer = confirmations[0];
+            const approvedTransfer = confirmations[0];
             assert.equal(confirmations[0].duLieu.bienLai.id, confirmations[1].duLieu.bienLai.id);
             assert.equal(approvedTransfer.duLieu.bienLai.thanhToanGiaLap, true);
+            assert.equal(Number(approvedTransfer.duLieu.bienLai.soTien), 75);
             const history = await request('/api/thanh-toan', { headers: manager });
             assert.equal(history.duLieu.find((item) => item.id === onlinePayment.duLieu.id).thanhToanGiaLap, true);
             const simulatedReceipt = await request(`/api/hoa-don/${ids.onlineInvoice}/bien-lai`, { headers: resident2 });
             assert.equal(simulatedReceipt.duLieu.thanhToanGiaLap, true);
+            const paidOnlineInvoice = await request(`/api/hoa-don/${ids.onlineInvoice}`, { headers: resident2 });
+            assert.equal(paidOnlineInvoice.duLieu.trangThai, 'DA_THANH_TOAN');
         } else {
-            assert.equal(onlinePayment.duLieu.thanhToanGiaLap, false);
-            await request(`/api/thanh-toan/${onlinePayment.duLieu.id}/xac-nhan-gia-lap`, {
-                method: 'PATCH', headers: resident2,
-            }, 403);
-            approvedTransfer = await request(`/api/thanh-toan/${onlinePayment.duLieu.id}/duyet`, {
-                method: 'PATCH',
-                headers: manager,
-            });
+            const unavailable = await request('/api/thanh-toan', onlineRequest, 409);
+            assert.match(unavailable.loi, /chưa được cấu hình/);
+            const unpaidInvoice = await request(`/api/hoa-don/${ids.onlineInvoice}`, { headers: resident2 });
+            assert.equal(unpaidInvoice.duLieu.trangThai, 'CHUA_THANH_TOAN');
+            const history = await request('/api/thanh-toan', { headers: resident2 });
+            assert.ok(!history.duLieu.some((item) => item.hoaDonId === ids.onlineInvoice));
+            const legacy = await truyVan(
+                `INSERT INTO thanh_toan (hoa_don_id, nguoi_dung_id, ma_giao_dich, so_tien, phuong_thuc, trang_thai)
+                 VALUES ($1, $2, $3, 75, 'CHUYEN_KHOAN', 'CHO_XAC_NHAN') RETURNING id`,
+                [ids.onlineInvoice, ids.users[2].id, `legacy-${marker}`],
+            );
+            for (const action of ['duyet', 'tu-choi']) {
+                await request(`/api/thanh-toan/${legacy.rows[0].id}/${action}`, {
+                    method: 'PATCH', headers: manager,
+                }, 409);
+            }
         }
-        assert.equal(Number(approvedTransfer.duLieu.bienLai.soTien), 75);
-        const paidOnlineInvoice = await request(`/api/hoa-don/${ids.onlineInvoice}`, { headers: resident2 });
-        assert.equal(paidOnlineInvoice.duLieu.trangThai, 'DA_THANH_TOAN');
         const revenue = await request(`/api/bao-cao/doanh-thu?toaNhaId=${ids.building}`, { headers: manager });
-        assert.equal(Number(revenue.duLieu[0].doanhThu),
-            process.env.SIMULATED_PAYMENT_ENABLED === 'true' ? 75 : 150);
+        assert.equal(Number(revenue.duLieu[0].doanhThu), 75);
 
         const technicianUser = await request('/api/nguoi-dung', {
             method: 'POST',

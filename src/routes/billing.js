@@ -536,6 +536,12 @@ router.delete(
 );
 
 router.post('/thanh-toan', choPhep('CU_DAN'), validateBody(validatePayment), async (req, res, next) => {
+    if (req.body.phuongThuc === 'CHUYEN_KHOAN' && !simulatedPaymentEnabled) {
+        return res.status(409).json({
+            thanhCong: false,
+            loi: 'Chuyển khoản QR thử nghiệm chưa được cấu hình; vui lòng liên hệ Ban quản lý',
+        });
+    }
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
@@ -652,9 +658,9 @@ async function resolvePayment(req, res, next, status) {
             return res.status(404).json({ thanhCong: false, loi: 'Không tìm thấy giao dịch' });
         }
         const row = payment.rows[0];
-        if (row.thanh_toan_gia_lap && status === 'DA_DUYET') {
+        if (row.phuong_thuc !== 'TIEN_MAT') {
             await client.query('ROLLBACK');
-            return res.status(409).json({ thanhCong: false, loi: 'Giao dịch giả lập chỉ được xác nhận bởi cư dân' });
+            return res.status(409).json({ thanhCong: false, loi: 'Ban quản lý chỉ xử lý thanh toán tiền mặt' });
         }
         if (!['CHO_DUYET', 'CHO_XAC_NHAN'].includes(row.trang_thai)) {
             await client.query('ROLLBACK');
