@@ -233,3 +233,10 @@ test('payment methods accept transfer and direct cash only', () => {
     assert.deepEqual(validatePayment({ ...payment, phuongThuc: 'TIEN_MAT' }), []);
     assert.ok(validatePayment({ ...payment, phuongThuc: 'KHONG_HOP_LE' }).length > 0);
 });
+
+test('only cash requires a client-provided payment reference', () => {
+    const payment = { hoaDonId: 1, soTien: 100 };
+    assert.deepEqual(validatePayment({ ...payment, phuongThuc: 'CHUYEN_KHOAN' }), []);
+    assert.ok(validatePayment({ ...payment, phuongThuc: 'TIEN_MAT' })
+        .some((error) => error.truong === 'maGiaoDich'));
+});

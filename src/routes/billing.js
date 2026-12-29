@@ -1,4 +1,6 @@
 const express = require('express');
+const { randomBytes } = require('node:crypto');
+const { simulatedPaymentEnabled } = require('../config/env');
 const { pool, truyVan } = require('../db');
 const { xacThuc, choPhep } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validate');
@@ -82,6 +84,16 @@ function mapPayment(row) {
         capNhatLuc: row.cap_nhat_luc,
         duyetBoi: row.duyet_boi,
         duyetLuc: row.duyet_luc,
+        thanhToanGiaLap: row.thanh_toan_gia_lap,
+        ...(row.phuong_thuc === 'CHUYEN_KHOAN' ? {
+            thongTinChuyenKhoan: {
+                nganHang: 'Ngân hàng mẫu (không có thật)',
+                soTaiKhoan: '0000000000',
+                chuTaiKhoan: 'AOMS DEMO',
+                noiDung: row.ma_giao_dich,
+                laDuLieuMau: true,
+            },
+        } : {}),
     };
 }
 
@@ -93,6 +105,7 @@ function mapReceipt(row) {
         soBienLai: row.so_bien_lai,
         soTien: row.so_tien,
         phatHanhLuc: row.phat_hanh_luc,
+        thanhToanGiaLap: row.thanh_toan_gia_lap === true,
     };
 }
 
@@ -565,30 +578,21 @@ router.post('/thanh-toan', choPhep('CU_DAN'), validateBody(validatePayment), asy
         }
         const payment = await client.query(
             `INSERT INTO thanh_toan
-             (hoa_don_id, nguoi_dung_id, ma_giao_dich, so_tien, phuong_thuc, trang_thai, ghi_chu)
-             VALUES ($1, $2, $3, $4, $5, 'CHO_XAC_NHAN', $6)
+             (hoa_don_id, nguoi_dung_id, ma_giao_dich, so_tien, phuong_thuc, trang_thai, ghi_chu, thanh_toan_gia_lap)
+             VALUES ($1, $2, $3, $4, $5, 'CHO_XAC_NHAN', $6, $7)
              RETURNING *`,
             [
                 req.body.hoaDonId,
                 req.nguoiDung.id,
-                req.body.maGiaoDich.trim(),
+                req.body.phuongThuc === 'CHUYEN_KHOAN' ? `AOMS-${randomBytes(10).toString('hex')}` : req.body.maGiaoDich.trim(),
                 req.body.soTien,
                 req.body.phuongThuc,
                 req.body.ghiChu || null,
+                req.body.phuongThuc === 'CHUYEN_KHOAN' && simulatedPaymentEnabled,
             ],
         );
         await client.query('COMMIT');
-        const data = mapPayment(payment.rows[0]);
-        if (req.body.phuongThuc === 'CHUYEN_KHOAN') {
-            data.thongTinChuyenKhoan = {
-                nganHang: 'Ngân hàng mẫu',
-                soTaiKhoan: '0000000000',
-                chuTaiKhoan: 'AOMS DEMO',
-                noiDung: payment.rows[0].ma_giao_dich,
-                laDuLieuMau: true,
-            };
-        }
-        res.status(201).json({ thanhCong: true, duLieu: data });
+        res.status(201).json({ thanhCong: true, duLieu: mapPayment(payment.rows[0]) });
     } catch (error) {
         await client.query('ROLLBACK');
         if (error.code === '23505') {
@@ -648,6 +652,10 @@ async function resolvePayment(req, res, next, status) {
             return res.status(404).json({ thanhCong: false, loi: 'Không tìm thấy giao dịch' });
         }
         const row = payment.rows[0];
+        if (row.thanh_toan_gia_lap && status === 'DA_DUYET') {
+            await client.query('ROLLBACK');
+            return res.status(409).json({ thanhCong: false, loi: 'Giao dịch giả lập chỉ được xác nhận bởi cư dân' });
+        }
         if (!['CHO_DUYET', 'CHO_XAC_NHAN'].includes(row.trang_thai)) {
             await client.query('ROLLBACK');
             return res.status(409).json({ thanhCong: false, loi: 'Giao dịch không ở trạng thái chờ duyệt' });
@@ -678,7 +686,7 @@ async function resolvePayment(req, res, next, status) {
                     row.so_tien,
                 ],
             );
-            receipt = mapReceipt(receiptResult.rows[0]);
+            receipt = mapReceipt({ ...receiptResult.rows[0], thanh_toan_gia_lap: row.thanh_toan_gia_lap });
         }
         await client.query('COMMIT');
         res.json({
@@ -697,6 +705,62 @@ router.patch('/thanh-toan/:id/duyet', choPhep('QUAN_LY'), validateIdParam('id', 
 router.patch('/thanh-toan/:id/tu-choi', choPhep('QUAN_LY'), validateIdParam('id', 'ID giao dịch không hợp lệ'), (req, res, next) => resolvePayment(req, res, next, 'TU_CHOI'));
 
 const paymentIdParam = validateIdParam('id', 'ID giao dịch không hợp lệ');
+
+router.patch('/thanh-toan/:id/xac-nhan-gia-lap', choPhep('CU_DAN'), paymentIdParam, async (req, res, next) => {
+    if (!simulatedPaymentEnabled) {
+        return res.status(403).json({ thanhCong: false, loi: 'Chế độ thanh toán giả lập chưa được bật' });
+    }
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const result = await client.query(
+            `SELECT tt.* FROM thanh_toan tt
+             JOIN hoa_don_phi hd ON hd.id = tt.hoa_don_id
+             WHERE tt.id = $1 AND tt.nguoi_dung_id = $2
+               AND EXISTS (SELECT 1 FROM cu_dan cd
+                   WHERE cd.can_ho_id = hd.can_ho_id AND cd.nguoi_dung_id = $2
+                     AND cd.bat_dau <= CURRENT_DATE
+                     AND (cd.ket_thuc IS NULL OR cd.ket_thuc >= CURRENT_DATE))
+             FOR UPDATE OF tt, hd`,
+            [req.params.id, req.nguoiDung.id],
+        );
+        const row = result.rows[0];
+        if (!row) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ thanhCong: false, loi: 'Không tìm thấy giao dịch' });
+        }
+        if (!row.thanh_toan_gia_lap || !['CHO_XAC_NHAN', 'DA_DUYET'].includes(row.trang_thai)) {
+            await client.query('ROLLBACK');
+            return res.status(409).json({ thanhCong: false, loi: 'Giao dịch không thể xác nhận giả lập' });
+        }
+        let updated = row;
+        if (row.trang_thai === 'CHO_XAC_NHAN') {
+            updated = (await client.query(
+                `UPDATE thanh_toan SET trang_thai = 'DA_DUYET', duyet_luc = NOW()
+                 WHERE id = $1 RETURNING *`, [row.id],
+            )).rows[0];
+            await client.query(
+                `INSERT INTO bien_lai (thanh_toan_id, hoa_don_id, so_bien_lai, so_tien)
+                 VALUES ($1, $2, $3, $4)`,
+                [row.id, row.hoa_don_id, `BL-DEMO-${row.id}`, row.so_tien],
+            );
+        }
+        const receipt = await client.query('SELECT * FROM bien_lai WHERE thanh_toan_id = $1', [row.id]);
+        if (receipt.rows.length !== 1) {
+            throw new Error('Giao dịch giả lập đã duyệt nhưng thiếu biên lai');
+        }
+        await client.query('COMMIT');
+        res.json({ thanhCong: true, duLieu: {
+            thanhToan: mapPayment(updated),
+            bienLai: mapReceipt({ ...receipt.rows[0], thanh_toan_gia_lap: true }),
+        } });
+    } catch (error) {
+        await client.query('ROLLBACK');
+        next(error);
+    } finally {
+        client.release();
+    }
+});
 
 router.put('/thanh-toan/:id/anh-bien-lai', choPhep('CU_DAN'), paymentIdParam, readImage, async (req, res, next) => {
     try {
@@ -741,8 +805,9 @@ router.get('/thanh-toan/:id/anh-bien-lai', choPhep('QUAN_LY', 'CU_DAN'), payment
 router.get('/hoa-don/:id/bien-lai', validateIdParam('id', 'ID hóa đơn không hợp lệ'), async (req, res, next) => {
     try {
         const result = await truyVan(
-            `SELECT br.*
+            `SELECT br.*, tt.thanh_toan_gia_lap
              FROM bien_lai br
+             JOIN thanh_toan tt ON tt.id = br.thanh_toan_id
              JOIN hoa_don_phi hd ON hd.id = br.hoa_don_id
              WHERE br.hoa_don_id = $1`,
             [req.params.id],

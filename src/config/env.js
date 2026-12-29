@@ -28,6 +28,19 @@ if (process.env.OVERDUE_PENALTY_ENABLED !== undefined
     throw new Error('OVERDUE_PENALTY_ENABLED phải là true hoặc false');
 }
 
+if (process.env.SIMULATED_PAYMENT_ENABLED !== undefined
+    && !['true', 'false'].includes(process.env.SIMULATED_PAYMENT_ENABLED)) {
+    throw new Error('SIMULATED_PAYMENT_ENABLED phải là true hoặc false');
+}
+const simulatedPaymentEnabled = process.env.SIMULATED_PAYMENT_ENABLED === 'true';
+if (simulatedPaymentEnabled) {
+    const databaseUrl = new URL(process.env.DATABASE_URL);
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(databaseUrl.hostname)
+        || !databaseUrl.pathname.slice(1).endsWith('_test')) {
+        throw new Error('Thanh toán giả lập chỉ được bật với database local có tên kết thúc bằng _test');
+    }
+}
+
 const invoiceSchedulerIntervalMs = process.env.INVOICE_SCHEDULER_INTERVAL_MS === undefined
     ? 60 * 60 * 1000
     : Number(process.env.INVOICE_SCHEDULER_INTERVAL_MS);
@@ -53,4 +66,5 @@ module.exports = {
     invoiceSchedulerEnabled: process.env.INVOICE_SCHEDULER_ENABLED !== 'false',
     invoiceSchedulerIntervalMs,
     overduePenaltyEnabled: process.env.OVERDUE_PENALTY_ENABLED === 'true',
+    simulatedPaymentEnabled,
 };

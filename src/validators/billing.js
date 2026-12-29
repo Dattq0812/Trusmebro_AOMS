@@ -77,7 +77,8 @@ function validatePayment(body) {
     if (!isPositiveInteger(body.hoaDonId)) {
         errors.push({ truong: 'hoaDonId', loi: 'ID hóa đơn không hợp lệ' });
     }
-    if (typeof body.maGiaoDich !== 'string' || body.maGiaoDich.trim().length === 0 || body.maGiaoDich.length > 100) {
+    if (body.phuongThuc === 'TIEN_MAT' && (typeof body.maGiaoDich !== 'string'
+        || body.maGiaoDich.trim().length === 0 || body.maGiaoDich.length > 100)) {
         errors.push({ truong: 'maGiaoDich', loi: 'Mã giao dịch không hợp lệ' });
     }
     if (!isPositiveNumber(body.soTien)) {

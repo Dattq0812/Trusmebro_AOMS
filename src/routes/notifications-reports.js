@@ -174,6 +174,7 @@ router.get('/bao-cao/doanh-thu', choPhep('QUAN_LY'), validateFilters, async (req
                     COALESCE(SUM(br.so_tien), 0)::numeric(15, 2) AS doanh_thu,
                     COUNT(DISTINCT br.id)::int AS so_giao_dich
              FROM bien_lai br
+             JOIN thanh_toan tt ON tt.id = br.thanh_toan_id AND NOT tt.thanh_toan_gia_lap
              JOIN hoa_don_phi hd ON hd.id = br.hoa_don_id
              JOIN can_ho c ON c.id = hd.can_ho_id
              JOIN toa_nha t ON t.id = c.toa_nha_id
