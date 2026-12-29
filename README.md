@@ -22,7 +22,8 @@ AOMS/
 │   │   └── index.js
 │   ├── database/
 │   ├── tests/
-│   ├── schema.sql
+│   ├── schema.sql       # toàn bộ cấu trúc, ghép từ database/migrations
+│   ├── seed.sql         # dữ liệu mẫu đầy đủ
 │   ├── scripts/
 │   ├── .env.example
 │   └── package.json
@@ -43,7 +44,7 @@ Backend đã hoàn thành:
 - Response lỗi/thành công được chuẩn hóa.
 - CORS allowlist, Helmet, rate limit đăng nhập và giới hạn JSON.
 - Timeout PostgreSQL và graceful shutdown.
-- Migrations `001–011` cho schema nền, auth/căn hộ, billing, sự cố, tiện ích/dịch vụ,
+- Migrations `001–012` cho schema nền, auth/căn hộ, billing, sự cố, tiện ích/dịch vụ,
   thông báo, Phase 7, chi tiết hợp đồng/PDF và các ràng buộc billing hiện hành.
 - Seed phát triển idempotent với admin, cư dân, tòa nhà, căn hộ và khoản phí mẫu.
 - Phase 3: khoản phí, hóa đơn, thanh toán, duyệt/từ chối, biên lai và công nợ.
@@ -93,7 +94,13 @@ NODE_ENV=development
 INVOICE_SCHEDULER_ENABLED=true
 # Tùy chọn: khoảng lặp tối thiểu 60000 ms.
 INVOICE_SCHEDULER_INTERVAL_MS=3600000
+# Nơi lưu ảnh sự cố và ảnh biên lai. Bỏ trống thì API gửi ảnh trả 503, phần còn lại vẫn chạy.
+SUPABASE_URL=https://<project>.supabase.co
+SUPABASE_SERVICE_KEY=khoa-secret-chi-dat-tren-server
+SUPABASE_BUCKET=aoms-anh
 ```
+
+Bucket phải tạo sẵn trên Supabase ở chế độ **private**; app chỉ xem ảnh qua backend.
 
 Không commit `.env`, mật khẩu database, JWT secret hoặc dữ liệu thật.
 `DATABASE_SSL=false` chỉ dùng cho PostgreSQL local không bật SSL; bỏ biến này
@@ -114,13 +121,34 @@ an toàn và chỉ dùng dữ liệu mẫu, không dùng cho production.
 Tài khoản mẫu sau khi seed:
 
 ```text
-admin@chungcu.com
-cudan1@gmail.com
+admin@example.com
+resident@example.com
 ```
 
 Mật khẩu mẫu chỉ dành cho môi trường phát triển và không được dùng khi deploy
 production. Với Supabase, có thể chạy lần lượt nội dung các file migration trong
 SQL Editor rồi chạy seed từ môi trường có `DATABASE_URL`.
+
+#### Dựng lại từ đầu bằng `schema.sql` và `seed.sql`
+
+Dùng khi cần database trống có sẵn dữ liệu để demo: 2 tòa nhà, 120 căn hộ, 150 cư dân,
+hóa đơn 6 tháng gần nhất, 80 sự cố và 200 lượt đặt tiện ích. Trên Supabase: mở SQL Editor,
+dán `schema.sql` rồi chạy, sau đó làm tương tự với `seed.sql`. Trên máy có `psql`:
+
+```powershell
+psql $env:DATABASE_URL -f schema.sql -f seed.sql
+```
+
+| Vai trò | Tài khoản |
+| --- | --- |
+| Ban quản lý | `quanly@example.com` |
+| Tổ kỹ thuật | `kythuat1@example.com` … `kythuat4@example.com` |
+| Chủ sở hữu | `cudan001@example.com` … `cudan120@example.com` |
+| Người thuê | `cudan121@example.com` … `cudan150@example.com` |
+
+Mật khẩu chung là `AomsTest123!`. Mật khẩu này công khai nên chỉ dùng cho database demo.
+Cả hai tệp tự dừng, không ghi đè, nếu database đã có bảng hoặc đã có dữ liệu mẫu. Sau khi thêm
+migration mới, chạy `npm run schema:build` để ghép lại `schema.sql`; test sẽ báo nếu quên.
 
 Để tạo khoảng 10 bản ghi mỗi bảng nghiệp vụ cho kiểm thử, dùng database local
 có tên kết thúc bằng `_test` và chỉ định `AOMS_TEST_DATABASE_URL`:
@@ -356,11 +384,21 @@ OpenAPI spec đầy đủ nằm tại [openapi.yaml](./openapi.yaml).
 ```text
 POST   /api/auth/dang-nhap
 GET    /api/me
+GET    /api/toa-nha
+POST   /api/toa-nha
+PATCH  /api/toa-nha/:id
 GET    /api/can-ho
+POST   /api/can-ho
 GET    /api/can-ho/:id
+PATCH  /api/can-ho/:id
 POST   /api/can-ho/:id/cu-dan
 DELETE /api/can-ho/:id/cu-dan/:nguoiDungId
 ```
+
+`/api/toa-nha` và `POST`/`PATCH /api/can-ho` chỉ dành cho `QUAN_LY`. Tòa nhà cần `ten`
+(không trùng) và `diaChi`; căn hộ cần `toaNhaId`, `maCanHo` (không trùng trong tòa) và
+`dienTich`, thêm `tang` và các trường khác tùy chọn. Chưa có API xóa vì xóa tòa nhà hoặc
+căn hộ sẽ xóa luôn cư dân và hóa đơn đi kèm.
 
 ### Hợp đồng thuê và hóa đơn tự động — Phase 7
 
@@ -575,11 +613,17 @@ migration nào được áp dụng lên Supabase/production.
 GET   /api/khoan-phi
 POST  /api/khoan-phi
 PATCH /api/khoan-phi/:id
+GET   /api/khoan-phi/:id/so-luong?thang=YYYY-MM
+PUT   /api/khoan-phi/:id/so-luong
 POST  /api/hoa-don/phat-hanh
 GET   /api/hoa-don
 GET   /api/hoa-don/:id
+POST   /api/hoa-don/:id/khoan-phat-sinh
+DELETE /api/hoa-don/:id/khoan-phat-sinh/:khoanId
 POST  /api/thanh-toan
 GET   /api/thanh-toan
+PUT   /api/thanh-toan/:id/anh-bien-lai
+GET   /api/thanh-toan/:id/anh-bien-lai
 PATCH /api/thanh-toan/:id/duyet
 PATCH /api/thanh-toan/:id/tu-choi
 GET   /api/hoa-don/:id/bien-lai
@@ -588,17 +632,23 @@ GET   /api/cong-no
 
 Quy trình Phase 3:
 
-1. `QUAN_LY` tạo khoản phí bằng `POST /api/khoan-phi`.
+1. `QUAN_LY` tạo khoản phí bằng `POST /api/khoan-phi`. `chuKy` là `THANG` (mặc định)
+   hoặc `TUAN`. Phí theo tuần vẫn gộp vào hóa đơn tháng: số lượng nhân với số ngày
+   thứ Hai của tháng đó (4 hoặc 5). Cần migration `013_fee_cycle.sql`.
+   Khoản `THEO_SO_LUONG` (nước, gửi xe) tính theo số đã nhập cho từng căn qua
+   `PUT /api/khoan-phi/:id/so-luong`. Tháng chưa nhập dùng số gần nhất trước đó; căn chưa
+   nhập lần nào hoặc nhập 0 thì không có dòng phí. Cần migration `014_fee_quantities.sql`.
 2. `QUAN_LY` phát hành hóa đơn theo tháng bằng `POST /api/hoa-don/phat-hanh`.
+   Nếu căn đó dùng thêm dịch vụ, `QUAN_LY` thêm khoản phát sinh
+   (`tenKhoan`, `soLuong`, `donGia`) vào hóa đơn còn chưa thanh toán và chưa quá
+   hạn; tổng tiền được tính lại. Cần migration `012_extra_invoice_lines.sql`.
 3. `CU_DAN` xem hóa đơn của căn hộ đang được gắn.
 4. `CU_DAN` chọn phương thức khi gọi `POST /api/thanh-toan`:
-   - `CHUYEN_KHOAN`: backend mô phỏng thanh toán thành công ngay, tự động duyệt,
-     cập nhật hóa đơn `DA_THANH_TOAN`, phát hành biên lai và trả thông tin tài
-     khoản mẫu trong `thongTinChuyenKhoan`. Không kết nối ngân hàng/cổng thanh
-     toán thật.
-   - `TIEN_MAT`: giao dịch và hóa đơn chuyển sang `CHO_XAC_NHAN`; quản lý duyệt
-     hoặc từ chối như luồng hiện tại. Chỉ phương thức tiền mặt trực tiếp nằm
-     trong hàng chờ quản lý.
+   - Cả `CHUYEN_KHOAN` và `TIEN_MAT`: giao dịch và hóa đơn chuyển sang
+     `CHO_XAC_NHAN`; biên lai chỉ được lập khi quản lý duyệt.
+   - `CHUYEN_KHOAN` trả thêm tài khoản mẫu trong `thongTinChuyenKhoan` (không kết nối
+     ngân hàng thật). Cư dân gửi ảnh biên lai bằng `PUT /api/thanh-toan/:id/anh-bien-lai`
+     khi giao dịch còn chờ duyệt.
 
 Ví dụ chọn chuyển khoản:
 
@@ -640,6 +690,8 @@ tạo; nhân viên kỹ thuật chỉ xem/cập nhật sự cố đang được 
 POST  /api/su-co
 GET   /api/su-co
 GET   /api/su-co/:id
+PUT   /api/su-co/:id/anh
+GET   /api/su-co/:id/anh
 PATCH /api/su-co/:id/tiep-nhan
 PATCH /api/su-co/:id/phan-cong
 PATCH /api/su-co/:id/trang-thai
@@ -649,7 +701,9 @@ POST  /api/su-co/:id/danh-gia
 Admin tạo tài khoản kỹ thuật qua `POST /api/nguoi-dung` với `vaiTro: "KY_THUAT"`.
 Quy trình sự cố:
 
-1. Cư dân tạo sự cố với `canHoId`, `tieuDe`, `moTa` và `danhMuc` tùy chọn.
+1. Cư dân tạo sự cố với `canHoId`, `tieuDe`, `moTa`, `danhMuc` tùy chọn và `viTri`
+   (`CAN_HO` mặc định, `HANH_LANG`, `HAM_XE`, `KHAC`). Sau đó gửi ảnh bằng
+   `PUT /api/su-co/:id/anh` khi sự cố còn `MOI`. Cần migration `015_photos_incident_location.sql`.
 2. Admin tiếp nhận sự cố mới (`MOI` → `DA_TIEP_NHAN`).
 3. Admin phân công tài khoản `KY_THUAT`.
 4. Nhân viên được phân công chuyển trạng thái `DA_TIEP_NHAN` → `DANG_XU_LY` → `DA_HOAN_TAT`.
@@ -673,6 +727,7 @@ tòa nhà mình đang cư trú. Admin tạo tiện ích/khung giờ, xem và duy
 ```text
 GET    /api/tien-ich
 POST   /api/tien-ich
+PATCH  /api/tien-ich/:id
 POST   /api/tien-ich/:id/khung-gio
 POST   /api/tien-ich/:id/dat-cho
 GET    /api/dat-tien-ich
@@ -691,6 +746,7 @@ PATCH  /api/thang-may/dang-ky/:id/duyet
 PATCH  /api/thang-may/dang-ky/:id/tu-choi
 POST   /api/khach-tham
 GET    /api/khach-tham
+PATCH  /api/khach-tham/:id/trang-thai
 POST   /api/dang-ky-dich-vu
 GET    /api/dang-ky-dich-vu
 PATCH  /api/dang-ky-dich-vu/:id/duyet
@@ -759,7 +815,8 @@ ghi chú bàn giao và mã đồng hồ điện/nước; chỉ quản lý cập 
 Đăng ký thang máy yêu cầu `canHoId`, `ngayChuyen` (`YYYY-MM-DD`),
 `gioBatDau`, `gioKetThuc`, `ghiChu` tùy chọn. Khai báo khách yêu cầu `canHoId`,
 `tenKhach`, `batDau`, `ketThuc` theo ISO 8601 kèm múi giờ; thời gian bắt đầu
-không được ở quá khứ. Đăng ký dịch vụ yêu cầu `canHoId`, `tenDichVu`, và
+không được ở quá khứ. Hai đăng ký thang máy cùng tòa không được trùng giờ (409).
+Quản lý ghi nhận khách `DA_VAO` rồi `DA_RA` (cần migration `016_visitor_status.sql`). Đăng ký dịch vụ yêu cầu `canHoId`, `tenDichVu`, và
 `moTa` tùy chọn. Các yêu cầu bắt đầu ở `CHO_DUYET`; Admin duyệt hoặc từ chối.
 
 ### Thông báo và báo cáo — Phase 6

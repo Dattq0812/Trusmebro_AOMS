@@ -1,0 +1,156 @@
+DANH S?CH T?I KHO?N NG??I D?NG
+Database: aoms_phase7_test
+Th?i ?i?m xu?t (UTC): 2026-12-25T14:29:58.657Z
+T?ng s? t?i kho?n: 30
+Th?ng tin g?m ID, h? t?n, email v? vai tr?; kh?ng bao g?m m?t kh?u ho?c hash.
+
+1. ID: 12
+   H? t?n: Bùi Quốc Huy
+   Email: buiquochuy.a02@gmail.com
+   Vai tr?: CU_DAN
+
+2. ID: 11
+   H? t?n: Đặng Ngọc Hân
+   Email: dangngochan.a02@gmail.com
+   Vai tr?: CU_DAN
+
+3. ID: 9
+   H? t?n: Huỳnh Thị Dung
+   Email: huynhthidung.a01@gmail.com
+   Vai tr?: CU_DAN
+
+4. ID: 7
+   H? t?n: Lê Hoàng Cường
+   Email: lehoangcuong.a01@gmail.com
+   Vai tr?: CU_DAN
+
+5. ID: 5
+   H? t?n: Nguyễn Văn An
+   Email: nguyenvanan.a101@gmail.com
+   Vai tr?: CU_DAN
+
+6. ID: 8
+   H? t?n: Phạm Minh Đức
+   Email: phamminhduc.a01@gmail.com
+   Vai tr?: CU_DAN
+
+7. ID: 89
+   H? t?n: Phase 7 Owner
+   Email: phase7-1798018767480-63219-owner@example.test
+   Vai tr?: CU_DAN
+
+8. ID: 86
+   H? t?n: Phase 7 Tenant One
+   Email: phase7-1798018767480-63219-tenant1@example.test
+   Vai tr?: CU_DAN
+
+9. ID: 87
+   H? t?n: Phase 7 Tenant Two
+   Email: phase7-1798018767480-63219-tenant2@example.test
+   Vai tr?: CU_DAN
+
+10. ID: 2
+   H? t?n: Cư dân mẫu
+   Email: resident@example.com
+   Vai tr?: CU_DAN
+
+11. ID: 6
+   H? t?n: Trần Thị Bình
+   Email: tranthibinh.a101@gmail.com
+   Vai tr?: CU_DAN
+
+12. ID: 10
+   H? t?n: Võ Thành Đạt
+   Email: vothanhdat.a02@gmail.com
+   Vai tr?: CU_DAN
+
+13. ID: 4
+   H? t?n: Hoàng Đức Long
+   Email: kythuat.hoangduclong@chungcu.vn
+   Vai tr?: KY_THUAT
+
+14. ID: 3
+   H? t?n: Phạm Minh Tuấn
+   Email: kythuat.phamminhtuan@chungcu.vn
+   Vai tr?: KY_THUAT
+
+15. ID: 20
+   H? t?n: Integration Technician
+   Email: phase56-1797995043041-84484-technician@example.test
+   Vai tr?: KY_THUAT
+
+16. ID: 30
+   H? t?n: Integration Technician
+   Email: phase56-1798016121919-25840-technician@example.test
+   Vai tr?: KY_THUAT
+
+17. ID: 40
+   H? t?n: Integration Technician
+   Email: phase56-1798016133843-62479-technician@example.test
+   Vai tr?: KY_THUAT
+
+18. ID: 54
+   H? t?n: Integration Technician
+   Email: phase56-1798016178099-16775-technician@example.test
+   Vai tr?: KY_THUAT
+
+19. ID: 64
+   H? t?n: Integration Technician
+   Email: phase56-1798016264520-1746-technician@example.test
+   Vai tr?: KY_THUAT
+
+20. ID: 74
+   H? t?n: Integration Technician
+   Email: phase56-1798016326345-16420-technician@example.test
+   Vai tr?: KY_THUAT
+
+21. ID: 84
+   H? t?n: Integration Technician
+   Email: phase56-1798018005744-68143-technician@example.test
+   Vai tr?: KY_THUAT
+
+22. ID: 105
+   H? t?n: Integration Technician
+   Email: phase56-1798018806035-69799-technician@example.test
+   Vai tr?: KY_THUAT
+
+23. ID: 119
+   H? t?n: Integration Technician
+   Email: phase56-1798019354514-80672-technician@example.test
+   Vai tr?: KY_THUAT
+
+24. ID: 130
+   H? t?n: Integration Technician
+   Email: phase56-1798019374819-69486-technician@example.test
+   Vai tr?: KY_THUAT
+
+25. ID: 160
+   H? t?n: Integration Technician
+   Email: phase56-1798206440579-12217-technician@example.test
+   Vai tr?: KY_THUAT
+
+26. ID: 176
+   H? t?n: Integration Technician
+   Email: phase56-1798206453293-12961-technician@example.test
+   Vai tr?: KY_THUAT
+
+27. ID: 187
+   H? t?n: Integration Technician
+   Email: phase56-1798206549629-50895-technician@example.test
+   Vai tr?: KY_THUAT
+
+28. ID: 88
+   H? t?n: Phase 7 Technician
+   Email: phase7-1798018767480-63219-technician@example.test
+   Vai tr?: KY_THUAT
+
+29. ID: 1
+   H? t?n: Quản lý mẫu
+   Email: admin@example.com
+   Vai tr?: QUAN_LY
+
+30. ID: 85
+   H? t?n: Phase 7 Manager
+   Email: phase7-1798018767480-63219-manager@example.test
+   Vai tr?: QUAN_LY
+

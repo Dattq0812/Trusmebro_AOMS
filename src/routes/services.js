@@ -5,6 +5,8 @@ const { validateBody } = require('../middleware/validate');
 const { hasCapacity } = require('../utils/facility');
 const {
     validateFacility,
+    validateFacilityUpdate,
+    validateVisitorStatus,
     validateFacilitySlot,
     validateFacilityBooking,
     validateElevatorRegistration,
@@ -69,6 +71,7 @@ function mapVisitor(row) {
         batDau: row.bat_dau,
         ketThuc: row.ket_thuc,
         ghiChu: row.ghi_chu,
+        trangThai: row.trang_thai,
         taoLuc: row.tao_luc,
     };
 }
@@ -162,6 +165,50 @@ router.post('/tien-ich', choPhep('QUAN_LY'), validateBody(validateFacility), asy
             return res.status(400).json({ thanhCong: false, loi: 'Tòa nhà không tồn tại' });
         }
         next(error);
+    }
+});
+
+router.patch('/tien-ich/:id', choPhep('QUAN_LY'), validateId, validateBody(validateFacilityUpdate), async (req, res, next) => {
+    const columns = { ten: 'ten', moTa: 'mo_ta', sucChua: 'suc_chua', dangHoatDong: 'dang_hoat_dong' };
+    const fields = [];
+    const values = [];
+    for (const [field, column] of Object.entries(columns)) {
+        if (req.body[field] !== undefined) {
+            values.push(typeof req.body[field] === 'string' ? req.body[field].trim() : req.body[field]);
+            fields.push(`${column} = $${values.length}`);
+        }
+    }
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const result = await client.query(
+            `UPDATE tien_ich SET ${fields.join(', ')} WHERE id = $${values.length + 1}
+             RETURNING id, toa_nha_id, ten, mo_ta, suc_chua, dang_hoat_dong`,
+            [...values, req.params.id],
+        );
+        if (result.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ thanhCong: false, loi: 'Không tìm thấy tiện ích' });
+        }
+        const larger = await client.query(
+            `SELECT MAX(suc_chua) AS suc_chua FROM khung_gio_tien_ich
+             WHERE tien_ich_id = $1 AND ket_thuc > NOW()`,
+            [req.params.id],
+        );
+        if (larger.rows[0].suc_chua > result.rows[0].suc_chua) {
+            await client.query('ROLLBACK');
+            return res.status(409).json({
+                thanhCong: false,
+                loi: `Có khung giờ sắp tới nhận ${larger.rows[0].suc_chua} người, sức chứa không được nhỏ hơn`,
+            });
+        }
+        await client.query('COMMIT');
+        res.json({ thanhCong: true, duLieu: mapFacility(result.rows[0]) });
+    } catch (error) {
+        await client.query('ROLLBACK');
+        next(error);
+    } finally {
+        client.release();
     }
 });
 
@@ -414,25 +461,57 @@ router.delete('/dat-tien-ich/:id', validateId, async (req, res, next) => {
     }
 });
 
+// ponytail: coi mỗi tòa có một thang chở đồ; thêm cột thang nếu tòa có nhiều thang.
+async function elevatorIsBusy(client, slot, statuses) {
+    // Khóa dòng tòa nhà để hai yêu cầu cùng lúc không cùng lọt qua bước kiểm tra.
+    await client.query('SELECT id FROM toa_nha WHERE id = $1 FOR UPDATE', [slot.buildingId]);
+    const result = await client.query(
+        `SELECT 1 FROM dang_ky_thang_may dm
+         JOIN can_ho c ON c.id = dm.can_ho_id
+         WHERE c.toa_nha_id = $1 AND dm.ngay_chuyen = $2::date
+           AND dm.gio_bat_dau < $4::time AND dm.gio_ket_thuc > $3::time
+           AND dm.trang_thai = ANY($5::text[]) AND dm.id IS DISTINCT FROM $6::int
+         LIMIT 1`,
+        [slot.buildingId, slot.date, slot.start, slot.end, statuses, slot.id || null],
+    );
+    return result.rows.length > 0;
+}
+
 router.post('/thang-may/dang-ky', choPhep('CU_DAN'), validateBody(validateElevatorRegistration), async (req, res, next) => {
+    const client = await pool.connect();
     try {
-        const apartment = await residentHasApartment(req.nguoiDung.id, req.body.canHoId);
+        const apartment = await residentHasApartment(req.nguoiDung.id, req.body.canHoId, client);
         if (!apartment) {
             return res.status(403).json({ thanhCong: false, loi: 'Không có quyền đăng ký thang máy cho căn hộ này' });
         }
         if (req.body.ngayChuyen < new Date().toISOString().slice(0, 10)) {
             return res.status(400).json({ thanhCong: false, loi: 'Ngày chuyển không được ở quá khứ' });
         }
-        const result = await truyVan(
+        await client.query('BEGIN');
+        const busy = await elevatorIsBusy(client, {
+            buildingId: apartment.toa_nha_id,
+            date: req.body.ngayChuyen,
+            start: req.body.gioBatDau,
+            end: req.body.gioKetThuc,
+        }, ['CHO_DUYET', 'DA_DUYET']);
+        if (busy) {
+            await client.query('ROLLBACK');
+            return res.status(409).json({ thanhCong: false, loi: 'Thang máy đã có người đăng ký trong khung giờ này' });
+        }
+        const result = await client.query(
             `INSERT INTO dang_ky_thang_may
              (nguoi_dung_id, can_ho_id, ngay_chuyen, gio_bat_dau, gio_ket_thuc, ghi_chu)
              VALUES ($1, $2, $3, $4, $5, $6)
              RETURNING *`,
             [req.nguoiDung.id, req.body.canHoId, req.body.ngayChuyen, req.body.gioBatDau, req.body.gioKetThuc, req.body.ghiChu || null],
         );
+        await client.query('COMMIT');
         res.status(201).json({ thanhCong: true, duLieu: mapElevator(result.rows[0]) });
     } catch (error) {
+        await client.query('ROLLBACK');
         next(error);
+    } finally {
+        client.release();
     }
 });
 
@@ -460,24 +539,42 @@ router.get('/thang-may/dang-ky', async (req, res, next) => {
 });
 
 async function decideElevator(req, res, next, status) {
+    const client = await pool.connect();
     try {
-        const result = await truyVan(
+        await client.query('BEGIN');
+        const registration = (await client.query(
+            `SELECT dm.id, dm.trang_thai, dm.ngay_chuyen::text AS date, dm.gio_bat_dau AS start,
+                    dm.gio_ket_thuc AS end, c.toa_nha_id AS "buildingId"
+             FROM dang_ky_thang_may dm JOIN can_ho c ON c.id = dm.can_ho_id
+             WHERE dm.id = $1 FOR UPDATE OF dm`,
+            [req.params.id],
+        )).rows[0];
+        if (!registration || registration.trang_thai !== 'CHO_DUYET') {
+            await client.query('ROLLBACK');
+            return res.status(registration ? 409 : 404).json({
+                thanhCong: false,
+                loi: registration ? 'Đăng ký không còn chờ duyệt' : 'Không tìm thấy đăng ký thang máy',
+            });
+        }
+        // Đăng ký tạo trước khi có bước chặn vẫn có thể trùng giờ.
+        if (status === 'DA_DUYET' && await elevatorIsBusy(client, registration, ['DA_DUYET'])) {
+            await client.query('ROLLBACK');
+            return res.status(409).json({ thanhCong: false, loi: 'Trùng giờ với một đăng ký thang máy đã duyệt' });
+        }
+        const result = await client.query(
             `UPDATE dang_ky_thang_may
              SET trang_thai = $1, duyet_boi = $2, duyet_luc = NOW()
-             WHERE id = $3 AND trang_thai = 'CHO_DUYET'
+             WHERE id = $3
              RETURNING *`,
             [status, req.nguoiDung.id, req.params.id],
         );
-        if (result.rows.length === 0) {
-            const exists = await truyVan('SELECT 1 FROM dang_ky_thang_may WHERE id = $1', [req.params.id]);
-            return res.status(exists.rows.length ? 409 : 404).json({
-                thanhCong: false,
-                loi: exists.rows.length ? 'Đăng ký không còn chờ duyệt' : 'Không tìm thấy đăng ký thang máy',
-            });
-        }
+        await client.query('COMMIT');
         res.json({ thanhCong: true, duLieu: mapElevator(result.rows[0]) });
     } catch (error) {
+        await client.query('ROLLBACK');
         next(error);
+    } finally {
+        client.release();
     }
 }
 
@@ -523,6 +620,29 @@ router.get('/khach-tham', async (req, res, next) => {
             params,
         );
         res.json({ thanhCong: true, duLieu: result.rows.map(mapVisitor) });
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.patch('/khach-tham/:id/trang-thai', choPhep('QUAN_LY'), validateId, validateBody(validateVisitorStatus), async (req, res, next) => {
+    try {
+        const previous = req.body.trangThai === 'DA_VAO' ? 'DA_DANG_KY' : 'DA_VAO';
+        const result = await truyVan(
+            `UPDATE khach_tham kt SET trang_thai = $1
+             FROM can_ho c
+             WHERE kt.id = $2 AND kt.trang_thai = $3 AND c.id = kt.can_ho_id
+             RETURNING kt.*, c.ma_can_ho`,
+            [req.body.trangThai, req.params.id, previous],
+        );
+        if (result.rows.length === 0) {
+            const exists = await truyVan('SELECT 1 FROM khach_tham WHERE id = $1', [req.params.id]);
+            return res.status(exists.rows.length ? 409 : 404).json({
+                thanhCong: false,
+                loi: exists.rows.length ? 'Khách phải vào trước rồi mới ra, mỗi bước một lần' : 'Không tìm thấy khách',
+            });
+        }
+        res.json({ thanhCong: true, duLieu: mapVisitor(result.rows[0]) });
     } catch (error) {
         next(error);
     }

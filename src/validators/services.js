@@ -43,6 +43,29 @@ function validateFacility(body) {
     return errors;
 }
 
+function validateFacilityUpdate(body) {
+    const errors = [];
+    const fields = ['ten', 'moTa', 'sucChua', 'dangHoatDong'];
+    if (!fields.some((field) => body[field] !== undefined)) {
+        errors.push({ truong: 'body', loi: 'Phải có ít nhất một trường cần cập nhật' });
+    }
+    // Tiện ích không chuyển sang tòa khác; các trường còn lại dùng chung luật với lúc tạo.
+    const checked = validateFacility({ toaNhaId: 1, ten: 'x', sucChua: 1, ...body });
+    if (body.toaNhaId !== undefined) {
+        errors.push({ truong: 'toaNhaId', loi: 'Không thể chuyển tiện ích sang tòa nhà khác' });
+    }
+    if (body.dangHoatDong !== undefined && typeof body.dangHoatDong !== 'boolean') {
+        errors.push({ truong: 'dangHoatDong', loi: 'Trạng thái hoạt động không hợp lệ' });
+    }
+    return [...errors, ...checked];
+}
+
+function validateVisitorStatus(body) {
+    return ['DA_VAO', 'DA_RA'].includes(body.trangThai)
+        ? []
+        : [{ truong: 'trangThai', loi: 'Trạng thái phải là DA_VAO hoặc DA_RA' }];
+}
+
 function validateFacilitySlot(body) {
     const errors = [];
     if (!isValidTimestamp(body.batDau)) {
@@ -255,6 +278,8 @@ function validateId(req, res, next) {
 
 module.exports = {
     validateFacility,
+    validateFacilityUpdate,
+    validateVisitorStatus,
     validateFacilitySlot,
     validateFacilityBooking,
     validateElevatorRegistration,

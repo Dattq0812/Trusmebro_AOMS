@@ -1,6 +1,6 @@
 const { pool } = require('../db');
 const { overduePenaltyEnabled } = require('../config/env');
-const { calculateLineAmount } = require('../utils/billing');
+const { loadFeeLines } = require('../utils/billing');
 const { processOverdueInvoices } = require('./overduePenalty');
 
 const UTC_PLUS_7_MS = 7 * 60 * 60 * 1000;
@@ -85,11 +85,11 @@ async function issueDueInvoices() {
                     await client.query('COMMIT');
                     continue;
                 }
-                const fees = await client.query(
-                    `SELECT id, ten, cach_tinh, don_gia
-                     FROM khoan_phi WHERE toa_nha_id = $1 ORDER BY id`,
-                    [contract.toa_nha_id],
-                );
+                const lines = await loadFeeLines(client, {
+                    id: contract.can_ho_id,
+                    toaNhaId: contract.toa_nha_id,
+                    dienTich: contract.dien_tich,
+                }, month);
                 const invoice = await client.query(
                     `INSERT INTO hoa_don_phi
                      (can_ho_id, hop_dong_id, thang, tong_tien, han_nop,
@@ -116,14 +116,12 @@ async function issueDueInvoices() {
                      VALUES ($1, NULL, $2, 1, $3, $3)`,
                     [invoiceId, `Tiền thuê căn hộ - ${month}`, contract.tien_thue],
                 );
-                for (const fee of fees.rows) {
-                    const quantity = fee.cach_tinh === 'THEO_M2' ? contract.dien_tich : 1;
-                    const lineAmount = calculateLineAmount(quantity, fee.don_gia);
+                for (const { fee, quantity, amount } of lines) {
                     await client.query(
                         `INSERT INTO chi_tiet_hoa_don
                          (hoa_don_id, khoan_phi_id, ten_khoan, so_luong, don_gia, thanh_tien)
                          VALUES ($1, $2, $3, $4, $5, $6)`,
-                        [invoiceId, fee.id, fee.ten, quantity, fee.don_gia, lineAmount],
+                        [invoiceId, fee.id, fee.ten, quantity, fee.don_gia, amount],
                     );
                 }
                 await client.query(
