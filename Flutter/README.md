@@ -9,7 +9,8 @@
 - **Hóa đơn, Phụ thu quá hạn & Thanh toán:**
   - `GET /api/hoa-don` (lọc theo tháng), `GET /api/hoa-don/:id`, `GET /api/cong-no`, `GET /api/hoa-don/:id/bien-lai`.
   - Hỗ trợ đầy đủ cơ chế quá hạn & phụ thu Phase 7+: hiển thị `tienGoc`, `tienPhat`, `soNgayQuaHan`, mức cảnh báo (`NHAC_QUA_HAN`, `CANH_BAO_1`, `CANH_BAO_2`, `CANH_BAO_CUOI`), dòng phụ thu `PHU_THU_QUA_HAN`, nguồn phát hành (`TU_DONG`/`THU_CONG`) và liên kết trực tiếp tới Hợp đồng thuê (`hopDongId`).
-  - `POST /api/thanh-toan` & `GET /api/thanh-toan`: hỗ trợ đúng 2 phương thức `CHUYEN_KHOAN` (tự động duyệt giả lập, phát hành biên lai & hiển thị thông tin tài khoản chuyển khoản) và `TIEN_MAT` (chờ Ban quản lý duyệt).
+  - `POST /api/thanh-toan` & `GET /api/thanh-toan`: chuyển khoản dùng mã do backend tạo; tiền mặt chờ Ban quản lý duyệt. Khi backend bật chế độ thử nghiệm trên database local, cư dân có thể xem QR mẫu và bấm xác nhận giả lập qua `PATCH /api/thanh-toan/:id/xac-nhan-gia-lap`; có thể mở lại QR từ lịch sử giao dịch.
+  - QR dùng mã ngân hàng không có thật, không dùng để chuyển tiền. Quét QR không xác nhận giao dịch hay chứng minh đã nhận tiền; biên lai được đánh dấu giả lập. Khi chế độ này tắt, chuyển khoản chờ quản lý duyệt thủ công.
 - **Sự cố:** `GET /api/su-co` (lọc theo trạng thái), `POST /api/su-co`, `GET /api/su-co/:id` (kèm timeline xử lý), `POST /api/su-co/:id/danh-gia`.
 - **Tiện ích, Dịch vụ đặt khung giờ, Thang máy & Khách thăm:**
   - Tiện ích: `GET /api/tien-ich`, `POST /api/tien-ich/:id/dat-cho` (giới hạn `gioiHanMoiNguoi`), `GET /api/dat-tien-ich`, `DELETE /api/dat-tien-ich/:id` (kèm fallback lưu cục bộ nếu backend cũ).

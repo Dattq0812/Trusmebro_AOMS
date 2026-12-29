@@ -116,7 +116,8 @@ public class InvoiceDetailActivity extends AppCompatActivity {
 
         HoaDon.BienLai bl = duLieu.bienLai;
         binding.txtBienLai.setText(bl == null ? getString(R.string.chua_co_bien_lai)
-                : getString(R.string.bien_lai_noi_dung, bl.soBienLai, Ui.tien(bl.soTien), Ui.thoiGianTuServer(bl.phatHanhLuc)));
+                : Ui.dong(bl.thanhToanGiaLap ? getString(R.string.giao_dich_gia_lap) : null,
+                    getString(R.string.bien_lai_noi_dung, bl.soBienLai, Ui.tien(bl.soTien), Ui.thoiGianTuServer(bl.phatHanhLuc))));
 
         MenuItem chiaSe = binding.toolbar.getMenu().findItem(R.id.action_chia_se);
         chiaSe.setVisible(true);
@@ -202,8 +203,9 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                 Ui.ngayTuServer(hd.hanNop), binding.txtNhan.getText(), dong, Ui.tien(hd.tongTien));
         if (duLieu.bienLai != null) {
             HoaDon.BienLai bl = duLieu.bienLai;
-            noiDung += "\n\n" + getString(R.string.bien_lai_noi_dung, bl.soBienLai, Ui.tien(bl.soTien),
-                    Ui.thoiGianTuServer(bl.phatHanhLuc));
+            noiDung += "\n\n" + Ui.dong(bl.thanhToanGiaLap ? getString(R.string.giao_dich_gia_lap) : null,
+                    getString(R.string.bien_lai_noi_dung, bl.soBienLai, Ui.tien(bl.soTien),
+                    Ui.thoiGianTuServer(bl.phatHanhLuc)));
         }
         Intent gui = new Intent(Intent.ACTION_SEND)
                 .setType("text/plain")

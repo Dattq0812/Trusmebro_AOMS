@@ -18,179 +18,184 @@ StatusStyle statusStyleFor(String code, {AppColors colors = AppColors.light}) {
   return switch (code) {
     // Invoice statuses
     'CHUA_THANH_TOAN' => StatusStyle(
-        label: 'Chưa thanh toán',
-        foreground: colors.warning,
-        background: colors.warningSoft,
-      ),
+      label: 'Chưa thanh toán',
+      foreground: colors.warning,
+      background: colors.warningSoft,
+    ),
     'CHO_DUYET' => StatusStyle(
-        label: 'Chờ duyệt',
-        foreground: colors.info,
-        background: colors.infoSoft,
-      ),
+      label: 'Chờ duyệt',
+      foreground: colors.info,
+      background: colors.infoSoft,
+    ),
+    'CHO_XAC_NHAN' => StatusStyle(
+      label: 'Chờ xác nhận',
+      foreground: colors.info,
+      background: colors.infoSoft,
+    ),
     'DA_THANH_TOAN' => StatusStyle(
-        label: 'Đã thanh toán',
-        foreground: colors.success,
-        background: colors.successSoft,
-      ),
+      label: 'Đã thanh toán',
+      foreground: colors.success,
+      background: colors.successSoft,
+    ),
     'QUA_HAN' => StatusStyle(
-        label: 'Quá hạn',
-        foreground: colors.danger,
-        background: colors.dangerSoft,
-      ),
+      label: 'Quá hạn',
+      foreground: colors.danger,
+      background: colors.dangerSoft,
+    ),
     'SAP_DEN_HAN' => StatusStyle(
-        label: 'Sắp đến hạn',
-        foreground: colors.warning,
-        background: colors.warningSoft,
-      ),
+      label: 'Sắp đến hạn',
+      foreground: colors.warning,
+      background: colors.warningSoft,
+    ),
     // Payment & service approval statuses
     'DA_DUYET' => StatusStyle(
-        label: 'Đã duyệt',
-        foreground: colors.success,
-        background: colors.successSoft,
-      ),
+      label: 'Đã duyệt',
+      foreground: colors.success,
+      background: colors.successSoft,
+    ),
     'TU_CHOI' => StatusStyle(
-        label: 'Từ chối',
-        foreground: colors.danger,
-        background: colors.dangerSoft,
-      ),
+      label: 'Từ chối',
+      foreground: colors.danger,
+      background: colors.dangerSoft,
+    ),
     'THAT_BAI' => StatusStyle(
-        label: 'Thất bại',
-        foreground: colors.danger,
-        background: colors.dangerSoft,
-      ),
+      label: 'Thất bại',
+      foreground: colors.danger,
+      background: colors.dangerSoft,
+    ),
     // Incident statuses
     'MOI' => StatusStyle(
-        label: 'Mới gửi',
-        foreground: colors.info,
-        background: colors.infoSoft,
-      ),
+      label: 'Mới gửi',
+      foreground: colors.info,
+      background: colors.infoSoft,
+    ),
     'DA_TIEP_NHAN' => StatusStyle(
-        label: 'Đã tiếp nhận',
-        foreground: colors.primary,
-        background: colors.primarySoft,
-      ),
+      label: 'Đã tiếp nhận',
+      foreground: colors.primary,
+      background: colors.primarySoft,
+    ),
     'DANG_XU_LY' => StatusStyle(
-        label: 'Đang xử lý',
-        foreground: colors.warning,
-        background: colors.warningSoft,
-      ),
+      label: 'Đang xử lý',
+      foreground: colors.warning,
+      background: colors.warningSoft,
+    ),
     'DA_HOAN_TAT' => StatusStyle(
-        label: 'Đã hoàn tất',
-        foreground: colors.success,
-        background: colors.successSoft,
-      ),
+      label: 'Đã hoàn tất',
+      foreground: colors.success,
+      background: colors.successSoft,
+    ),
     'DA_DONG' => StatusStyle(
-        label: 'Đã đóng',
-        foreground: colors.textSecondary,
-        background: colors.neutralSoft,
-      ),
+      label: 'Đã đóng',
+      foreground: colors.textSecondary,
+      background: colors.neutralSoft,
+    ),
     // Facility booking statuses
     'DA_DAT' => StatusStyle(
-        label: 'Đã đặt',
-        foreground: colors.success,
-        background: colors.successSoft,
-      ),
+      label: 'Đã đặt',
+      foreground: colors.success,
+      background: colors.successSoft,
+    ),
     'DA_HUY' => StatusStyle(
-        label: 'Đã hủy',
-        foreground: colors.textSecondary,
-        background: colors.neutralSoft,
-      ),
+      label: 'Đã hủy',
+      foreground: colors.textSecondary,
+      background: colors.neutralSoft,
+    ),
     // Resident roles
     'CHU_SO_HUU' => StatusStyle(
-        label: 'Chủ sở hữu',
-        foreground: colors.primary,
-        background: colors.primarySoft,
-      ),
+      label: 'Chủ sở hữu',
+      foreground: colors.primary,
+      background: colors.primarySoft,
+    ),
     'NGUOI_THUE' => StatusStyle(
-        label: 'Người thuê',
-        foreground: colors.info,
-        background: colors.infoSoft,
-      ),
+      label: 'Người thuê',
+      foreground: colors.info,
+      background: colors.infoSoft,
+    ),
     // Notification scopes
     'TOAN_KHU' => StatusStyle(
-        label: 'Toàn khu',
-        foreground: colors.primary,
-        background: colors.primarySoft,
-      ),
+      label: 'Toàn khu',
+      foreground: colors.primary,
+      background: colors.primarySoft,
+    ),
     'TOA_NHA' => StatusStyle(
-        label: 'Tòa nhà',
-        foreground: colors.info,
-        background: colors.infoSoft,
-      ),
+      label: 'Tòa nhà',
+      foreground: colors.info,
+      background: colors.infoSoft,
+    ),
     'CAN_HO' => StatusStyle(
-        label: 'Căn hộ',
-        foreground: colors.warning,
-        background: colors.warningSoft,
-      ),
+      label: 'Căn hộ',
+      foreground: colors.warning,
+      background: colors.warningSoft,
+    ),
     // Apartment statuses (Phase 7)
     'DANG_SU_DUNG' => StatusStyle(
-        label: 'Đang sử dụng',
-        foreground: colors.success,
-        background: colors.successSoft,
-      ),
+      label: 'Đang sử dụng',
+      foreground: colors.success,
+      background: colors.successSoft,
+    ),
     'TRONG' => StatusStyle(
-        label: 'Đang trống',
-        foreground: colors.info,
-        background: colors.infoSoft,
-      ),
+      label: 'Đang trống',
+      foreground: colors.info,
+      background: colors.infoSoft,
+    ),
     'BAO_TRI' => StatusStyle(
-        label: 'Đang bảo trì',
-        foreground: colors.warning,
-        background: colors.warningSoft,
-      ),
+      label: 'Đang bảo trì',
+      foreground: colors.warning,
+      background: colors.warningSoft,
+    ),
     // Contract statuses (Phase 7)
     'NHAP' => StatusStyle(
-        label: 'Bản nháp',
-        foreground: colors.warning,
-        background: colors.warningSoft,
-      ),
+      label: 'Bản nháp',
+      foreground: colors.warning,
+      background: colors.warningSoft,
+    ),
     'DA_KY' => StatusStyle(
-        label: 'Đã ký',
-        foreground: colors.success,
-        background: colors.successSoft,
-      ),
+      label: 'Đã ký',
+      foreground: colors.success,
+      background: colors.successSoft,
+    ),
     'DA_CHAM_DUT' => StatusStyle(
-        label: 'Đã chấm dứt',
-        foreground: colors.textSecondary,
-        background: colors.neutralSoft,
-      ),
+      label: 'Đã chấm dứt',
+      foreground: colors.textSecondary,
+      background: colors.neutralSoft,
+    ),
     // Overdue warning tiers (Migration 008)
     'NHAC_QUA_HAN' => StatusStyle(
-        label: 'Nhắc quá hạn',
-        foreground: colors.warning,
-        background: colors.warningSoft,
-      ),
+      label: 'Nhắc quá hạn',
+      foreground: colors.warning,
+      background: colors.warningSoft,
+    ),
     'CANH_BAO_1' => StatusStyle(
-        label: 'Cảnh báo mức 1',
-        foreground: colors.warning,
-        background: colors.warningSoft,
-      ),
+      label: 'Cảnh báo mức 1',
+      foreground: colors.warning,
+      background: colors.warningSoft,
+    ),
     'CANH_BAO_2' => StatusStyle(
-        label: 'Cảnh báo mức 2',
-        foreground: colors.danger,
-        background: colors.dangerSoft,
-      ),
+      label: 'Cảnh báo mức 2',
+      foreground: colors.danger,
+      background: colors.dangerSoft,
+    ),
     'CANH_BAO_CUOI' => StatusStyle(
-        label: 'Cảnh báo cuối',
-        foreground: colors.danger,
-        background: colors.dangerSoft,
-      ),
+      label: 'Cảnh báo cuối',
+      foreground: colors.danger,
+      background: colors.dangerSoft,
+    ),
     // Invoice sources
     'TU_DONG' => StatusStyle(
-        label: 'Tự động (Hợp đồng)',
-        foreground: colors.info,
-        background: colors.infoSoft,
-      ),
+      label: 'Tự động (Hợp đồng)',
+      foreground: colors.info,
+      background: colors.infoSoft,
+    ),
     'THU_CONG' => StatusStyle(
-        label: 'Phát hành thủ công',
-        foreground: colors.textSecondary,
-        background: colors.neutralSoft,
-      ),
+      label: 'Phát hành thủ công',
+      foreground: colors.textSecondary,
+      background: colors.neutralSoft,
+    ),
     _ => StatusStyle(
-        label: code,
-        foreground: colors.textSecondary,
-        background: colors.neutralSoft,
-      ),
+      label: code,
+      foreground: colors.textSecondary,
+      background: colors.neutralSoft,
+    ),
   };
 }
 
@@ -198,11 +203,7 @@ class StatusBadge extends StatelessWidget {
   final String code;
   final String? customLabel;
 
-  const StatusBadge({
-    super.key,
-    required this.code,
-    this.customLabel,
-  });
+  const StatusBadge({super.key, required this.code, this.customLabel});
 
   @override
   Widget build(BuildContext context) {
@@ -300,10 +301,7 @@ class InfoRow extends StatelessWidget {
             flex: 2,
             child: Text(
               label,
-              style: TextStyle(
-                color: colors.textSecondary,
-                fontSize: 13,
-              ),
+              style: TextStyle(color: colors.textSecondary, fontSize: 13),
             ),
           ),
           const SizedBox(width: 12),
@@ -312,7 +310,8 @@ class InfoRow extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: valueStyle ??
+              style:
+                  valueStyle ??
                   TextStyle(
                     color: colors.textPrimary,
                     fontSize: 14,
@@ -409,10 +408,7 @@ class EmptyStateView extends StatelessWidget {
                 ),
               ),
             ],
-            if (action != null) ...[
-              const SizedBox(height: 18),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(height: 18), action!],
           ],
         ),
       ),
@@ -424,11 +420,7 @@ class ErrorStateView extends StatelessWidget {
   final Object error;
   final VoidCallback? onRetry;
 
-  const ErrorStateView({
-    super.key,
-    required this.error,
-    this.onRetry,
-  });
+  const ErrorStateView({super.key, required this.error, this.onRetry});
 
   @override
   Widget build(BuildContext context) {
@@ -495,18 +487,15 @@ void showAppSnackBar(
   final bg = isError
       ? const Color(0xFFDC2626)
       : isSuccess
-          ? const Color(0xFF16A34A)
-          : colors.surface == AppColors.dark.surface
-              ? const Color(0xFF334155)
-              : AppColors.light.navy;
+      ? const Color(0xFF16A34A)
+      : colors.surface == AppColors.dark.surface
+      ? const Color(0xFF334155)
+      : AppColors.light.navy;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(
-          message,
-          style: const TextStyle(color: Colors.white),
-        ),
+        content: Text(message, style: const TextStyle(color: Colors.white)),
         backgroundColor: bg,
       ),
     );

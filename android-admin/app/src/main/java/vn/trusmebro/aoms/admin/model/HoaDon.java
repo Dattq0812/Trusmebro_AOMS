@@ -36,5 +36,6 @@ public class HoaDon {
         public String soBienLai;
         public BigDecimal soTien;
         public String phatHanhLuc;
+        public boolean thanhToanGiaLap;
     }
 }

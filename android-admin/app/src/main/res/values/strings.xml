@@ -2,6 +2,8 @@
 <resources>
     <!-- App name carries the group code (course anti-copy rule). -->
     <string name="app_name">Trusmebro AOMS Admin</string>
+    <string name="giao_dich_gia_lap">GIẢ LẬP — không có tiền thật</string>
+    <string name="so_gia_lap">Giao dịch giả lập: %1$d (không tính vào tổng thu)</string>
 
     <string name="dang_nhap_mo_ta">Đăng nhập bằng tài khoản ban quản lý hoặc tổ kỹ thuật</string>
     <string name="email">Email</string>

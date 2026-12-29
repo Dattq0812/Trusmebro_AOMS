@@ -155,7 +155,8 @@ public class ResidentDetailActivity extends AppCompatActivity {
         binding.txtChuaNop.setVisibility(duLieu.thanhToan.isEmpty() ? View.VISIBLE : View.GONE);
         for (ThanhToan tt : duLieu.thanhToan) {
             ItemCardBinding the = the(binding.dsDaNop, duLieu.hoaDon.get(tt.hoaDonId), tt.hoaDonId);
-            the.txtChiTiet.setText(Ui.tien(tt.soTien));
+            the.txtChiTiet.setText(Ui.dong(Ui.tien(tt.soTien),
+                    tt.thanhToanGiaLap ? getString(R.string.giao_dich_gia_lap) : null));
             the.txtPhu.setText(getString(R.string.gui_luc, Ui.thoiGianTuServer(tt.taoLuc)));
             // Cash waits as CHO_XAC_NHAN; for the manager both mean "to be approved".
             Ui.nhanDuyet(the.txtNhan, "CHO_XAC_NHAN".equals(tt.trangThai) ? "CHO_DUYET" : tt.trangThai);

@@ -10,10 +10,7 @@ import 'package:flutter_apt/features/billing/presentation/billing_provider.dart'
 class InvoiceDetailScreen extends ConsumerWidget {
   final int invoiceId;
 
-  const InvoiceDetailScreen({
-    super.key,
-    required this.invoiceId,
-  });
+  const InvoiceDetailScreen({super.key, required this.invoiceId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,9 +18,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
     final invoiceAsync = ref.watch(invoiceDetailProvider(invoiceId));
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Hóa đơn #$invoiceId'),
-      ),
+      appBar: AppBar(title: Text('Hóa đơn #$invoiceId')),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(invoiceDetailProvider(invoiceId));
@@ -54,10 +49,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.warning_amber_rounded,
-                          color: colors.danger,
-                        ),
+                        Icon(Icons.warning_amber_rounded, color: colors.danger),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -82,10 +74,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.schedule_rounded,
-                          color: colors.warning,
-                        ),
+                        Icon(Icons.schedule_rounded, color: colors.warning),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -153,8 +142,9 @@ class InvoiceDetailScreen extends ConsumerWidget {
                             child: Align(
                               alignment: Alignment.centerRight,
                               child: TextButton.icon(
-                                onPressed: () => context
-                                    .push('/contracts/${invoice.hopDongId}'),
+                                onPressed: () => context.push(
+                                  '/contracts/${invoice.hopDongId}',
+                                ),
                                 style: TextButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
@@ -251,7 +241,11 @@ class InvoiceDetailScreen extends ConsumerWidget {
                         )
                       : Column(
                           children: [
-                            for (var i = 0; i < invoice.chiTiet.length; i++) ...[
+                            for (
+                              var i = 0;
+                              i < invoice.chiTiet.length;
+                              i++
+                            ) ...[
                               if (i > 0)
                                 const Divider(indent: 16, endIndent: 16),
                               Padding(
@@ -271,8 +265,10 @@ class InvoiceDetailScreen extends ConsumerWidget {
                                                   invoice.chiTiet[i].tenKhoan,
                                                   style: TextStyle(
                                                     fontWeight: FontWeight.w600,
-                                                    color: invoice
-                                                            .chiTiet[i].isPenalty
+                                                    color:
+                                                        invoice
+                                                            .chiTiet[i]
+                                                            .isPenalty
                                                         ? colors.danger
                                                         : colors.navy,
                                                     fontSize: 14,
@@ -281,9 +277,10 @@ class InvoiceDetailScreen extends ConsumerWidget {
                                               ),
                                               if (invoice.chiTiet[i].isPenalty)
                                                 Padding(
-                                                  padding: const EdgeInsets.only(
-                                                    left: 6,
-                                                  ),
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                        left: 6,
+                                                      ),
                                                   child: StatusBadge(
                                                     code: 'QUA_HAN',
                                                     customLabel: 'Phụ thu',
@@ -334,7 +331,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Hóa đơn đang có yêu cầu thanh toán chờ Ban quản lý duyệt.',
+                            'Hóa đơn đang có yêu cầu thanh toán chờ xác nhận hoặc xử lý. Xem lịch sử giao dịch để tiếp tục nếu là giả lập.',
                             style: TextStyle(
                               color: colors.info,
                               fontWeight: FontWeight.w600,
@@ -350,7 +347,8 @@ class InvoiceDetailScreen extends ConsumerWidget {
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton.icon(
-                      onPressed: () => context.push('/billing/${invoice.id}/pay'),
+                      onPressed: () =>
+                          context.push('/billing/${invoice.id}/pay'),
                       icon: const Icon(Icons.payment_rounded),
                       label: const Text('Tạo yêu cầu thanh toán'),
                     ),
@@ -405,14 +403,13 @@ class _ReceiptCard extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.verified_rounded,
-                      color: colors.success,
-                    ),
+                    Icon(Icons.verified_rounded, color: colors.success),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Đã phát hành biên lai',
+                        receipt.thanhToanGiaLap
+                            ? 'Biên lai GIẢ LẬP — không xác nhận tiền thật'
+                            : 'Đã phát hành biên lai',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: colors.success,

@@ -1473,6 +1473,30 @@ ALTER TABLE khach_tham
     ADD COLUMN trang_thai VARCHAR(20) NOT NULL DEFAULT 'DA_DANG_KY'
         CHECK (trang_thai IN ('DA_DANG_KY', 'DA_VAO', 'DA_RA'));
 
+-- ===== 017_simulated_payments.sql =====
+ALTER TABLE thanh_toan
+    ADD COLUMN IF NOT EXISTS thanh_toan_gia_lap BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE thanh_toan
+    ADD CONSTRAINT chk_thanh_toan_gia_lap_chuyen_khoan
+    CHECK (NOT thanh_toan_gia_lap OR phuong_thuc = 'CHUYEN_KHOAN');
+
+CREATE OR REPLACE FUNCTION guard_thanh_toan_gia_lap()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.thanh_toan_gia_lap IS DISTINCT FROM OLD.thanh_toan_gia_lap THEN
+        RAISE EXCEPTION 'Khong duoc thay doi loai giao dich gia lap';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_thanh_toan_gia_lap_guard
+BEFORE UPDATE OF thanh_toan_gia_lap ON thanh_toan
+FOR EACH ROW EXECUTE FUNCTION guard_thanh_toan_gia_lap();
+
 -- Đánh dấu đã chạy để npm run migrate chỉ chạy các migration thêm sau này.
 CREATE TABLE schema_migrations (
     version VARCHAR(255) PRIMARY KEY,
@@ -1494,6 +1518,7 @@ INSERT INTO schema_migrations (version) VALUES
     ('013_fee_cycle.sql'),
     ('014_fee_quantities.sql'),
     ('015_photos_incident_location.sql'),
-    ('016_visitor_status.sql');
+    ('016_visitor_status.sql'),
+    ('017_simulated_payments.sql');
 
 COMMIT;

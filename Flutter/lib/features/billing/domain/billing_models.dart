@@ -85,8 +85,11 @@ class InvoiceModel {
 
     final due = hanNop;
     if (trangThai == 'CHUA_THANH_TOAN' && due != null) {
-      final todayDate =
-          DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
+      final todayDate = DateTime(
+        referenceDate.year,
+        referenceDate.month,
+        referenceDate.day,
+      );
       final dueDate = DateTime(due.year, due.month, due.day);
       if (dueDate.isBefore(todayDate)) {
         return 'QUA_HAN';
@@ -104,8 +107,11 @@ class InvoiceModel {
     }
     final due = hanNop;
     if (due == null) return 0;
-    final todayDate =
-        DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
+    final todayDate = DateTime(
+      referenceDate.year,
+      referenceDate.month,
+      referenceDate.day,
+    );
     final dueDate = DateTime(due.year, due.month, due.day);
     final diff = todayDate.difference(dueDate).inDays;
     return diff > 0 ? diff : 0;
@@ -117,8 +123,11 @@ class InvoiceModel {
     if (effectiveStatusAt(referenceDate) != 'CHUA_THANH_TOAN') return null;
     final due = hanNop;
     if (due == null) return null;
-    final todayDate =
-        DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
+    final todayDate = DateTime(
+      referenceDate.year,
+      referenceDate.month,
+      referenceDate.day,
+    );
     final dueDate = DateTime(due.year, due.month, due.day);
     return dueDate.difference(todayDate).inDays;
   }
@@ -137,7 +146,8 @@ class InvoiceModel {
 
   bool get isPaid => effectiveStatus == 'DA_THANH_TOAN';
 
-  bool get isPendingApproval => effectiveStatus == 'CHO_DUYET';
+  bool get isPendingApproval =>
+      effectiveStatus == 'CHO_DUYET' || effectiveStatus == 'CHO_XAC_NHAN';
 
   bool get isOverdue => effectiveStatus == 'QUA_HAN';
 
@@ -186,6 +196,7 @@ class ReceiptModel {
   final String soBienLai;
   final double soTien;
   final DateTime? phatHanhLuc;
+  final bool thanhToanGiaLap;
 
   const ReceiptModel({
     required this.id,
@@ -194,6 +205,7 @@ class ReceiptModel {
     required this.soBienLai,
     required this.soTien,
     this.phatHanhLuc,
+    this.thanhToanGiaLap = false,
   });
 
   factory ReceiptModel.fromJson(Map<String, dynamic> json) {
@@ -204,6 +216,7 @@ class ReceiptModel {
       soBienLai: (json['soBienLai'] ?? '').toString(),
       soTien: parseDouble(json['soTien']),
       phatHanhLuc: parseDateTime(json['phatHanhLuc']),
+      thanhToanGiaLap: json['thanhToanGiaLap'] == true,
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:flutter_apt/core/theme/app_theme.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
@@ -13,7 +14,9 @@ import 'package:flutter_apt/features/billing/presentation/billing_provider.dart'
 import 'package:flutter_apt/features/contracts/domain/contract_model.dart';
 import 'package:flutter_apt/features/contracts/presentation/contracts_screen.dart';
 import 'package:flutter_apt/features/payment/domain/payment_model.dart';
+import 'package:flutter_apt/features/payment/data/payment_api.dart';
 import 'package:flutter_apt/features/payment/presentation/payment_create_screen.dart';
+import 'package:flutter_apt/features/payment/presentation/simulated_transfer_dialog.dart';
 import 'package:flutter_apt/features/services/domain/service_models.dart';
 
 class _FakeUnauthNotifier extends AuthNotifier {
@@ -21,7 +24,105 @@ class _FakeUnauthNotifier extends AuthNotifier {
   AuthState build() => const AuthState.unauthenticated();
 }
 
+class _FakePaymentApi implements PaymentApi {
+  int confirmations = 0;
+
+  @override
+  Future<PaymentModel> confirmSimulatedPayment(int id) async {
+    confirmations++;
+    return const PaymentModel(
+      id: 8,
+      hoaDonId: 10,
+      nguoiDungId: 2,
+      maGiaoDich: 'AOMS-test',
+      soTien: 75,
+      phuongThuc: 'CHUYEN_KHOAN',
+      trangThai: 'DA_DUYET',
+      thanhToanGiaLap: true,
+      bienLai: ReceiptModel(
+        id: 9,
+        thanhToanId: 8,
+        hoaDonId: 10,
+        soBienLai: 'BL-DEMO-8',
+        soTien: 75,
+        thanhToanGiaLap: true,
+      ),
+    );
+  }
+
+  @override
+  Future<PaymentModel> createPayment({
+    required int hoaDonId,
+    String? maGiaoDich,
+    required double soTien,
+    required String phuongThuc,
+    String? ghiChu,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<List<PaymentModel>> getPayments() => throw UnimplementedError();
+}
+
 void main() {
+  group('Simulated transfer', () {
+    const payment = PaymentModel(
+      id: 8,
+      hoaDonId: 10,
+      nguoiDungId: 2,
+      maGiaoDich: 'AOMS-0123456789abcdef0123',
+      soTien: 75,
+      phuongThuc: 'CHUYEN_KHOAN',
+      trangThai: 'CHO_XAC_NHAN',
+      thanhToanGiaLap: true,
+      thongTinChuyenKhoan: SimulatedTransferInfo(
+        nganHang: 'Ngân hàng mẫu',
+        soTaiKhoan: '0000000000',
+        chuTaiKhoan: 'AOMS DEMO',
+        noiDung: 'AOMS-0123456789abcdef0123',
+      ),
+    );
+
+    test('encodes sample bank, exact amount, reference and CRC', () {
+      expect(
+        buildDemoTransferQr(payment),
+        '00020101021238540010A0000007270124000600000001100000000000'
+        '0208QRIBFTTA53037045402755802VN62290825AOMS-0123456789abcdef01236304AE5E',
+      );
+    });
+
+    testWidgets('requires explicit simulated confirmation', (tester) async {
+      final api = _FakePaymentApi();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [paymentApiProvider.overrideWithValue(api)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () =>
+                      showSimulatedTransferDialog(context, payment),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QrImageView), findsOneWidget);
+      expect(api.confirmations, 0);
+      await tester.tap(find.text('Xác nhận GIẢ LẬP'));
+      await tester.pumpAndSettle();
+      expect(api.confirmations, 1);
+      expect(find.text('BL-DEMO-8'), findsOneWidget);
+      expect(
+        find.textContaining('không có tiền thật được xác minh'),
+        findsOneWidget,
+      );
+    });
+  });
+
   group('Unified invoice overdue & due-soon rules', () {
     final refDate = DateTime(2026, 12, 20);
 
@@ -43,22 +144,25 @@ void main() {
       expect(inv.isDueSoonAt(refDate), isFalse);
     });
 
-    test('CHO_DUYET is NOT flagged overdue while awaiting management review', () {
-      final inv = InvoiceModel.fromJson({
-        'id': 2,
-        'canHoId': 1,
-        'maCanHo': 'A-101',
-        'toaNhaId': 1,
-        'tenToaNha': 'Tòa A',
-        'thang': '2026-11',
-        'tongTien': '500000',
-        'hanNop': '2026-12-10',
-        'trangThai': 'CHO_DUYET',
-      });
+    test(
+      'CHO_DUYET is NOT flagged overdue while awaiting management review',
+      () {
+        final inv = InvoiceModel.fromJson({
+          'id': 2,
+          'canHoId': 1,
+          'maCanHo': 'A-101',
+          'toaNhaId': 1,
+          'tenToaNha': 'Tòa A',
+          'thang': '2026-11',
+          'tongTien': '500000',
+          'hanNop': '2026-12-10',
+          'trangThai': 'CHO_DUYET',
+        });
 
-      expect(inv.effectiveStatusAt(refDate), 'CHO_DUYET');
-      expect(inv.overdueDaysAt(refDate), 0);
-    });
+        expect(inv.effectiveStatusAt(refDate), 'CHO_DUYET');
+        expect(inv.overdueDaysAt(refDate), 0);
+      },
+    );
 
     test('CHUA_THANH_TOAN within 5 days of hanNop is due soon', () {
       final inv = InvoiceModel.fromJson({
@@ -110,98 +214,104 @@ void main() {
   });
 
   group('Phase 7+ Backend Contract Alignment Models', () {
-    test('ApartmentModel parses Phase 7 keys and falls back to legacy keys', () {
-      final apt = ApartmentModel.fromJson({
-        'id': 5,
-        'toaNhaId': 1,
-        'tenToaNha': 'Tòa A',
-        'maCanHo': 'A-1203',
-        'dienTich': '78.5',
-        'tang': 12,
-        'soPhongNgu': 2,
-        'soPhongTam': 2,
-        'huong': 'Đông Nam',
-        'trangThaiCanHo': 'DANG_SU_DUNG',
-        'maDongHoDien': 'EVN-1203',
-        'maDongHoNuoc': 'SAWACO-1203',
-        'ghiChuBanGiao': 'Đã bàn giao đủ 2 thẻ từ',
-      });
+    test(
+      'ApartmentModel parses Phase 7 keys and falls back to legacy keys',
+      () {
+        final apt = ApartmentModel.fromJson({
+          'id': 5,
+          'toaNhaId': 1,
+          'tenToaNha': 'Tòa A',
+          'maCanHo': 'A-1203',
+          'dienTich': '78.5',
+          'tang': 12,
+          'soPhongNgu': 2,
+          'soPhongTam': 2,
+          'huong': 'Đông Nam',
+          'trangThaiCanHo': 'DANG_SU_DUNG',
+          'maDongHoDien': 'EVN-1203',
+          'maDongHoNuoc': 'SAWACO-1203',
+          'ghiChuBanGiao': 'Đã bàn giao đủ 2 thẻ từ',
+        });
 
-      expect(apt.tang, 12);
-      expect(apt.soPhongNgu, 2);
-      expect(apt.soPhongTam, 2);
-      expect(apt.huong, 'Đông Nam');
-      expect(apt.trangThaiCanHo, 'DANG_SU_DUNG');
-      expect(apt.trangThaiCanHoLabel, 'Đang sử dụng');
-      expect(apt.maDongHoDien, 'EVN-1203');
-      expect(apt.maDongHoNuoc, 'SAWACO-1203');
-      expect(apt.hasExtendedInfo, isTrue);
+        expect(apt.tang, 12);
+        expect(apt.soPhongNgu, 2);
+        expect(apt.soPhongTam, 2);
+        expect(apt.huong, 'Đông Nam');
+        expect(apt.trangThaiCanHo, 'DANG_SU_DUNG');
+        expect(apt.trangThaiCanHoLabel, 'Đang sử dụng');
+        expect(apt.maDongHoDien, 'EVN-1203');
+        expect(apt.maDongHoNuoc, 'SAWACO-1203');
+        expect(apt.hasExtendedInfo, isTrue);
 
-      final legacy = ApartmentModel.fromJson({
-        'id': 6,
-        'toaNhaId': 1,
-        'tenToaNha': 'Tòa A',
-        'maCanHo': 'A-101',
-        'dienTich': 60,
-        'trangThai': 'BAO_TRI',
-        'maCongToDien': 'OLD-E',
-        'maCongToNuoc': 'OLD-W',
-      });
-      expect(legacy.trangThaiCanHo, 'BAO_TRI');
-      expect(legacy.trangThaiCanHoLabel, 'Đang bảo trì');
-      expect(legacy.maDongHoDien, 'OLD-E');
-      expect(legacy.maDongHoNuoc, 'OLD-W');
-    });
+        final legacy = ApartmentModel.fromJson({
+          'id': 6,
+          'toaNhaId': 1,
+          'tenToaNha': 'Tòa A',
+          'maCanHo': 'A-101',
+          'dienTich': 60,
+          'trangThai': 'BAO_TRI',
+          'maCongToDien': 'OLD-E',
+          'maCongToNuoc': 'OLD-W',
+        });
+        expect(legacy.trangThaiCanHo, 'BAO_TRI');
+        expect(legacy.trangThaiCanHoLabel, 'Đang bảo trì');
+        expect(legacy.maDongHoDien, 'OLD-E');
+        expect(legacy.maDongHoNuoc, 'OLD-W');
+      },
+    );
 
-    test('InvoiceModel parses Phase 7+ penalty, warning tier, and contract link', () {
-      final inv = InvoiceModel.fromJson({
-        'id': 10,
-        'canHoId': 5,
-        'maCanHo': 'A-1203',
-        'toaNhaId': 1,
-        'tenToaNha': 'Tòa A',
-        'thang': '2026-11',
-        'tongTien': '525000',
-        'hanNop': '2026-12-01',
-        'trangThai': 'QUA_HAN',
-        'hopDongId': 88,
-        'nguonPhatHanh': 'TU_DONG',
-        'tienGoc': '500000',
-        'tienPhat': '25000',
-        'soNgayQuaHan': 19,
-        'capCanhBao': 2,
-        'maCanhBao': 'CANH_BAO_2',
-        'chiTiet': [
-          {
-            'id': 1,
-            'khoanPhiId': 1,
-            'tenKhoan': 'Phí quản lý',
-            'soLuong': 1,
-            'donGia': 500000,
-            'thanhTien': 500000,
-          },
-          {
-            'id': 2,
-            'khoanPhiId': null,
-            'tenKhoan': 'Phụ thu quá hạn (5%)',
-            'soLuong': 1,
-            'donGia': 25000,
-            'thanhTien': 25000,
-            'loaiDong': 'PHU_THU_QUA_HAN',
-          },
-        ],
-      });
+    test(
+      'InvoiceModel parses Phase 7+ penalty, warning tier, and contract link',
+      () {
+        final inv = InvoiceModel.fromJson({
+          'id': 10,
+          'canHoId': 5,
+          'maCanHo': 'A-1203',
+          'toaNhaId': 1,
+          'tenToaNha': 'Tòa A',
+          'thang': '2026-11',
+          'tongTien': '525000',
+          'hanNop': '2026-12-01',
+          'trangThai': 'QUA_HAN',
+          'hopDongId': 88,
+          'nguonPhatHanh': 'TU_DONG',
+          'tienGoc': '500000',
+          'tienPhat': '25000',
+          'soNgayQuaHan': 19,
+          'capCanhBao': 2,
+          'maCanhBao': 'CANH_BAO_2',
+          'chiTiet': [
+            {
+              'id': 1,
+              'khoanPhiId': 1,
+              'tenKhoan': 'Phí quản lý',
+              'soLuong': 1,
+              'donGia': 500000,
+              'thanhTien': 500000,
+            },
+            {
+              'id': 2,
+              'khoanPhiId': null,
+              'tenKhoan': 'Phụ thu quá hạn (5%)',
+              'soLuong': 1,
+              'donGia': 25000,
+              'thanhTien': 25000,
+              'loaiDong': 'PHU_THU_QUA_HAN',
+            },
+          ],
+        });
 
-      expect(inv.hopDongId, 88);
-      expect(inv.isAutoIssued, isTrue);
-      expect(inv.hasPenalty, isTrue);
-      expect(inv.tienGoc, 500000);
-      expect(inv.tienPhat, 25000);
-      expect(inv.capCanhBao, 2);
-      expect(inv.maCanhBao, 'CANH_BAO_2');
-      expect(inv.overdueDaysAt(DateTime(2026, 12, 20)), 19);
-      expect(inv.chiTiet.last.isPenalty, isTrue);
-    });
+        expect(inv.hopDongId, 88);
+        expect(inv.isAutoIssued, isTrue);
+        expect(inv.hasPenalty, isTrue);
+        expect(inv.tienGoc, 500000);
+        expect(inv.tienPhat, 25000);
+        expect(inv.capCanhBao, 2);
+        expect(inv.maCanhBao, 'CANH_BAO_2');
+        expect(inv.overdueDaysAt(DateTime(2026, 12, 20)), 19);
+        expect(inv.chiTiet.last.isPenalty, isTrue);
+      },
+    );
 
     test('PaymentModel parses auto-approved CHUYEN_KHOAN receipt and transfer info', () {
       final payment = PaymentModel.fromJson({
@@ -237,110 +347,116 @@ void main() {
       expect(payment.thongTinChuyenKhoan?.laDuLieuMau, isTrue);
     });
 
-    test('ContractModel supports 2-party PDF confirmation and Main fallback', () {
-      final draftWithPdf = ContractModel.fromJson({
-        'id': 12,
-        'maHopDong': 'HD-2026-012',
-        'canHoId': 5,
-        'maCanHo': 'A-1203',
-        'toaNhaId': 1,
-        'tenToaNha': 'Tòa A',
-        'nguoiChoThueId': 10,
-        'tenChuSoHuu': 'Nguyễn Văn Chủ',
-        'nguoiThueId': 20,
-        'tenNguoiThue': 'Trần Thị Thuê',
-        'ngayBatDau': '2026-01-01',
-        'ngayKetThuc': '2026-12-30',
-        'tienThue': '12000000',
-        'tienDatCoc': '24000000',
-        'trangThai': 'NHAP',
-        'pdfSha256': 'abc123',
-        'pdfDungLuong': 204800,
-        'chuSoHuuXacNhanBoi': 10,
-        'chuSoHuuXacNhanLuc': '2026-12-19T10:00:00.000Z',
-        'nguoiThueXacNhanBoi': null,
-        'nguoiThueXacNhanLuc': null,
-        'pdfDaXacNhan': false,
-      });
+    test(
+      'ContractModel supports 2-party PDF confirmation and Main fallback',
+      () {
+        final draftWithPdf = ContractModel.fromJson({
+          'id': 12,
+          'maHopDong': 'HD-2026-012',
+          'canHoId': 5,
+          'maCanHo': 'A-1203',
+          'toaNhaId': 1,
+          'tenToaNha': 'Tòa A',
+          'nguoiChoThueId': 10,
+          'tenChuSoHuu': 'Nguyễn Văn Chủ',
+          'nguoiThueId': 20,
+          'tenNguoiThue': 'Trần Thị Thuê',
+          'ngayBatDau': '2026-01-01',
+          'ngayKetThuc': '2026-12-30',
+          'tienThue': '12000000',
+          'tienDatCoc': '24000000',
+          'trangThai': 'NHAP',
+          'pdfSha256': 'abc123',
+          'pdfDungLuong': 204800,
+          'chuSoHuuXacNhanBoi': 10,
+          'chuSoHuuXacNhanLuc': '2026-12-19T10:00:00.000Z',
+          'nguoiThueXacNhanBoi': null,
+          'nguoiThueXacNhanLuc': null,
+          'pdfDaXacNhan': false,
+        });
 
-      expect(draftWithPdf.hasPdf, isTrue);
-      expect(draftWithPdf.formattedPdfSize, '200.0 KB');
-      expect(draftWithPdf.canUserConfirm(10), isFalse);
-      expect(draftWithPdf.hasUserConfirmed(10), isTrue);
-      expect(draftWithPdf.canUserConfirm(20), isTrue);
-      expect(draftWithPdf.hasUserConfirmed(20), isFalse);
+        expect(draftWithPdf.hasPdf, isTrue);
+        expect(draftWithPdf.formattedPdfSize, '200.0 KB');
+        expect(draftWithPdf.canUserConfirm(10), isFalse);
+        expect(draftWithPdf.hasUserConfirmed(10), isTrue);
+        expect(draftWithPdf.canUserConfirm(20), isTrue);
+        expect(draftWithPdf.hasUserConfirmed(20), isFalse);
 
-      final mainSigned = ContractModel.fromJson({
-        'id': 13,
-        'canHoId': 5,
-        'maCanHo': 'A-1203',
-        'toaNhaId': 1,
-        'tenToaNha': 'Tòa A',
-        'nguoiThueId': 20,
-        'tenNguoiThue': 'Trần Thị Thuê',
-        'ngayBatDau': '2026-01-01',
-        'ngayKetThuc': '2026-12-30',
-        'tienThue': 10000000,
-        'trangThai': 'DA_KY',
-      });
-      expect(mainSigned.maHopDong, 'HD-000013');
-      expect(mainSigned.hasPdf, isFalse);
-      expect(mainSigned.canUserConfirm(20), isFalse);
-      expect(mainSigned.daysUntilExpiryAt(DateTime(2026, 12, 20)), 10);
-      expect(mainSigned.isExpiringSoonAt(DateTime(2026, 12, 20)), isTrue);
-    });
+        final mainSigned = ContractModel.fromJson({
+          'id': 13,
+          'canHoId': 5,
+          'maCanHo': 'A-1203',
+          'toaNhaId': 1,
+          'tenToaNha': 'Tòa A',
+          'nguoiThueId': 20,
+          'tenNguoiThue': 'Trần Thị Thuê',
+          'ngayBatDau': '2026-01-01',
+          'ngayKetThuc': '2026-12-30',
+          'tienThue': 10000000,
+          'trangThai': 'DA_KY',
+        });
+        expect(mainSigned.maHopDong, 'HD-000013');
+        expect(mainSigned.hasPdf, isFalse);
+        expect(mainSigned.canUserConfirm(20), isFalse);
+        expect(mainSigned.daysUntilExpiryAt(DateTime(2026, 12, 20)), 10);
+        expect(mainSigned.isExpiringSoonAt(DateTime(2026, 12, 20)), isTrue);
+      },
+    );
 
-    test('FacilitySlotModel quota & Service Catalog models parse accurately', () {
-      final slot = FacilitySlotModel.fromJson({
-        'id': 1,
-        'sucChua': 20,
-        'gioiHanMoiNguoi': 3,
-        'daDat': 10,
-        'conTrong': 10,
-      });
-      expect(slot.maxBookableQuantity, 3);
+    test(
+      'FacilitySlotModel quota & Service Catalog models parse accurately',
+      () {
+        final slot = FacilitySlotModel.fromJson({
+          'id': 1,
+          'sucChua': 20,
+          'gioiHanMoiNguoi': 3,
+          'daDat': 10,
+          'conTrong': 10,
+        });
+        expect(slot.maxBookableQuantity, 3);
 
-      final nearFull = FacilitySlotModel.fromJson({
-        'id': 2,
-        'sucChua': 20,
-        'gioiHanMoiNguoi': 4,
-        'daDat': 18,
-        'conTrong': 2,
-      });
-      expect(nearFull.maxBookableQuantity, 2);
+        final nearFull = FacilitySlotModel.fromJson({
+          'id': 2,
+          'sucChua': 20,
+          'gioiHanMoiNguoi': 4,
+          'daDat': 18,
+          'conTrong': 2,
+        });
+        expect(nearFull.maxBookableQuantity, 2);
 
-      final svc = CatalogServiceModel.fromJson({
-        'id': 7,
-        'toaNhaId': 1,
-        'maDichVu': 'DV-VS01',
-        'ten': 'Vệ sinh điều hòa',
-        'nhom': 'KỸ THUẬT',
-        'donGia': '250000',
-        'thoiLuongPhut': 90,
-        'dangHoatDong': true,
-      });
-      expect(svc.isFree, isFalse);
-      expect(svc.donGia, 250000);
-      expect(svc.thoiLuongPhut, 90);
+        final svc = CatalogServiceModel.fromJson({
+          'id': 7,
+          'toaNhaId': 1,
+          'maDichVu': 'DV-VS01',
+          'ten': 'Vệ sinh điều hòa',
+          'nhom': 'KỸ THUẬT',
+          'donGia': '250000',
+          'thoiLuongPhut': 90,
+          'dangHoatDong': true,
+        });
+        expect(svc.isFree, isFalse);
+        expect(svc.donGia, 250000);
+        expect(svc.thoiLuongPhut, 90);
 
-      final booking = ServiceBookingModel.fromJson({
-        'id': 33,
-        'nguoiDungId': 2,
-        'canHoId': 5,
-        'maCanHo': 'A-1203',
-        'khungGioId': 11,
-        'dichVuId': 7,
-        'tenDichVu': 'Vệ sinh điều hòa',
-        'batDau': '2026-12-25T09:00:00.000Z',
-        'ketThuc': '2026-12-25T10:30:00.000Z',
-        'soLuong': 2,
-        'donGia': '250000',
-        'trangThai': 'DA_DAT',
-      });
-      expect(booking.thanhTien, 500000);
-      expect(booking.canCancelAt(DateTime.utc(2026, 12, 25, 8, 0)), isTrue);
-      expect(booking.canCancelAt(DateTime.utc(2026, 12, 25, 9, 30)), isFalse);
-    });
+        final booking = ServiceBookingModel.fromJson({
+          'id': 33,
+          'nguoiDungId': 2,
+          'canHoId': 5,
+          'maCanHo': 'A-1203',
+          'khungGioId': 11,
+          'dichVuId': 7,
+          'tenDichVu': 'Vệ sinh điều hòa',
+          'batDau': '2026-12-25T09:00:00.000Z',
+          'ketThuc': '2026-12-25T10:30:00.000Z',
+          'soLuong': 2,
+          'donGia': '250000',
+          'trangThai': 'DA_DAT',
+        });
+        expect(booking.thanhTien, 500000);
+        expect(booking.canCancelAt(DateTime.utc(2026, 12, 25, 8, 0)), isTrue);
+        expect(booking.canCancelAt(DateTime.utc(2026, 12, 25, 9, 30)), isFalse);
+      },
+    );
   });
 
   group('Widget tests: overflow fix, icon scaling & Dark/Light themes', () {
@@ -398,9 +514,7 @@ void main() {
             MaterialApp(
               theme: theme,
               home: MediaQuery(
-                data: const MediaQueryData(
-                  textScaler: TextScaler.linear(1.3),
-                ),
+                data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
                 child: Builder(
                   builder: (context) {
                     resolvedIconTheme = IconTheme.of(context);
@@ -432,9 +546,7 @@ void main() {
         for (final mode in [ThemeMode.light, ThemeMode.dark]) {
           await tester.pumpWidget(
             ProviderScope(
-              overrides: [
-                authProvider.overrideWith(_FakeUnauthNotifier.new),
-              ],
+              overrides: [authProvider.overrideWith(_FakeUnauthNotifier.new)],
               child: MaterialApp(
                 theme: AppTheme.light,
                 darkTheme: AppTheme.dark,
@@ -461,7 +573,8 @@ void main() {
           final expectedBg = mode == ThemeMode.dark
               ? AppColors.dark.background
               : AppColors.light.background;
-          final effectiveBg = scaffold.backgroundColor ??
+          final effectiveBg =
+              scaffold.backgroundColor ??
               (mode == ThemeMode.dark
                   ? AppTheme.dark.scaffoldBackgroundColor
                   : AppTheme.light.scaffoldBackgroundColor);
@@ -494,9 +607,8 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              invoiceDetailProvider(10).overrideWith(
-                (ref) async => overdueInvoice,
-              ),
+              invoiceDetailProvider(10)
+                  .overrideWith((ref) async => overdueInvoice),
             ],
             child: MaterialApp(
               theme: AppTheme.light,

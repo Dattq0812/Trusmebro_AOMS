@@ -8,6 +8,7 @@ import 'package:flutter_apt/core/widgets/common_widgets.dart';
 import 'package:flutter_apt/features/billing/domain/billing_models.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_provider.dart';
 import 'package:flutter_apt/features/payment/domain/payment_model.dart';
+import 'package:flutter_apt/features/payment/presentation/simulated_transfer_dialog.dart';
 
 class BillingScreen extends ConsumerStatefulWidget {
   final int initialTab;
@@ -73,11 +74,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen>
       ),
       body: TabBarView(
         controller: _tabController,
-        children: const [
-          _InvoicesTab(),
-          _DebtsTab(),
-          _PaymentsTab(),
-        ],
+        children: const [_InvoicesTab(), _DebtsTab(), _PaymentsTab()],
       ),
     );
   }
@@ -275,8 +272,10 @@ class _InvoicesTab extends ConsumerWidget {
                 onRetry: () => ref.invalidate(invoicesProvider),
               ),
               data: (allInvoices) {
-                final invoices =
-                    _applyStatusFilter(allInvoices, selectedStatus);
+                final invoices = _applyStatusFilter(
+                  allInvoices,
+                  selectedStatus,
+                );
                 if (invoices.isEmpty) {
                   return ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -288,8 +287,8 @@ class _InvoicesTab extends ConsumerWidget {
                         subtitle: selectedStatus != null
                             ? 'Không tìm thấy hóa đơn ở trạng thái đang lọc.'
                             : selectedMonth == null
-                                ? 'Các hóa đơn phí hàng tháng của căn hộ sẽ hiển thị tại đây.'
-                                : 'Không có hóa đơn nào trong ${formatMonthLabel(selectedMonth)}.',
+                            ? 'Các hóa đơn phí hàng tháng của căn hộ sẽ hiển thị tại đây.'
+                            : 'Không có hóa đơn nào trong ${formatMonthLabel(selectedMonth)}.',
                       ),
                     ],
                   );
@@ -346,12 +345,15 @@ class _DebtsTab extends ConsumerWidget {
             );
           }
 
-          final totalDebt =
-              debts.fold<double>(0, (sum, item) => sum + item.tongTien);
+          final totalDebt = debts.fold<double>(
+            0,
+            (sum, item) => sum + item.tongTien,
+          );
           final overdueCount = debts.where((item) => item.isOverdue).length;
           final dueSoonCount = debts.where((item) => item.isDueSoon).length;
-          final pendingCount =
-              debts.where((item) => item.isPendingApproval).length;
+          final pendingCount = debts
+              .where((item) => item.isPendingApproval)
+              .length;
 
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -374,10 +376,7 @@ class _DebtsTab extends ConsumerWidget {
                   children: [
                     const Text(
                       'Tổng công nợ chưa thanh toán',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: Colors.white70, fontSize: 13),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -473,8 +472,7 @@ class _PaymentsTab extends ConsumerWidget {
                 EmptyStateView(
                   icon: Icons.account_balance_wallet_outlined,
                   title: 'Chưa có giao dịch thanh toán',
-                  subtitle:
-                      'Các yêu cầu thanh toán bạn gửi cho Ban quản lý sẽ hiển thị tại đây.',
+                  subtitle: 'Các yêu cầu thanh toán bạn gửi cho Ban quản lý sẽ hiển thị tại đây.',
                 ),
               ],
             );
@@ -534,12 +532,11 @@ class InvoiceSummaryCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 'Căn hộ ${invoice.maCanHo} • ${invoice.tenToaNha}',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: colors.textSecondary,
-                ),
+                style: TextStyle(fontSize: 13, color: colors.textSecondary),
               ),
-              if (overdueDays > 0 || invoice.isDueSoon || invoice.hasPenalty) ...[
+              if (overdueDays > 0 ||
+                  invoice.isDueSoon ||
+                  invoice.hasPenalty) ...[
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -575,8 +572,8 @@ class InvoiceSummaryCard extends StatelessWidget {
                                 overdueDays > 0
                                     ? 'Quá hạn $overdueDays ngày'
                                     : daysLeft == 0
-                                        ? 'Đến hạn hôm nay'
-                                        : 'Còn $daysLeft ngày đến hạn',
+                                    ? 'Đến hạn hôm nay'
+                                    : 'Còn $daysLeft ngày đến hạn',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -709,10 +706,7 @@ class _PaymentCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              InfoRow(
-                label: 'Hóa đơn',
-                value: '#${payment.hoaDonId}',
-              ),
+              InfoRow(label: 'Hóa đơn', value: '#${payment.hoaDonId}'),
               InfoRow(
                 label: 'Số tiền',
                 value: formatCurrency(payment.soTien),
@@ -724,8 +718,17 @@ class _PaymentCard extends StatelessWidget {
               ),
               InfoRow(
                 label: 'Phương thức',
-                value: payment.phuongThucLabel,
+                value:
+                    '${payment.phuongThucLabel}${payment.thanhToanGiaLap ? ' (GIẢ LẬP)' : ''}',
               ),
+              if (payment.thanhToanGiaLap &&
+                  payment.trangThai == 'CHO_XAC_NHAN' &&
+                  payment.thongTinChuyenKhoan != null)
+                TextButton(
+                  onPressed: () =>
+                      showSimulatedTransferDialog(context, payment),
+                  child: const Text('Xem QR và xác nhận giả lập'),
+                ),
               InfoRow(
                 label: 'Thời gian gửi',
                 value: formatDateTime(payment.taoLuc),
@@ -739,10 +742,7 @@ class _PaymentCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   'Ghi chú: ${payment.ghiChu}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colors.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 12, color: colors.textSecondary),
                 ),
               ],
             ],

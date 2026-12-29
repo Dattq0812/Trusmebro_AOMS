@@ -19,6 +19,7 @@ public class ThanhToan {
     /** When the money was accepted; null until then. */
     public String duyetLuc;
     public String taoLuc;
+    public boolean thanhToanGiaLap;
 
     /** Still needs the manager to approve or reject it. */
     public boolean choXuLy() {

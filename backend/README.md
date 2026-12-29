@@ -375,6 +375,27 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
 
 ## API theo giai đoạn
 
+### Thanh toán chuyển khoản giả lập (chỉ thử nghiệm local)
+
+Chạy migration `017` trước khi sử dụng API mới. Mặc định
+`SIMULATED_PAYMENT_ENABLED=false`; chỉ có thể bật `true` nếu `DATABASE_URL`
+trỏ tới PostgreSQL local và tên database kết thúc bằng `_test`. Không bật hoặc
+chạy migration trên production nếu chưa có phê duyệt triển khai.
+
+`POST /api/thanh-toan` tạo mã chuyển khoản tại backend và trả giao dịch
+`CHO_XAC_NHAN`. Khi bật giả lập, `thanhToanGiaLap` là `true`: ứng dụng tạo QR
+mẫu với mã ngân hàng không có thật. Cư dân phải chủ động gọi
+`PATCH /api/thanh-toan/:id/xac-nhan-gia-lap`; backend kiểm tra chủ giao dịch,
+quyền cư dân và cấp biên lai một lần ngay trong transaction. Gọi lặp trả cùng
+biên lai. Giao dịch và biên lai mang cờ `thanhToanGiaLap`; lịch sử dành cho
+quản lý cũng trả cờ này. Khi tắt giả lập, giao dịch chuyển khoản và tiền mặt
+chờ quản lý đối soát, duyệt hoặc từ chối thủ công. Báo cáo doanh thu không
+cộng biên lai giả lập.
+
+QR và tài khoản chỉ là dữ liệu mẫu, **không chuyển tiền thật**. Việc quét QR
+không chứng minh tiền đã đến; xác nhận giả lập làm hóa đơn trên database thử
+nghiệm chuyển sang đã thanh toán mà không nhận tiền.
+
 Các nhóm API Phase 1–7 dưới đây đã được triển khai. Mọi API nghiệp vụ yêu cầu
 JWT; quyền truy cập theo vai trò và phạm vi dữ liệu được backend kiểm tra.
 OpenAPI spec đầy đủ nằm tại [openapi.yaml](./openapi.yaml).
@@ -622,6 +643,7 @@ POST   /api/hoa-don/:id/khoan-phat-sinh
 DELETE /api/hoa-don/:id/khoan-phat-sinh/:khoanId
 POST  /api/thanh-toan
 GET   /api/thanh-toan
+PATCH /api/thanh-toan/:id/xac-nhan-gia-lap
 PUT   /api/thanh-toan/:id/anh-bien-lai
 GET   /api/thanh-toan/:id/anh-bien-lai
 PATCH /api/thanh-toan/:id/duyet
@@ -645,7 +667,8 @@ Quy trình Phase 3:
 3. `CU_DAN` xem hóa đơn của căn hộ đang được gắn.
 4. `CU_DAN` chọn phương thức khi gọi `POST /api/thanh-toan`:
    - Cả `CHUYEN_KHOAN` và `TIEN_MAT`: giao dịch và hóa đơn chuyển sang
-     `CHO_XAC_NHAN`; biên lai chỉ được lập khi quản lý duyệt.
+     `CHO_XAC_NHAN`. Quản lý duyệt để lập biên lai, trừ chuyển khoản giả lập
+     được cư dân xác nhận riêng khi chế độ thử nghiệm local được bật.
    - `CHUYEN_KHOAN` trả thêm tài khoản mẫu trong `thongTinChuyenKhoan` (không kết nối
      ngân hàng thật). Cư dân gửi ảnh biên lai bằng `PUT /api/thanh-toan/:id/anh-bien-lai`
      khi giao dịch còn chờ duyệt.
@@ -655,7 +678,6 @@ Ví dụ chọn chuyển khoản:
 ```json
 {
   "hoaDonId": 42,
-  "maGiaoDich": "AOMS-TXN-2026-001",
   "soTien": 1200000,
   "phuongThuc": "CHUYEN_KHOAN"
 }

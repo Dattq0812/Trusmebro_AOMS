@@ -54,7 +54,8 @@ public class PaymentsFragment extends Fragment {
     private DanhSach daThu;
     private final CardAdapter<ThanhToan> daThuAdapter = new CardAdapter<>((b, tt) -> {
         b.txtTieuDe.setText(tenHoaDon(tt, daThu.hoaDon.get(tt.hoaDonId)));
-        b.txtChiTiet.setText(Ui.tien(tt.soTien));
+        b.txtChiTiet.setText(tt.thanhToanGiaLap
+                ? Ui.dong(Ui.tien(tt.soTien), getString(R.string.giao_dich_gia_lap)) : Ui.tien(tt.soTien));
         b.txtPhu.setText(getString(R.string.thu_luc, Ui.thoiGianTuServer(lucThu(tt)), tt.maGiaoDich));
         b.getRoot().setOnClickListener(v -> startActivity(InvoiceDetailActivity.intent(requireContext(), tt.hoaDonId)));
     });
@@ -171,14 +172,21 @@ public class PaymentsFragment extends Fragment {
         }
         List<ThanhToan> rows = new ArrayList<>();
         BigDecimal tong = BigDecimal.ZERO;
+        int giaLap = 0;
         for (ThanhToan tt : daThu.thanhToan) {
             if (locNgay.khop(lucThu(tt))) {
                 rows.add(tt);
-                tong = tong.add(tt.soTien);
+                if (tt.thanhToanGiaLap) {
+                    giaLap++;
+                } else {
+                    tong = tong.add(tt.soTien);
+                }
             }
         }
         daThuAdapter.setData(rows);
-        binding.txtTomTat.setText(getString(R.string.so_khoan_da_thu, rows.size(), Ui.tien(tong)));
+        binding.txtTomTat.setText(Ui.dong(
+                getString(R.string.so_khoan_da_thu, rows.size() - giaLap, Ui.tien(tong)),
+                giaLap > 0 ? getString(R.string.so_gia_lap, giaLap) : null));
         hienTrangThai(rows.isEmpty() ? getString(R.string.chua_thu_khoan_nao) : null);
     }
 
@@ -325,12 +333,14 @@ public class PaymentsFragment extends Fragment {
             String moTa = tenHoaDon(tt, hoaDon.get(tt.hoaDonId));
             holder.b.txtTieuDe.setText(moTa);
             holder.b.txtChiTiet.setText(Ui.dong(getString(R.string.thanh_toan_chi_tiet, phuongThuc(tt.phuongThuc), tt.maGiaoDich, Ui.ngayTuServer(tt.taoLuc)),
+                    tt.thanhToanGiaLap ? getString(R.string.giao_dich_gia_lap) : null,
                     tt.ghiChu == null || tt.ghiChu.isEmpty() ? null : getString(R.string.ghi_chu_x, tt.ghiChu),
                     "CHUYEN_KHOAN".equals(tt.phuongThuc) && tt.anhBienLai == null ? getString(R.string.chua_co_anh_bien_lai) : null));
             holder.b.btnAnh.setVisibility(tt.anhBienLai == null ? View.GONE : View.VISIBLE);
             holder.b.btnAnh.setOnClickListener(v -> xemAnh(tt, moTa));
             holder.b.txtSoTien.setText(Ui.tien(tt.soTien));
             holder.b.btnDuyet.setOnClickListener(v -> xacNhan(tt, moTa, true));
+            holder.b.btnDuyet.setVisibility(tt.thanhToanGiaLap ? View.GONE : View.VISIBLE);
             holder.b.btnTuChoi.setOnClickListener(v -> xacNhan(tt, moTa, false));
         }
 
