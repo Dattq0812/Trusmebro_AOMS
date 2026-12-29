@@ -592,7 +592,17 @@ router.post('/thanh-toan', choPhep('CU_DAN'), validateBody(validatePayment), asy
             ],
         );
         await client.query('COMMIT');
-        res.status(201).json({ thanhCong: true, duLieu: mapPayment(payment.rows[0]) });
+        const data = mapPayment(payment.rows[0]);
+        if (req.body.phuongThuc === 'CHUYEN_KHOAN') {
+            data.thongTinChuyenKhoan = {
+                nganHang: 'Ngân hàng mẫu',
+                soTaiKhoan: '0000000000',
+                chuTaiKhoan: 'AOMS DEMO',
+                noiDung: payment.rows[0].ma_giao_dich,
+                laDuLieuMau: true,
+            };
+        }
+        res.status(201).json({ thanhCong: true, duLieu: data });
     } catch (error) {
         await client.query('ROLLBACK');
         if (error.code === '23505') {

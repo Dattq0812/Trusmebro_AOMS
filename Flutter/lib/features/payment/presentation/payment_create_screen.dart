@@ -60,6 +60,80 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
     super.dispose();
   }
 
+  Future<void> _showAutoApprovedDialog(PaymentModel payment) async {
+    final transfer = payment.thongTinChuyenKhoan;
+    final receipt = payment.bienLai;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        final colors = dialogContext.appColors;
+        return AlertDialog(
+          title: Row(
+            children: [
+              Icon(Icons.verified_rounded, color: colors.success),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('Thanh toán thành công')),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  payment.thanhToanGiaLap
+                      ? 'Giao dịch chuyển khoản giả lập đã được xác nhận tự động và phát hành biên lai.'
+                      : 'Giao dịch đã được duyệt và hóa đơn đã chuyển sang Đã thanh toán.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (receipt != null) ...[
+                  InfoRow(label: 'Số biên lai', value: receipt.soBienLai),
+                  InfoRow(
+                    label: 'Số tiền',
+                    value: formatCurrency(receipt.soTien),
+                    valueStyle: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: colors.success,
+                    ),
+                  ),
+                ],
+                if (transfer != null) ...[
+                  const Divider(height: 18),
+                  Text(
+                    'Thông tin chuyển khoản${transfer.laDuLieuMau ? ' (mẫu)' : ''}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: colors.navy,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  InfoRow(label: 'Ngân hàng', value: transfer.nganHang),
+                  InfoRow(label: 'Số tài khoản', value: transfer.soTaiKhoan),
+                  InfoRow(label: 'Chủ tài khoản', value: transfer.chuTaiKhoan),
+                  InfoRow(label: 'Nội dung', value: transfer.noiDung),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Hoàn tất'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Future<void> _submit(InvoiceModel invoice) async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
