@@ -101,6 +101,7 @@ class _InvoicesTab extends ConsumerWidget {
     ('SAP_DEN_HAN', 'Sắp đến hạn'),
     ('CHUA_THANH_TOAN', 'Chưa thanh toán'),
     ('CHO_DUYET', 'Chờ duyệt'),
+    ('CHO_XAC_NHAN', 'Chờ xác nhận'),
     ('DA_THANH_TOAN', 'Đã thanh toán'),
   ];
 
@@ -410,7 +411,7 @@ class _DebtsTab extends ConsumerWidget {
                         if (dueSoonCount > 0)
                           _DebtSummaryPill(label: '$dueSoonCount sắp đến hạn'),
                         if (pendingCount > 0)
-                          _DebtSummaryPill(label: '$pendingCount chờ duyệt'),
+                          _DebtSummaryPill(label: '$pendingCount chờ xử lý'),
                       ],
                     ),
                   ],

@@ -398,9 +398,10 @@ khác, đăng nhập cùng tài khoản, quét QR để app gọi
 `PATCH /api/thanh-toan/:id/xac-nhan-gia-lap`; backend kiểm tra chủ giao dịch,
 quyền cư dân và cấp biên lai một lần ngay trong transaction. Gọi lặp trả cùng
 biên lai. Giao dịch và biên lai mang cờ `thanhToanGiaLap`; lịch sử dành cho
-quản lý cũng trả cờ này. Khi tắt giả lập, giao dịch chuyển khoản và tiền mặt
-chờ quản lý đối soát, duyệt hoặc từ chối thủ công. Báo cáo doanh thu không
-cộng biên lai giả lập.
+quản lý cũng trả cờ này. Quản lý chỉ duyệt hoặc từ chối thanh toán tiền mặt;
+chuyển khoản được cư dân xác nhận giả lập, không chờ quản lý duyệt. Nếu giả lập
+chưa bật, backend từ chối tạo chuyển khoản mới với HTTP 409 thay vì tạo giao
+dịch bị kẹt chờ duyệt. Báo cáo doanh thu không cộng biên lai giả lập.
 
 QR và tài khoản chỉ là dữ liệu mẫu, **không chuyển tiền thật**. Việc quét bằng
 app cư dân chỉ kích hoạt xác nhận giả lập, không chứng minh tiền đã đến; quét

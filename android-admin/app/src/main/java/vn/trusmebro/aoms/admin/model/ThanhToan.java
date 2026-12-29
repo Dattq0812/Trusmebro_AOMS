@@ -21,8 +21,9 @@ public class ThanhToan {
     public String taoLuc;
     public boolean thanhToanGiaLap;
 
-    /** Still needs the manager to approve or reject it. */
+    /** Only cash payments need the manager to approve or reject them. */
     public boolean choXuLy() {
-        return "CHO_DUYET".equals(trangThai) || "CHO_XAC_NHAN".equals(trangThai);
+        return "TIEN_MAT".equals(phuongThuc)
+                && ("CHO_DUYET".equals(trangThai) || "CHO_XAC_NHAN".equals(trangThai));
     }
 }
