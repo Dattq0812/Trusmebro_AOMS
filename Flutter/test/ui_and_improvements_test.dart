@@ -17,6 +17,7 @@ import 'package:flutter_apt/features/auth/presentation/login_screen.dart';
 import 'package:flutter_apt/features/billing/data/billing_api.dart';
 import 'package:flutter_apt/features/billing/domain/billing_models.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_provider.dart';
+import 'package:flutter_apt/features/billing/presentation/billing_screen.dart';
 import 'package:flutter_apt/features/contracts/domain/contract_model.dart';
 import 'package:flutter_apt/features/contracts/presentation/contracts_screen.dart';
 import 'package:flutter_apt/features/payment/domain/payment_model.dart';
@@ -35,6 +36,7 @@ class _FakeUnauthNotifier extends AuthNotifier {
 class _FakePaymentApi implements PaymentApi {
   int confirmations = 0;
   List<PaymentModel> payments = [];
+  PaymentModel? createdPayment;
 
   @override
   Future<PaymentModel> confirmSimulatedPayment(int id) async {
@@ -66,7 +68,7 @@ class _FakePaymentApi implements PaymentApi {
     required double soTien,
     required String phuongThuc,
     String? ghiChu,
-  }) => throw UnimplementedError();
+  }) async => createdPayment ?? (throw UnimplementedError());
 
   @override
   Future<List<PaymentModel>> getPayments() async => payments;
@@ -661,6 +663,69 @@ void main() {
 
   group('Widget tests: overflow fix, icon scaling & Dark/Light themes', () {
     testWidgets(
+      'pending transfers are filterable and not labeled awaiting approval',
+      (tester) async {
+        const transferInvoice = InvoiceModel(
+          id: 10,
+          canHoId: 5,
+          maCanHo: 'TRANSFER',
+          toaNhaId: 1,
+          tenToaNha: 'Tòa A',
+          thang: '2026-11',
+          tongTien: 100,
+          trangThai: 'CHO_XAC_NHAN',
+        );
+        const cashInvoice = InvoiceModel(
+          id: 11,
+          canHoId: 6,
+          maCanHo: 'CASH',
+          toaNhaId: 1,
+          tenToaNha: 'Tòa A',
+          thang: '2026-11',
+          tongTien: 200,
+          trangThai: 'CHO_DUYET',
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              invoicesProvider.overrideWith(
+                (ref) async => [transferInvoice, cashInvoice],
+              ),
+              debtsProvider.overrideWith(
+                (ref) async => [transferInvoice, cashInvoice],
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const BillingScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.widgetWithText(ChoiceChip, 'Chờ xác nhận'),
+          200,
+          scrollable: find.descendant(
+            of: find.byType(ListView).first,
+            matching: find.byType(Scrollable),
+          ),
+        );
+        await tester.ensureVisible(
+          find.widgetWithText(ChoiceChip, 'Chờ xác nhận'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Chờ xác nhận'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('TRANSFER'), findsOneWidget);
+        expect(find.textContaining('CASH'), findsNothing);
+        await tester.tap(find.text('Công nợ'));
+        await tester.pumpAndSettle();
+        expect(find.text('2 chờ xử lý'), findsOneWidget);
+        expect(find.text('2 chờ duyệt'), findsNothing);
+      },
+    );
+
+    testWidgets(
       'ApartmentDropdownField handles very long building name at 1.35x scale without overflow',
       (tester) async {
         tester.view.physicalSize = const Size(360, 640);
@@ -780,6 +845,54 @@ void main() {
                   : AppTheme.light.scaffoldBackgroundColor);
           expect(effectiveBg, expectedBg);
         }
+      },
+    );
+
+    testWidgets(
+      'transfer without a simulated QR reports the existing backend mismatch',
+      (tester) async {
+        final invoice = InvoiceModel.fromJson({
+          'id': 10,
+          'canHoId': 5,
+          'maCanHo': 'A-1203',
+          'toaNhaId': 1,
+          'tenToaNha': 'Tòa A',
+          'thang': '2026-11',
+          'tongTien': '75',
+          'trangThai': 'CHUA_THANH_TOAN',
+        });
+        final api = _FakePaymentApi()
+          ..createdPayment = const PaymentModel(
+            id: 8,
+            hoaDonId: 10,
+            nguoiDungId: 2,
+            maGiaoDich: 'AOMS-test',
+            soTien: 75,
+            phuongThuc: 'CHUYEN_KHOAN',
+            trangThai: 'CHO_XAC_NHAN',
+          );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              paymentApiProvider.overrideWithValue(api),
+              invoiceDetailProvider(10).overrideWith((ref) async => invoice),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const PaymentCreateScreen(invoiceId: 10),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final submit = find.text('TẠO GIAO DỊCH CHUYỂN KHOẢN');
+        await tester.ensureVisible(submit);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('backend chưa trả QR giả lập hợp lệ'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('chờ Ban quản lý duyệt'), findsNothing);
       },
     );
 
