@@ -1,12 +1,16 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:flutter_apt/core/network/api_exception.dart';
 import 'package:flutter_apt/core/theme/app_theme.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
 import 'package:flutter_apt/features/apartments/presentation/apartment_dropdown.dart';
 import 'package:flutter_apt/features/apartments/presentation/apartments_provider.dart';
+import 'package:flutter_apt/features/incidents/domain/incident_models.dart';
 import 'package:flutter_apt/features/incidents/presentation/incidents_provider.dart';
 
 class IncidentCreateScreen extends ConsumerStatefulWidget {
@@ -27,9 +31,14 @@ class _IncidentCreateScreenState extends ConsumerState<IncidentCreateScreen> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _customCategoryController = TextEditingController();
+  final _imagePicker = ImagePicker();
 
   int? _selectedApartmentId;
   String? _selectedCategory;
+  String _selectedLocation = 'CAN_HO';
+  Uint8List? _photoBytes;
+  String? _photoMime;
+  String? _photoName;
   bool _isSubmitting = false;
 
   static const _categories = [
@@ -56,6 +65,50 @@ class _IncidentCreateScreenState extends ConsumerState<IncidentCreateScreen> {
     super.dispose();
   }
 
+  Future<void> _pickPhoto(ImageSource source) async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      if (bytes.length > maxIncidentPhotoBytes) {
+        showAppSnackBar(
+          context,
+          'Ảnh vượt quá dung lượng tối đa 5 MB. Vui lòng chọn ảnh nhẹ hơn.',
+          isError: true,
+        );
+        return;
+      }
+      final mime = detectSupportedImageMime(bytes);
+      if (mime == null) {
+        showAppSnackBar(
+          context,
+          'Định dạng ảnh không hỗ trợ. Chỉ chấp nhận JPEG, PNG hoặc WebP.',
+          isError: true,
+        );
+        return;
+      }
+      setState(() {
+        _photoBytes = bytes;
+        _photoMime = mime;
+        _photoName = picked.name;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnackBar(
+        context,
+        'Không thể chọn ảnh: $e',
+        isError: true,
+      );
+    }
+  }
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
@@ -72,22 +125,49 @@ class _IncidentCreateScreenState extends ConsumerState<IncidentCreateScreen> {
 
     setState(() => _isSubmitting = true);
     try {
-      await ref.read(incidentApiProvider).createIncident(
-            canHoId: _selectedApartmentId!,
-            tieuDe: _titleController.text.trim(),
-            moTa: _descriptionController.text.trim(),
-            danhMuc: category,
+      final api = ref.read(incidentApiProvider);
+      final created = await api.createIncident(
+        canHoId: _selectedApartmentId!,
+        tieuDe: _titleController.text.trim(),
+        moTa: _descriptionController.text.trim(),
+        danhMuc: category,
+        viTri: _selectedLocation,
+      );
+
+      String? photoWarning;
+      if (_photoBytes != null && _photoMime != null) {
+        try {
+          await api.uploadIncidentPhoto(
+            incidentId: created.id,
+            bytes: _photoBytes!,
+            contentType: _photoMime!,
           );
+        } on ApiException catch (e) {
+          photoWarning = e.displayMessage;
+        } catch (e) {
+          photoWarning = e.toString();
+        }
+      }
 
       ref.invalidate(incidentsProvider);
       ref.invalidate(allIncidentsProvider);
 
       if (!mounted) return;
-      showAppSnackBar(
-        context,
-        'Đã gửi báo cáo sự cố thành công.',
-        isSuccess: true,
-      );
+      if (photoWarning != null) {
+        showAppSnackBar(
+          context,
+          'Đã tạo sự cố #${created.id} nhưng chưa tải được ảnh ($photoWarning). Bạn có thể thử thêm ảnh lại trong chi tiết sự cố.',
+          isError: true,
+        );
+      } else {
+        showAppSnackBar(
+          context,
+          _photoBytes != null
+              ? 'Đã gửi báo cáo sự cố kèm ảnh thành công.'
+              : 'Đã gửi báo cáo sự cố thành công.',
+          isSuccess: true,
+        );
+      }
       context.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -139,7 +219,7 @@ class _IncidentCreateScreenState extends ConsumerState<IncidentCreateScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Căn hộ gặp sự cố',
+                    'Căn hộ báo sự cố',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: colors.navy,
@@ -152,6 +232,29 @@ class _IncidentCreateScreenState extends ConsumerState<IncidentCreateScreen> {
                     onChanged: _isSubmitting
                         ? null
                         : (val) => setState(() => _selectedApartmentId = val),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Vị trí xảy ra sự cố',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: colors.navy,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: IncidentModel.locationOptions.map((option) {
+                      final (code, label) = option;
+                      return ChoiceChip(
+                        label: Text(label),
+                        selected: _selectedLocation == code,
+                        onSelected: _isSubmitting
+                            ? null
+                            : (_) => setState(() => _selectedLocation = code),
+                      );
+                    }).toList(),
                   ),
                   const SizedBox(height: 18),
                   Text(
@@ -241,6 +344,78 @@ class _IncidentCreateScreenState extends ConsumerState<IncidentCreateScreen> {
                       }
                       return null;
                     },
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Ảnh hiện trường (tùy chọn, tối đa 5 MB)',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: colors.navy,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (_photoBytes != null) ...[
+                    Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.memory(
+                            _photoBytes!,
+                            width: double.infinity,
+                            height: 200,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: IconButton.filled(
+                            tooltip: 'Xóa ảnh đã chọn',
+                            onPressed: _isSubmitting
+                                ? null
+                                : () => setState(() {
+                                      _photoBytes = null;
+                                      _photoMime = null;
+                                      _photoName = null;
+                                    }),
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_photoName != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        '$_photoName (${(_photoBytes!.length / 1024).toStringAsFixed(0)} KB)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                  ],
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => _pickPhoto(ImageSource.camera),
+                        icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                        label: const Text('Chụp ảnh'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => _pickPhoto(ImageSource.gallery),
+                        icon: const Icon(Icons.photo_library_outlined, size: 18),
+                        label: const Text('Chọn từ thư viện'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 22),
                   SizedBox(

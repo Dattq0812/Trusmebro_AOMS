@@ -39,10 +39,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _editServerUrl() async {
-    final controller = TextEditingController(text: ref.read(serverUrlProvider));
+    final currentUrl = ref.read(serverUrlProvider);
+    final controller = TextEditingController(text: currentUrl);
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
+        final dialogColors = dialogContext.appColors;
         return AlertDialog(
           title: const Text('Địa chỉ máy chủ Backend'),
           content: Column(
@@ -79,6 +81,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   hintText: 'http://10.0.2.2:3000',
                 ),
               ),
+              const SizedBox(height: 10),
+              Text(
+                'Lưu ý: Đổi sang máy chủ khác sẽ tự động đăng xuất phiên hiện tại để tránh gửi nhầm token sang môi trường mới.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: dialogColors.warning,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ],
           ),
           actions: [
@@ -88,19 +99,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
             ElevatedButton(
               onPressed: () async {
+                final normalized = ApiConfig.normalizeBaseUrl(controller.text);
+                final isChangingServer = normalized != currentUrl;
+                if (isChangingServer) {
+                  await ref.read(authProvider.notifier).logout(
+                        notice:
+                            'Đã đổi máy chủ sang $normalized. Vui lòng đăng nhập lại.',
+                      );
+                }
                 await ref
                     .read(serverUrlProvider.notifier)
-                    .updateUrl(controller.text);
+                    .updateUrl(normalized);
                 if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-                if (mounted) {
+                if (!isChangingServer && mounted) {
                   showAppSnackBar(
                     context,
-                    'Đã cập nhật URL: ${ref.read(serverUrlProvider)}',
+                    'Địa chỉ máy chủ không thay đổi: $normalized',
                     isSuccess: true,
                   );
                 }
               },
-              child: const Text('Lưu'),
+              child: const Text('Lưu & Áp dụng'),
             ),
           ],
         );

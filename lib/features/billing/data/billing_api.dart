@@ -13,7 +13,11 @@ class BillingApi {
       queryParameters: thang != null && thang.isNotEmpty ? {'thang': thang} : null,
     );
     final data = json['duLieu'];
-    if (data is! List) return [];
+    if (data is! List) {
+      throw const ApiException(
+        'Dữ liệu hóa đơn/công nợ từ máy chủ không đúng định dạng.',
+      );
+    }
     return data
         .whereType<Map<String, dynamic>>()
         .map(InvoiceModel.fromJson)
@@ -32,7 +36,11 @@ class BillingApi {
   Future<List<InvoiceModel>> getDebts() async {
     final json = await _client.getJson('/api/cong-no');
     final data = json['duLieu'];
-    if (data is! List) return [];
+    if (data is! List) {
+      throw const ApiException(
+        'Dữ liệu hóa đơn/công nợ từ máy chủ không đúng định dạng.',
+      );
+    }
     return data
         .whereType<Map<String, dynamic>>()
         .map(InvoiceModel.fromJson)

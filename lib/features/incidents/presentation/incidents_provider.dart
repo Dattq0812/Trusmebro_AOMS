@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:flutter_apt/core/network/providers.dart';
@@ -38,4 +40,10 @@ final incidentDetailProvider =
     FutureProvider.family<IncidentModel, int>((ref, id) async {
   ref.watch(authProvider.select((s) => s.user?.id));
   return ref.watch(incidentApiProvider).getIncidentDetail(id);
+});
+
+final incidentPhotoProvider =
+    FutureProvider.family<Uint8List, int>((ref, incidentId) async {
+  ref.watch(authProvider.select((s) => s.user?.id));
+  return ref.watch(incidentApiProvider).getIncidentPhoto(incidentId);
 });

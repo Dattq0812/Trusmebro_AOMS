@@ -21,11 +21,17 @@ class FacilitySlotModel {
 
   bool get isAvailable => conTrong > 0;
 
-  int get maxBookableQuantity {
+  int get maxBookableQuantity => remainingPersonalQuota(0);
+
+  /// Remaining bookable quantity for a resident who has already booked
+  /// [alreadyBookedByUser] active (`DA_DAT`) seats in this slot.
+  int remainingPersonalQuota(int alreadyBookedByUser) {
     if (conTrong <= 0) return 0;
     final limit = gioiHanMoiNguoi;
     if (limit == null || limit <= 0) return conTrong;
-    return conTrong < limit ? conTrong : limit;
+    final personalRemaining = limit - alreadyBookedByUser;
+    if (personalRemaining <= 0) return 0;
+    return conTrong < personalRemaining ? conTrong : personalRemaining;
   }
 
   factory FacilitySlotModel.fromJson(Map<String, dynamic> json) {
@@ -275,11 +281,17 @@ class ServiceSlotModel {
 
   bool get isAvailable => conTrong > 0;
 
-  int get maxBookableQuantity {
+  int get maxBookableQuantity => remainingPersonalQuota(0);
+
+  /// Remaining bookable quantity for a resident who has already booked
+  /// [alreadyBookedByUser] active (`DA_DAT`) seats in this slot.
+  int remainingPersonalQuota(int alreadyBookedByUser) {
     if (conTrong <= 0) return 0;
     final limit = gioiHanMoiNguoi;
     if (limit == null || limit <= 0) return conTrong;
-    return conTrong < limit ? conTrong : limit;
+    final personalRemaining = limit - alreadyBookedByUser;
+    if (personalRemaining <= 0) return 0;
+    return conTrong < personalRemaining ? conTrong : personalRemaining;
   }
 
   factory ServiceSlotModel.fromJson(Map<String, dynamic> json) {

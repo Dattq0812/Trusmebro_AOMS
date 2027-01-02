@@ -94,15 +94,22 @@ class InvoiceModel {
   /// Unified status rule shared across Invoices, Debts, Detail, and Dashboard.
   /// - `DA_THANH_TOAN` stays paid.
   /// - `CHO_DUYET` and `CHO_XAC_NHAN` stay pending confirmation/approval
-  ///   (payment locked, never flagged overdue while awaiting management review).
-  /// - `CHUA_THANH_TOAN` becomes `QUA_HAN` once `referenceDate` is strictly
-  ///   after `overdueThresholdDate` (`ngayPhatHanh + 15` or legacy `hanNop`).
+  ///   (payment locked, never flagged overdue while awaiting review).
+  /// - When the backend provides real-time `soNgayQuaHan` (Migration 011 view
+  ///   `v_hoa_don_phi_thuc_te` in `Asia/Ho_Chi_Minh`), Flutter trusts the server
+  ///   status directly so client timezone or `hanNop` differences never diverge.
+  /// - Otherwise falls back locally to `ngayPhatHanh + 15 days` (or legacy
+  ///   `hanNop` when `ngayPhatHanh` is absent).
   String effectiveStatusAt(DateTime referenceDate) {
     if (trangThai == 'DA_THANH_TOAN') return 'DA_THANH_TOAN';
     if (trangThai == 'CHO_DUYET' || trangThai == 'CHO_XAC_NHAN') {
       return trangThai;
     }
     if (trangThai == 'QUA_HAN') return 'QUA_HAN';
+
+    if (serverOverdueDays != null) {
+      return serverOverdueDays! > 0 ? 'QUA_HAN' : trangThai;
+    }
 
     if (trangThai == 'CHUA_THANH_TOAN') {
       final cutoff = overdueThresholdDate;
@@ -121,8 +128,8 @@ class InvoiceModel {
 
   int overdueDaysAt(DateTime referenceDate) {
     if (effectiveStatusAt(referenceDate) != 'QUA_HAN') return 0;
-    if (serverOverdueDays != null && serverOverdueDays! > 0) {
-      return serverOverdueDays!;
+    if (serverOverdueDays != null) {
+      return serverOverdueDays! > 0 ? serverOverdueDays! : 0;
     }
     final cutoff = overdueThresholdDate;
     if (cutoff == null) return 0;
@@ -210,6 +217,7 @@ class ReceiptModel {
   final String soBienLai;
   final double soTien;
   final DateTime? phatHanhLuc;
+  final bool thanhToanGiaLap;
 
   const ReceiptModel({
     required this.id,
@@ -218,6 +226,7 @@ class ReceiptModel {
     required this.soBienLai,
     required this.soTien,
     this.phatHanhLuc,
+    this.thanhToanGiaLap = false,
   });
 
   factory ReceiptModel.fromJson(Map<String, dynamic> json) {
@@ -228,6 +237,7 @@ class ReceiptModel {
       soBienLai: (json['soBienLai'] ?? '').toString(),
       soTien: parseDouble(json['soTien']),
       phatHanhLuc: parseDateTime(json['phatHanhLuc']),
+      thanhToanGiaLap: json['thanhToanGiaLap'] == true,
     );
   }
 }

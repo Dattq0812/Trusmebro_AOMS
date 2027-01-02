@@ -131,6 +131,7 @@ class FeeItemModel {
   final String tenToaNha;
   final String ten;
   final String cachTinh;
+  final String chuKy;
   final double donGia;
 
   const FeeItemModel({
@@ -139,30 +140,37 @@ class FeeItemModel {
     required this.tenToaNha,
     required this.ten,
     required this.cachTinh,
+    this.chuKy = 'THANG',
     required this.donGia,
   });
 
+  bool get isWeekly => chuKy == 'TUAN';
+
   String get cachTinhLabel => switch (cachTinh) {
-        'THEO_M2' => 'Theo diện tích (m²)',
-        'CO_DINH' => 'Cố định hàng tháng',
-        'THEO_SO_LUONG' => 'Theo số lượng',
+        'THEO_M2' =>
+          isWeekly ? 'Theo diện tích (m²/tuần)' : 'Theo diện tích (m²)',
+        'CO_DINH' => isWeekly ? 'Cố định hàng tuần' : 'Cố định hàng tháng',
+        'THEO_SO_LUONG' =>
+          isWeekly ? 'Theo số lượng (tuần)' : 'Theo số lượng',
         _ => cachTinh,
       };
 
   String get unitSuffix => switch (cachTinh) {
-        'THEO_M2' => '/m²',
-        'CO_DINH' => '/tháng',
-        'THEO_SO_LUONG' => '/đơn vị',
-        _ => '',
+        'THEO_M2' => isWeekly ? '/m²/tuần' : '/m²',
+        'CO_DINH' => isWeekly ? '/tuần' : '/tháng',
+        'THEO_SO_LUONG' => isWeekly ? '/đơn vị/tuần' : '/đơn vị',
+        _ => isWeekly ? '/tuần' : '',
       };
 
   factory FeeItemModel.fromJson(Map<String, dynamic> json) {
+    final rawCycle = json['chuKy']?.toString().trim();
     return FeeItemModel(
       id: parseInt(json['id']),
       toaNhaId: parseInt(json['toaNhaId']),
       tenToaNha: (json['tenToaNha'] ?? '').toString(),
       ten: (json['ten'] ?? '').toString(),
       cachTinh: (json['cachTinh'] ?? '').toString(),
+      chuKy: (rawCycle != null && rawCycle.isNotEmpty) ? rawCycle : 'THANG',
       donGia: parseDouble(json['donGia']),
     );
   }

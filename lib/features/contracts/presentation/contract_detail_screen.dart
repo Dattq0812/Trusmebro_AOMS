@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'package:flutter_apt/core/network/api_exception.dart';
 import 'package:flutter_apt/core/theme/app_theme.dart';
@@ -29,30 +31,77 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
   bool _isDownloadingPdf = false;
   String? _downloadedPdfPath;
 
-  Future<void> _downloadPdf(ContractModel contract) async {
+  Future<String?> _ensurePdfDownloaded(ContractModel contract) async {
+    if (_downloadedPdfPath != null) return _downloadedPdfPath;
     setState(() => _isDownloadingPdf = true);
     try {
       final result = await ref.read(contractApiProvider).downloadContractPdf(
             contract.id,
             fileName: contract.maHopDong,
           );
-      if (!mounted) return;
+      if (!mounted) return null;
       setState(() => _downloadedPdfPath = result.filePath);
-      showAppSnackBar(
-        context,
-        result.validPdfHeader
-            ? 'Đã tải hợp đồng PDF (${(result.sizeBytes / 1024).toStringAsFixed(1)} KB).'
-            : 'Đã tải tệp đính kèm (${result.sizeBytes} bytes).',
-        isSuccess: true,
-      );
+      if (!result.validPdfHeader) {
+        showAppSnackBar(
+          context,
+          'Cảnh báo: Tệp tải về không có chữ ký tiêu đề PDF chuẩn.',
+          isError: true,
+        );
+      }
+      return result.filePath;
     } on ApiException catch (e) {
-      if (!mounted) return;
-      showAppSnackBar(context, e.displayMessage, isError: true);
+      if (mounted) showAppSnackBar(context, e.displayMessage, isError: true);
+      return null;
     } catch (e) {
-      if (!mounted) return;
-      showAppSnackBar(context, e.toString(), isError: true);
+      if (mounted) showAppSnackBar(context, e.toString(), isError: true);
+      return null;
     } finally {
       if (mounted) setState(() => _isDownloadingPdf = false);
+    }
+  }
+
+  Future<void> _openPdf(ContractModel contract) async {
+    final path = await _ensurePdfDownloaded(contract);
+    if (path == null || !mounted) return;
+    try {
+      final result = await OpenFilex.open(path);
+      if (!mounted) return;
+      if (result.type == ResultType.noAppToOpen) {
+        showAppSnackBar(
+          context,
+          'Thiết bị chưa có ứng dụng đọc PDF. Hãy dùng nút Chia sẻ PDF để lưu hoặc gửi sang ứng dụng khác.',
+          isError: true,
+        );
+      } else if (result.type != ResultType.done) {
+        showAppSnackBar(
+          context,
+          'Không mở được tệp PDF (${result.message}). Bạn có thể dùng nút Chia sẻ PDF.',
+          isError: true,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnackBar(
+        context,
+        'Không mở được tệp PDF trực tiếp: $e',
+        isError: true,
+      );
+    }
+  }
+
+  Future<void> _sharePdf(ContractModel contract) async {
+    final path = await _ensurePdfDownloaded(contract);
+    if (path == null || !mounted) return;
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(path, mimeType: 'application/pdf')],
+          subject: 'Hợp đồng thuê ${contract.maHopDong}',
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnackBar(context, 'Không thể chia sẻ tệp PDF: $e', isError: true);
     }
   }
 
@@ -369,28 +418,38 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
                             confirmedAt: contract.nguoiThueXacNhanLuc,
                           ),
                           const SizedBox(height: 14),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              onPressed: _isDownloadingPdf
-                                  ? null
-                                  : () => _downloadPdf(contract),
-                              icon: _isDownloadingPdf
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Icon(Icons.download_rounded),
-                              label: const Text('Tải & kiểm tra tệp PDF'),
-                            ),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 8,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: _isDownloadingPdf
+                                    ? null
+                                    : () => _openPdf(contract),
+                                icon: _isDownloadingPdf
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.open_in_new_rounded),
+                                label: const Text('Mở xem PDF'),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: _isDownloadingPdf
+                                    ? null
+                                    : () => _sharePdf(contract),
+                                icon: const Icon(Icons.share_outlined),
+                                label: const Text('Chia sẻ / Lưu PDF'),
+                              ),
+                            ],
                           ),
                           if (_downloadedPdfPath != null) ...[
                             const SizedBox(height: 8),
                             Text(
-                              'Đã lưu tại: $_downloadedPdfPath',
+                              'Đã tải bản tạm tại: $_downloadedPdfPath',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: colors.success,
@@ -399,6 +458,14 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
                           ],
                           if (canConfirm) ...[
                             const SizedBox(height: 10),
+                            Text(
+                              'Vui lòng mở và kiểm tra kỹ nội dung bản PDF trước khi xác nhận.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
                             SizedBox(
                               width: double.infinity,
                               child: ElevatedButton.icon(

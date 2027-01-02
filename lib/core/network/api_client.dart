@@ -34,10 +34,13 @@ class ApiClient {
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           options.baseUrl = _baseUrl;
-          final token = await tokenStorage.getToken();
+          final token =
+              await tokenStorage.getToken(expectedServerUrl: _baseUrl);
 
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
+          } else {
+            options.headers.remove('Authorization');
           }
 
           handler.next(options);
@@ -116,13 +119,39 @@ class ApiClient {
     }
   }
 
-  Future<Uint8List> getBytes(String path) async {
+  Future<Map<String, dynamic>> putBytes(
+    String path,
+    Uint8List bytes, {
+    required String contentType,
+  }) async {
+    try {
+      final response = await dio.put<dynamic>(
+        path,
+        data: Stream<List<int>>.fromIterable([bytes]),
+        options: Options(
+          contentType: contentType,
+          headers: {
+            Headers.contentLengthHeader: bytes.length,
+            'Accept': 'application/json',
+          },
+        ),
+      );
+      return _extractMap(response);
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<Uint8List> getBytes(
+    String path, {
+    String accept = 'application/pdf, application/octet-stream',
+  }) async {
     try {
       final response = await dio.get<List<int>>(
         path,
         options: Options(
           responseType: ResponseType.bytes,
-          headers: const {'Accept': 'application/pdf, application/octet-stream'},
+          headers: {'Accept': accept},
         ),
       );
       final bytes = response.data;

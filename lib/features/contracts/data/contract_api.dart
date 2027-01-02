@@ -25,7 +25,11 @@ class ContractApi {
   Future<List<ContractModel>> getContracts() async {
     final json = await _client.getJson('/api/hop-dong');
     final data = json['duLieu'];
-    if (data is! List) return [];
+    if (data is! List) {
+      throw const ApiException(
+        'Dữ liệu danh sách hợp đồng từ máy chủ không đúng định dạng.',
+      );
+    }
     return data
         .whereType<Map<String, dynamic>>()
         .map(ContractModel.fromJson)

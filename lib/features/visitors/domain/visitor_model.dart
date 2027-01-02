@@ -10,6 +10,7 @@ class VisitorModel {
   final DateTime? batDau;
   final DateTime? ketThuc;
   final String? ghiChu;
+  final String trangThai;
   final DateTime? taoLuc;
 
   const VisitorModel({
@@ -22,10 +23,12 @@ class VisitorModel {
     this.batDau,
     this.ketThuc,
     this.ghiChu,
+    this.trangThai = 'DA_DANG_KY',
     this.taoLuc,
   });
 
   factory VisitorModel.fromJson(Map<String, dynamic> json) {
+    final rawStatus = json['trangThai']?.toString().trim();
     return VisitorModel(
       id: parseInt(json['id']),
       nguoiDungId: parseInt(json['nguoiDungId']),
@@ -36,6 +39,9 @@ class VisitorModel {
       batDau: parseDateTime(json['batDau']),
       ketThuc: parseDateTime(json['ketThuc']),
       ghiChu: json['ghiChu']?.toString(),
+      trangThai: (rawStatus != null && rawStatus.isNotEmpty)
+          ? rawStatus
+          : 'DA_DANG_KY',
       taoLuc: parseDateTime(json['taoLuc']),
     );
   }

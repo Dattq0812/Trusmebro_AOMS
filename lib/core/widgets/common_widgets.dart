@@ -100,6 +100,22 @@ StatusStyle statusStyleFor(String code, {AppColors colors = AppColors.light}) {
         foreground: colors.textSecondary,
         background: colors.neutralSoft,
       ),
+    // Visitor check-in/out statuses
+    'DA_DANG_KY' => StatusStyle(
+        label: 'Đã đăng ký',
+        foreground: colors.info,
+        background: colors.infoSoft,
+      ),
+    'DA_VAO' => StatusStyle(
+        label: 'Đã vào',
+        foreground: colors.success,
+        background: colors.successSoft,
+      ),
+    'DA_RA' => StatusStyle(
+        label: 'Đã ra',
+        foreground: colors.textSecondary,
+        background: colors.neutralSoft,
+      ),
     // Resident roles
     'CHU_SO_HUU' => StatusStyle(
         label: 'Chủ sở hữu',

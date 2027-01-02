@@ -342,7 +342,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             invoice.effectiveStatus == 'CHO_XAC_NHAN'
-                                ? 'Hóa đơn đang có giao dịch tiền mặt chờ Ban quản lý xác nhận (đã khóa thanh toán và miễn tính thêm phụ thu).'
+                                ? 'Hóa đơn đang có yêu cầu thanh toán chờ xác nhận (đã khóa thanh toán và miễn tính thêm phụ thu). Xem lịch sử giao dịch để tiếp tục nếu là chuyển khoản giả lập.'
                                 : 'Hóa đơn đang có yêu cầu thanh toán chờ Ban quản lý duyệt (đã khóa thanh toán và miễn tính thêm phụ thu).',
                             style: TextStyle(
                               color: colors.info,
@@ -421,7 +421,9 @@ class _ReceiptCard extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Đã phát hành biên lai',
+                        receipt.thanhToanGiaLap
+                            ? 'Biên lai GIẢ LẬP — không xác nhận tiền thật'
+                            : 'Đã phát hành biên lai',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: colors.success,

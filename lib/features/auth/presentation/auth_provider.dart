@@ -75,8 +75,9 @@ class AuthNotifier extends Notifier<AuthState> {
       client.setBaseUrl(ApiConfig.normalizeBaseUrl(savedUrl));
     }
 
-    final token = await storage.getToken();
+    final token = await storage.getToken(expectedServerUrl: client.baseUrl);
     if (token == null || token.isEmpty) {
+      await storage.deleteToken();
       state = const AuthState.unauthenticated();
       return;
     }
@@ -117,7 +118,8 @@ class AuthNotifier extends Notifier<AuthState> {
         );
       }
 
-      await storage.saveToken(result.token);
+      final activeServerUrl = ref.read(apiClientProvider).baseUrl;
+      await storage.saveToken(result.token, serverUrl: activeServerUrl);
 
       UserModel fullUser = result.user;
       try {
@@ -139,10 +141,10 @@ class AuthNotifier extends Notifier<AuthState> {
     state = AuthState.authenticated(user);
   }
 
-  Future<void> logout() async {
+  Future<void> logout({String? notice}) async {
     final storage = ref.read(tokenStorageProvider);
     await storage.deleteToken();
-    state = const AuthState.unauthenticated();
+    state = AuthState.unauthenticated(notice: notice);
   }
 
   Future<void> _handleUnauthorized() async {

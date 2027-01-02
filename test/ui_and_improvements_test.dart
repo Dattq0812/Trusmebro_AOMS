@@ -1,31 +1,388 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
+import 'package:flutter_apt/core/config/api_config.dart';
+import 'package:flutter_apt/core/network/api_client.dart';
+import 'package:flutter_apt/core/network/api_exception.dart';
+import 'package:flutter_apt/core/storage/token_storage.dart';
 import 'package:flutter_apt/core/theme/app_theme.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
 import 'package:flutter_apt/features/apartments/domain/apartment_model.dart';
 import 'package:flutter_apt/features/apartments/presentation/apartment_dropdown.dart';
 import 'package:flutter_apt/features/auth/presentation/auth_provider.dart';
 import 'package:flutter_apt/features/auth/presentation/login_screen.dart';
+import 'package:flutter_apt/features/billing/data/billing_api.dart';
 import 'package:flutter_apt/features/billing/domain/billing_models.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_provider.dart';
+import 'package:flutter_apt/features/billing/presentation/billing_screen.dart';
 import 'package:flutter_apt/features/contracts/domain/contract_model.dart';
 import 'package:flutter_apt/features/contracts/presentation/contracts_screen.dart';
+import 'package:flutter_apt/features/incidents/data/incident_api.dart';
+import 'package:flutter_apt/features/incidents/domain/incident_models.dart';
+import 'package:flutter_apt/features/payment/data/payment_api.dart';
 import 'package:flutter_apt/features/payment/domain/payment_model.dart';
+import 'package:flutter_apt/features/payment/domain/simulated_transfer_qr.dart';
 import 'package:flutter_apt/features/payment/presentation/payment_create_screen.dart';
+import 'package:flutter_apt/features/payment/presentation/simulated_transfer_dialog.dart';
+import 'package:flutter_apt/features/payment/presentation/simulated_transfer_scanner.dart';
+import 'package:flutter_apt/features/services/data/service_api.dart';
 import 'package:flutter_apt/features/services/domain/service_models.dart';
+import 'package:flutter_apt/features/visitors/domain/visitor_model.dart';
 
 class _FakeUnauthNotifier extends AuthNotifier {
   @override
   AuthState build() => const AuthState.unauthenticated();
 }
 
+class _FakePaymentApi implements PaymentApi {
+  int confirmations = 0;
+  List<PaymentModel> payments = [];
+  PaymentModel? createdPayment;
+
+  @override
+  Future<PaymentModel> confirmSimulatedPayment(int id) async {
+    confirmations++;
+    return const PaymentModel(
+      id: 8,
+      hoaDonId: 10,
+      nguoiDungId: 2,
+      maGiaoDich: 'AOMS-test',
+      soTien: 75,
+      phuongThuc: 'CHUYEN_KHOAN',
+      trangThai: 'DA_DUYET',
+      thanhToanGiaLap: true,
+      bienLai: ReceiptModel(
+        id: 9,
+        thanhToanId: 8,
+        hoaDonId: 10,
+        soBienLai: 'BL-DEMO-8',
+        soTien: 75,
+        thanhToanGiaLap: true,
+      ),
+    );
+  }
+
+  @override
+  Future<PaymentModel> createPayment({
+    required int hoaDonId,
+    String? maGiaoDich,
+    required double soTien,
+    required String phuongThuc,
+    String? ghiChu,
+  }) async => createdPayment ?? (throw UnimplementedError());
+
+  @override
+  Future<List<PaymentModel>> getPayments() async => payments;
+}
+
+class _FakeBillingApi implements BillingApi {
+  @override
+  Future<ReceiptModel> getReceipt(int invoiceId) async => const ReceiptModel(
+    id: 9,
+    thanhToanId: 8,
+    hoaDonId: 10,
+    soBienLai: 'BL-DEMO-8',
+    soTien: 75,
+    thanhToanGiaLap: true,
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _InMemoryTokenStorage extends TokenStorage {
+  final Map<String, String> _store = {};
+
+  @override
+  Future<void> saveToken(String token, {String? serverUrl}) async {
+    _store['token'] = token;
+    if (serverUrl != null && serverUrl.trim().isNotEmpty) {
+      _store['token_server'] = ApiConfig.normalizeBaseUrl(serverUrl);
+    } else {
+      _store.remove('token_server');
+    }
+  }
+
+  @override
+  Future<String?> getToken({String? expectedServerUrl}) async {
+    final token = _store['token'];
+    if (token == null || token.isEmpty) return null;
+    if (expectedServerUrl != null && expectedServerUrl.trim().isNotEmpty) {
+      final bound = _store['token_server'];
+      if (bound != null &&
+          ApiConfig.normalizeBaseUrl(bound) !=
+              ApiConfig.normalizeBaseUrl(expectedServerUrl)) {
+        return null;
+      }
+    }
+    return token;
+  }
+
+  @override
+  Future<void> deleteToken() async {
+    _store.remove('token');
+    _store.remove('token_server');
+  }
+}
+
+class _StubJsonApiClient extends ApiClient {
+  final Map<String, dynamic> response;
+
+  _StubJsonApiClient(this.response) : super(_InMemoryTokenStorage());
+
+  @override
+  Future<Map<String, dynamic>> getJson(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async => response;
+}
+
+class _FakeScannerPlatform extends MobileScannerPlatform {
+  final captures = StreamController<BarcodeCapture>.broadcast();
+
+  @override
+  Stream<BarcodeCapture?> get barcodesStream => captures.stream;
+
+  @override
+  Stream<TorchState> get torchStateStream =>
+      Stream.value(TorchState.unavailable);
+
+  @override
+  Stream<double> get zoomScaleStateStream => Stream.value(1);
+
+  @override
+  Future<MobileScannerViewAttributes> start(StartOptions options) async =>
+      const MobileScannerViewAttributes(
+        cameraDirection: CameraFacing.back,
+        currentTorchMode: TorchState.unavailable,
+        size: Size(200, 200),
+        numberOfCameras: 1,
+      );
+
+  @override
+  Widget buildCameraView() => const SizedBox.expand();
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> dispose() async {}
+}
+
 void main() {
-  group('Unified invoice overdue & due-soon rules', () {
+  group('Simulated transfer (QR + two-device scan)', () {
+    const payment = PaymentModel(
+      id: 8,
+      hoaDonId: 10,
+      nguoiDungId: 2,
+      maGiaoDich: 'AOMS-0123456789abcdef0123',
+      soTien: 75,
+      phuongThuc: 'CHUYEN_KHOAN',
+      trangThai: 'CHO_XAC_NHAN',
+      thanhToanGiaLap: true,
+      thongTinChuyenKhoan: SimulatedTransferInfo(
+        nganHang: 'Ngân hàng mẫu',
+        soTaiKhoan: '0000000000',
+        chuTaiKhoan: 'AOMS DEMO',
+        noiDung: 'AOMS-0123456789abcdef0123',
+      ),
+    );
+
+    test('encodes sample bank, exact amount, reference and CRC', () {
+      expect(
+        buildDemoTransferQr(payment),
+        '00020101021238540010A0000007270124000600000001100000000000'
+        '0208QRIBFTTA53037045402755802VN62290825AOMS-0123456789abcdef01236304AE5E',
+      );
+    });
+
+    test('only confirms a matching active simulated transfer', () async {
+      final api = _FakePaymentApi()..payments = [payment];
+      await expectLater(
+        confirmScannedSimulatedPayment(api, '${buildDemoTransferQr(payment)}X'),
+        throwsA(isA<ApiException>()),
+      );
+      api.payments = [
+        const PaymentModel(
+          id: 8,
+          hoaDonId: 10,
+          nguoiDungId: 2,
+          maGiaoDich: 'AOMS-0123456789abcdef0123',
+          soTien: 75,
+          phuongThuc: 'CHUYEN_KHOAN',
+          trangThai: 'CHO_XAC_NHAN',
+          thongTinChuyenKhoan: SimulatedTransferInfo(
+            nganHang: 'Ngân hàng mẫu',
+            soTaiKhoan: '0000000000',
+            chuTaiKhoan: 'AOMS DEMO',
+            noiDung: 'AOMS-0123456789abcdef0123',
+          ),
+        ),
+      ];
+      await expectLater(
+        confirmScannedSimulatedPayment(api, buildDemoTransferQr(payment)),
+        throwsA(isA<ApiException>()),
+      );
+      expect(api.confirmations, 0);
+    });
+
+    testWidgets('requires explicit simulated confirmation', (tester) async {
+      final api = _FakePaymentApi();
+      String? clipboardText;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            clipboardText = (call.arguments as Map)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [paymentApiProvider.overrideWithValue(api)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () =>
+                      showSimulatedTransferDialog(context, payment),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QrImageView), findsOneWidget);
+      expect(api.confirmations, 0);
+      await tester.ensureVisible(find.byTooltip('Sao chép Tài khoản mẫu'));
+      await tester.tap(find.byTooltip('Sao chép Tài khoản mẫu'));
+      await tester.pump();
+      expect(clipboardText, '0000000000');
+      await tester.ensureVisible(find.byTooltip('Sao chép Ngân hàng mẫu'));
+      await tester.tap(find.byTooltip('Sao chép Ngân hàng mẫu'));
+      await tester.pump();
+      expect(clipboardText, 'Ngân hàng mẫu');
+      await tester.tap(find.text('Xác nhận GIẢ LẬP'));
+      await tester.pumpAndSettle();
+      expect(api.confirmations, 1);
+      expect(find.text('BL-DEMO-8'), findsOneWidget);
+      expect(
+        find.textContaining('không có tiền thật được xác minh'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('rejects an unrelated scan and confirms a matching QR once', (
+      tester,
+    ) async {
+      final oldPlatform = MobileScannerPlatform.instance;
+      final scanner = _FakeScannerPlatform();
+      MobileScannerController.resetPlatformSessionOwner();
+      MobileScannerPlatform.instance = scanner;
+      final api = _FakePaymentApi()..payments = [payment];
+      addTearDown(() async {
+        MobileScannerPlatform.instance = oldPlatform;
+        MobileScannerController.resetPlatformSessionOwner();
+        await scanner.captures.close();
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [paymentApiProvider.overrideWithValue(api)],
+          child: const MaterialApp(home: SimulatedTransferScanner()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      scanner.captures.add(
+        const BarcodeCapture(barcodes: [Barcode(rawValue: 'unrelated QR')]),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('QR không hợp lệ'), findsOneWidget);
+      expect(api.confirmations, 0);
+
+      await tester.tap(find.text('Quét lại'));
+      await tester.pumpAndSettle();
+      final capture = BarcodeCapture(
+        barcodes: [Barcode(rawValue: buildDemoTransferQr(payment))],
+      );
+      scanner.captures.add(capture);
+      scanner.captures.add(capture);
+      await tester.pumpAndSettle();
+      expect(api.confirmations, 1);
+      expect(find.text('BL-DEMO-8'), findsOneWidget);
+      expect(
+        find.textContaining('không xác minh hay chuyển tiền thật'),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('displaying device refreshes after a scan on another device', (
+      tester,
+    ) async {
+      final api = _FakePaymentApi()..payments = [payment];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            paymentApiProvider.overrideWithValue(api),
+            billingApiProvider.overrideWithValue(_FakeBillingApi()),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () =>
+                      showSimulatedTransferDialog(context, payment),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      api.payments = [
+        const PaymentModel(
+          id: 8,
+          hoaDonId: 10,
+          nguoiDungId: 2,
+          maGiaoDich: 'AOMS-0123456789abcdef0123',
+          soTien: 75,
+          phuongThuc: 'CHUYEN_KHOAN',
+          trangThai: 'DA_DUYET',
+          thanhToanGiaLap: true,
+        ),
+      ];
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('BL-DEMO-8'), findsOneWidget);
+      expect(api.confirmations, 0);
+      await tester.tap(find.text('Đóng'));
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('Unified invoice overdue & due-soon rules (P1 #3.5 + Migration 011)', () {
     final refDate = DateTime(2026, 12, 20);
 
-    test('CHUA_THANH_TOAN past hanNop becomes QUA_HAN with overdue days', () {
+    test('CHUA_THANH_TOAN past hanNop becomes QUA_HAN when legacy payload lacks view fields', () {
       final inv = InvoiceModel.fromJson({
         'id': 1,
         'canHoId': 1,
@@ -92,15 +449,33 @@ void main() {
         'trangThai': 'CHUA_THANH_TOAN',
       });
 
-      // Past hanNop (Dec 10), but within 15 days of ngayPhatHanh (<= Dec 16)
       expect(inv.effectiveStatusAt(DateTime(2026, 12, 12)), 'CHUA_THANH_TOAN');
       expect(inv.overdueDaysAt(DateTime(2026, 12, 12)), 0);
       expect(inv.effectiveStatusAt(DateTime(2026, 12, 16)), 'CHUA_THANH_TOAN');
       expect(inv.overdueDaysAt(DateTime(2026, 12, 16)), 0);
 
-      // Day 16 (Dec 17) is 1 day overdue
       expect(inv.effectiveStatusAt(DateTime(2026, 12, 17)), 'QUA_HAN');
       expect(inv.overdueDaysAt(DateTime(2026, 12, 17)), 1);
+    });
+
+    test('P1 #3.5: trusts authoritative server view status (soNgayQuaHan=0) even past hanNop', () {
+      final inv = InvoiceModel.fromJson({
+        'id': 40,
+        'canHoId': 1,
+        'maCanHo': 'A-101',
+        'toaNhaId': 1,
+        'tenToaNha': 'Tòa A',
+        'thang': '2026-12',
+        'tongTien': '500000',
+        'ngayPhatHanh': '2026-12-01',
+        'hanNop': '2026-12-05',
+        'trangThai': 'CHUA_THANH_TOAN',
+        'soNgayQuaHan': 0,
+      });
+
+      // Even if device date is Dec 7 (past hanNop Dec 5), backend view says 0 overdue days.
+      expect(inv.effectiveStatusAt(DateTime(2026, 12, 7)), 'CHUA_THANH_TOAN');
+      expect(inv.overdueDaysAt(DateTime(2026, 12, 7)), 0);
     });
 
     test('Migration 011: CHO_XAC_NHAN locks payment and never flags overdue; zero total cannot pay', () {
@@ -148,6 +523,177 @@ void main() {
       });
       expect(cashPayment.isPending, isTrue);
       expect(cashPayment.isApproved, isFalse);
+    });
+  });
+
+  group('Audit P1/P2 fixes: Session binding, cache isolation, incidents, quota, visitor & strict APIs', () {
+    test('P1 #3.4 & P2 #4.8: token & booking cache keys are isolated per server URL', () async {
+      final storage = _InMemoryTokenStorage();
+      await storage.saveToken(
+        'jwt-server-a',
+        serverUrl: 'http://localhost:3000/',
+      );
+
+      expect(
+        await storage.getToken(expectedServerUrl: 'http://localhost:3000'),
+        'jwt-server-a',
+      );
+      expect(
+        await storage.getToken(
+          expectedServerUrl: 'https://trusmebro-aoms-backend.onrender.com',
+        ),
+        isNull,
+      );
+
+      final keyA = TokenStorage.scopedBookingsKey('http://localhost:3000', 2);
+      final keyB = TokenStorage.scopedBookingsKey(
+        'https://trusmebro-aoms-backend.onrender.com',
+        2,
+      );
+      expect(keyA, isNot(equals(keyB)));
+    });
+
+    test('P1 #3.6: IncidentModel parses viTri/anhUrl and magic-byte image validator works', () {
+      final inc = IncidentModel.fromJson({
+        'id': 77,
+        'nguoiDungId': 2,
+        'canHoId': 5,
+        'tieuDe': 'Đèn hầm xe B1 chập chờn',
+        'moTa': 'Khu vực cột B1-04 bị tắt đèn',
+        'viTri': 'HAM_XE',
+        'anhUrl': '/api/su-co/77/anh',
+        'trangThai': 'MOI',
+      });
+
+      expect(inc.viTri, 'HAM_XE');
+      expect(inc.viTriLabel, 'Hầm xe');
+      expect(inc.hasPhoto, isTrue);
+      expect(inc.canUploadPhoto, isTrue);
+
+      final accepted = IncidentModel.fromJson({
+        'id': 78,
+        'nguoiDungId': 2,
+        'canHoId': 5,
+        'tieuDe': 'Hỏng khóa cửa',
+        'moTa': 'Cửa chính kẹt',
+        'trangThai': 'DA_TIEP_NHAN',
+      });
+      expect(accepted.viTri, 'CAN_HO');
+      expect(accepted.canUploadPhoto, isFalse);
+
+      expect(
+        detectSupportedImageMime(Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0])),
+        'image/jpeg',
+      );
+      expect(
+        detectSupportedImageMime(
+          Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
+        ),
+        'image/png',
+      );
+      expect(
+        detectSupportedImageMime(
+          Uint8List.fromList([
+            0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00,
+            0x57, 0x45, 0x42, 0x50,
+          ]),
+        ),
+        'image/webp',
+      );
+      expect(
+        detectSupportedImageMime(Uint8List.fromList([0x3C, 0x68, 0x74, 0x6D])),
+        isNull,
+      );
+    });
+
+    test('P2 #4.3: FacilitySlotModel subtracts resident active bookings from personal quota', () {
+      final slot = FacilitySlotModel.fromJson({
+        'id': 9,
+        'sucChua': 20,
+        'gioiHanMoiNguoi': 2,
+        'daDat': 5,
+        'conTrong': 15,
+      });
+
+      expect(slot.remainingPersonalQuota(0), 2);
+      expect(slot.remainingPersonalQuota(1), 1);
+      expect(slot.remainingPersonalQuota(2), 0);
+      expect(slot.remainingPersonalQuota(3), 0);
+    });
+
+    test('P2 #4.5: VisitorModel parses trangThai check-in/out statuses with badge styles', () {
+      final entered = VisitorModel.fromJson({
+        'id': 1,
+        'nguoiDungId': 2,
+        'canHoId': 5,
+        'tenKhach': 'Nguyễn Văn Khách',
+        'trangThai': 'DA_VAO',
+      });
+      expect(entered.trangThai, 'DA_VAO');
+      expect(statusStyleFor(entered.trangThai).label, 'Đã vào');
+
+      final fallback = VisitorModel.fromJson({
+        'id': 2,
+        'nguoiDungId': 2,
+        'canHoId': 5,
+        'tenKhach': 'Trần Thị B',
+      });
+      expect(fallback.trangThai, 'DA_DANG_KY');
+      expect(statusStyleFor('DA_DANG_KY').label, 'Đã đăng ký');
+      expect(statusStyleFor('DA_RA').label, 'Đã ra');
+    });
+
+    test('P2 #4.10: list APIs throw ApiException on malformed non-List duLieu and allow empty []', () async {
+      final badClient = _StubJsonApiClient({'thanhCong': true, 'duLieu': {}});
+      final emptyClient = _StubJsonApiClient({'thanhCong': true, 'duLieu': []});
+
+      await expectLater(
+        PaymentApi(badClient).getPayments(),
+        throwsA(isA<ApiException>()),
+      );
+      await expectLater(
+        ServiceApi(badClient).getFacilities(),
+        throwsA(isA<ApiException>()),
+      );
+      await expectLater(
+        BillingApi(badClient).getInvoices(),
+        throwsA(isA<ApiException>()),
+      );
+      await expectLater(
+        IncidentApi(badClient).getIncidents(),
+        throwsA(isA<ApiException>()),
+      );
+
+      expect(await PaymentApi(emptyClient).getPayments(), isEmpty);
+      expect(await ServiceApi(emptyClient).getFacilities(), isEmpty);
+      expect(await BillingApi(emptyClient).getInvoices(), isEmpty);
+      expect(await IncidentApi(emptyClient).getIncidents(), isEmpty);
+    });
+
+    test('Backend a5d9bec: FeeItemModel supports weekly chuKy=TUAN and monthly default', () {
+      final weekly = FeeItemModel.fromJson({
+        'id': 1,
+        'toaNhaId': 1,
+        'tenToaNha': 'Tòa A',
+        'ten': 'Vệ sinh hành lang',
+        'cachTinh': 'CO_DINH',
+        'chuKy': 'TUAN',
+        'donGia': '50000',
+      });
+      expect(weekly.isWeekly, isTrue);
+      expect(weekly.unitSuffix, '/tuần');
+      expect(weekly.cachTinhLabel, 'Cố định hàng tuần');
+
+      final monthly = FeeItemModel.fromJson({
+        'id': 2,
+        'toaNhaId': 1,
+        'tenToaNha': 'Tòa A',
+        'ten': 'Phí gửi xe',
+        'cachTinh': 'CO_DINH',
+        'donGia': '120000',
+      });
+      expect(monthly.isWeekly, isFalse);
+      expect(monthly.unitSuffix, '/tháng');
     });
   });
 
@@ -275,7 +821,7 @@ void main() {
       expect(inv.chiTiet.last.isPenalty, isTrue);
     });
 
-    test('PaymentModel parses auto-approved CHUYEN_KHOAN receipt and transfer info', () {
+    test('PaymentModel parses simulated receipt and transfer info', () {
       final payment = PaymentModel.fromJson({
         'id': 99,
         'hoaDonId': 10,
@@ -292,6 +838,7 @@ void main() {
           'soBienLai': 'BL-202612-000050',
           'soTien': '525000',
           'phatHanhLuc': '2026-12-20T09:00:00.000Z',
+          'thanhToanGiaLap': true,
         },
         'thongTinChuyenKhoan': {
           'nganHang': 'Vietcombank',
@@ -305,6 +852,7 @@ void main() {
       expect(payment.isApproved, isTrue);
       expect(payment.thanhToanGiaLap, isTrue);
       expect(payment.bienLai?.soBienLai, 'BL-202612-000050');
+      expect(payment.bienLai?.thanhToanGiaLap, isTrue);
       expect(payment.thongTinChuyenKhoan?.nganHang, 'Vietcombank');
       expect(payment.thongTinChuyenKhoan?.laDuLieuMau, isTrue);
     });
@@ -415,7 +963,118 @@ void main() {
     });
   });
 
-  group('Widget tests: overflow fix, icon scaling & Dark/Light themes', () {
+  group('Widget tests: overflow fix, icon scaling, QR & Dark/Light themes', () {
+    testWidgets(
+      'pending transfers are filterable and not labeled awaiting approval',
+      (tester) async {
+        const transferInvoice = InvoiceModel(
+          id: 10,
+          canHoId: 5,
+          maCanHo: 'TRANSFER',
+          toaNhaId: 1,
+          tenToaNha: 'Tòa A',
+          thang: '2026-11',
+          tongTien: 100,
+          trangThai: 'CHO_XAC_NHAN',
+        );
+        const cashInvoice = InvoiceModel(
+          id: 11,
+          canHoId: 6,
+          maCanHo: 'CASH',
+          toaNhaId: 1,
+          tenToaNha: 'Tòa A',
+          thang: '2026-11',
+          tongTien: 200,
+          trangThai: 'CHO_DUYET',
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              invoicesProvider.overrideWith(
+                (ref) async => [transferInvoice, cashInvoice],
+              ),
+              debtsProvider.overrideWith(
+                (ref) async => [transferInvoice, cashInvoice],
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const BillingScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.widgetWithText(ChoiceChip, 'Chờ xác nhận'),
+          200,
+          scrollable: find.descendant(
+            of: find.byType(ListView).first,
+            matching: find.byType(Scrollable),
+          ),
+        );
+        await tester.ensureVisible(
+          find.widgetWithText(ChoiceChip, 'Chờ xác nhận'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Chờ xác nhận'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('TRANSFER'), findsOneWidget);
+        expect(find.textContaining('CASH'), findsNothing);
+        await tester.tap(find.text('Công nợ'));
+        await tester.pumpAndSettle();
+        expect(find.text('2 chờ xử lý'), findsOneWidget);
+        expect(find.text('2 chờ duyệt'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'transfer without a simulated QR reports the existing backend mismatch',
+      (tester) async {
+        final invoice = InvoiceModel.fromJson({
+          'id': 10,
+          'canHoId': 5,
+          'maCanHo': 'A-1203',
+          'toaNhaId': 1,
+          'tenToaNha': 'Tòa A',
+          'thang': '2026-11',
+          'tongTien': '75',
+          'trangThai': 'CHUA_THANH_TOAN',
+        });
+        final api = _FakePaymentApi()
+          ..createdPayment = const PaymentModel(
+            id: 8,
+            hoaDonId: 10,
+            nguoiDungId: 2,
+            maGiaoDich: 'AOMS-test',
+            soTien: 75,
+            phuongThuc: 'CHUYEN_KHOAN',
+            trangThai: 'CHO_XAC_NHAN',
+          );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              paymentApiProvider.overrideWithValue(api),
+              invoiceDetailProvider(10).overrideWith((ref) async => invoice),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const PaymentCreateScreen(invoiceId: 10),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final submit = find.text('TẠO GIAO DỊCH CHUYỂN KHOẢN');
+        await tester.ensureVisible(submit);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('backend chưa trả QR giả lập hợp lệ'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('chờ Ban quản lý duyệt'), findsNothing);
+      },
+    );
+
     testWidgets(
       'ApartmentDropdownField handles very long building name at 1.35x scale without overflow',
       (tester) async {

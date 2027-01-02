@@ -11,7 +11,11 @@ class VisitorApi {
   Future<List<VisitorModel>> getVisitors() async {
     final json = await _client.getJson('/api/khach-tham');
     final data = json['duLieu'];
-    if (data is! List) return [];
+    if (data is! List) {
+      throw const ApiException(
+        'Dữ liệu danh sách khách thăm từ máy chủ không đúng định dạng.',
+      );
+    }
     return data
         .whereType<Map<String, dynamic>>()
         .map(VisitorModel.fromJson)

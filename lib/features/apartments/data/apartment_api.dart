@@ -10,7 +10,11 @@ class ApartmentApi {
   Future<List<ApartmentModel>> getMyApartments() async {
     final json = await _client.getJson('/api/can-ho');
     final data = json['duLieu'];
-    if (data is! List) return [];
+    if (data is! List) {
+      throw const ApiException(
+        'Dữ liệu danh sách căn hộ từ máy chủ không đúng định dạng.',
+      );
+    }
     return data
         .whereType<Map<String, dynamic>>()
         .map(ApartmentModel.fromJson)
@@ -29,7 +33,11 @@ class ApartmentApi {
   Future<List<FeeItemModel>> getBuildingFees() async {
     final json = await _client.getJson('/api/khoan-phi');
     final data = json['duLieu'];
-    if (data is! List) return [];
+    if (data is! List) {
+      throw const ApiException(
+        'Dữ liệu danh sách căn hộ từ máy chủ không đúng định dạng.',
+      );
+    }
     return data
         .whereType<Map<String, dynamic>>()
         .map(FeeItemModel.fromJson)

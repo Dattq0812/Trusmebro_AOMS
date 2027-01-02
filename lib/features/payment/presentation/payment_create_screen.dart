@@ -8,7 +8,7 @@ import 'package:flutter_apt/core/utils/formatters.dart';
 import 'package:flutter_apt/core/widgets/common_widgets.dart';
 import 'package:flutter_apt/features/billing/domain/billing_models.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_provider.dart';
-import 'package:flutter_apt/features/payment/domain/payment_model.dart';
+import 'package:flutter_apt/features/payment/presentation/simulated_transfer_dialog.dart';
 
 class PaymentCreateScreen extends ConsumerStatefulWidget {
   final int invoiceId;
@@ -34,7 +34,7 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
     (
       'CHUYEN_KHOAN',
       'Chuyển khoản ngân hàng',
-      'Tự động xác nhận (giả lập) và phát hành biên lai ngay.',
+      'QR thử nghiệm; chỉ xác nhận giả lập khi chế độ thử nghiệm được bật.',
       Icons.account_balance_outlined,
     ),
     (
@@ -63,80 +63,6 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
     super.dispose();
   }
 
-  Future<void> _showAutoApprovedDialog(PaymentModel payment) async {
-    final transfer = payment.thongTinChuyenKhoan;
-    final receipt = payment.bienLai;
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        final colors = dialogContext.appColors;
-        return AlertDialog(
-          title: Row(
-            children: [
-              Icon(Icons.verified_rounded, color: colors.success),
-              const SizedBox(width: 8),
-              const Expanded(child: Text('Thanh toán thành công')),
-            ],
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  payment.thanhToanGiaLap
-                      ? 'Giao dịch chuyển khoản giả lập đã được xác nhận tự động và phát hành biên lai.'
-                      : 'Giao dịch đã được duyệt và hóa đơn đã chuyển sang Đã thanh toán.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: colors.textSecondary,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (receipt != null) ...[
-                  InfoRow(label: 'Số biên lai', value: receipt.soBienLai),
-                  InfoRow(
-                    label: 'Số tiền',
-                    value: formatCurrency(receipt.soTien),
-                    valueStyle: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: colors.success,
-                    ),
-                  ),
-                ],
-                if (transfer != null) ...[
-                  const Divider(height: 18),
-                  Text(
-                    'Thông tin chuyển khoản${transfer.laDuLieuMau ? ' (mẫu)' : ''}',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: colors.navy,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  InfoRow(label: 'Ngân hàng', value: transfer.nganHang),
-                  InfoRow(label: 'Số tài khoản', value: transfer.soTaiKhoan),
-                  InfoRow(label: 'Chủ tài khoản', value: transfer.chuTaiKhoan),
-                  InfoRow(label: 'Nội dung', value: transfer.noiDung),
-                ],
-              ],
-            ),
-          ),
-          actions: [
-            ElevatedButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Hoàn tất'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   Future<void> _submit(InvoiceModel invoice) async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
@@ -146,7 +72,9 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
     try {
       final payment = await ref.read(paymentApiProvider).createPayment(
             hoaDonId: invoice.id,
-            maGiaoDich: _txCodeController.text.trim(),
+            maGiaoDich: _method == 'TIEN_MAT'
+                ? _txCodeController.text.trim()
+                : null,
             soTien: invoice.tongTien,
             phuongThuc: _method,
             ghiChu: _noteController.text.trim(),
@@ -160,8 +88,14 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
       ref.invalidate(receiptProvider(invoice.id));
 
       if (!mounted) return;
-      if (payment.isApproved) {
-        await _showAutoApprovedDialog(payment);
+      if (_method == 'CHUYEN_KHOAN') {
+        if (!payment.thanhToanGiaLap || payment.thongTinChuyenKhoan == null) {
+          throw const ApiException(
+            'Giao dịch đã được tạo nhưng backend chưa trả QR giả lập hợp lệ. '
+            'Vui lòng kiểm tra lịch sử hoặc liên hệ Ban quản lý.',
+          );
+        }
+        await showSimulatedTransferDialog(context, payment);
       } else {
         showAppSnackBar(
           context,
@@ -346,41 +280,43 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                     );
                   }),
                   const SizedBox(height: 14),
-                  Text(
-                    'Mã giao dịch / Mã tham chiếu',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: colors.navy,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: _txCodeController,
-                    enabled: !_isSubmitting,
-                    maxLength: 100,
-                    decoration: InputDecoration(
-                      hintText: 'Nhập mã giao dịch tham chiếu',
-                      suffixIcon: IconButton(
-                        tooltip: 'Tạo mã ngẫu nhiên',
-                        onPressed: _isSubmitting
-                            ? null
-                            : () {
-                                _txCodeController.text = _generateTxCode();
-                              },
-                        icon: const Icon(Icons.autorenew_rounded),
+                  if (_method == 'TIEN_MAT') ...[
+                    Text(
+                      'Mã giao dịch / Mã tham chiếu',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: colors.navy,
                       ),
                     ),
-                    validator: (value) {
-                      final text = value?.trim() ?? '';
-                      if (text.isEmpty) {
-                        return 'Vui lòng nhập mã giao dịch';
-                      }
-                      if (text.length > 100) {
-                        return 'Mã giao dịch tối đa 100 ký tự';
-                      }
-                      return null;
-                    },
-                  ),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _txCodeController,
+                      enabled: !_isSubmitting,
+                      maxLength: 100,
+                      decoration: InputDecoration(
+                        hintText: 'Nhập mã giao dịch tham chiếu',
+                        suffixIcon: IconButton(
+                          tooltip: 'Tạo mã ngẫu nhiên',
+                          onPressed: _isSubmitting
+                              ? null
+                              : () {
+                                  _txCodeController.text = _generateTxCode();
+                                },
+                          icon: const Icon(Icons.autorenew_rounded),
+                        ),
+                      ),
+                      validator: (value) {
+                        final text = value?.trim() ?? '';
+                        if (text.isEmpty) {
+                          return 'Vui lòng nhập mã giao dịch';
+                        }
+                        if (text.length > 100) {
+                          return 'Mã giao dịch tối đa 100 ký tự';
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   Text(
                     'Ghi chú (tùy chọn)',
@@ -418,7 +354,7 @@ class _PaymentCreateScreenState extends ConsumerState<PaymentCreateScreen> {
                             )
                           : Text(
                               _method == 'CHUYEN_KHOAN'
-                                  ? 'XÁC NHẬN CHUYỂN KHOẢN'
+                                  ? 'TẠO GIAO DỊCH CHUYỂN KHOẢN'
                                   : 'GỬI YÊU CẦU THANH TOÁN TIỀN MẶT',
                             ),
                     ),

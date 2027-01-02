@@ -117,34 +117,15 @@ class _VisitorCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (visitor.giayTo != null && visitor.giayTo!.isNotEmpty)
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.background,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        visitor.giayTo!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
+                const SizedBox(width: 8),
+                StatusBadge(code: visitor.trangThai),
               ],
             ),
             const SizedBox(height: 12),
             const Divider(),
             const SizedBox(height: 8),
+            if (visitor.giayTo != null && visitor.giayTo!.isNotEmpty)
+              InfoRow(label: 'CCCD / Giấy tờ', value: visitor.giayTo!),
             InfoRow(
               label: 'Thời gian đến',
               value: formatDateTime(visitor.batDau),

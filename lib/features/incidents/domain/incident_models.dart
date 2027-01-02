@@ -1,4 +1,42 @@
+import 'dart:typed_data';
+
 import 'package:flutter_apt/core/utils/formatters.dart';
+
+const int maxIncidentPhotoBytes = 5 * 1024 * 1024;
+
+/// Detects image MIME type directly from magic bytes matching backend
+/// `src/utils/images.js` (`image/jpeg`, `image/png`, `image/webp`).
+String? detectSupportedImageMime(Uint8List bytes) {
+  if (bytes.length >= 3 &&
+      bytes[0] == 0xFF &&
+      bytes[1] == 0xD8 &&
+      bytes[2] == 0xFF) {
+    return 'image/jpeg';
+  }
+  if (bytes.length >= 8 &&
+      bytes[0] == 0x89 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x4E &&
+      bytes[3] == 0x47 &&
+      bytes[4] == 0x0D &&
+      bytes[5] == 0x0A &&
+      bytes[6] == 0x1A &&
+      bytes[7] == 0x0A) {
+    return 'image/png';
+  }
+  if (bytes.length >= 12 &&
+      bytes[0] == 0x52 && // R
+      bytes[1] == 0x49 && // I
+      bytes[2] == 0x46 && // F
+      bytes[3] == 0x46 && // F
+      bytes[8] == 0x57 && // W
+      bytes[9] == 0x45 && // E
+      bytes[10] == 0x42 && // B
+      bytes[11] == 0x50) {
+    return 'image/webp';
+  }
+  return null;
+}
 
 class IncidentHistoryModel {
   final int id;
@@ -71,6 +109,13 @@ class IncidentRatingModel {
 }
 
 class IncidentModel {
+  static const locationOptions = <(String, String)>[
+    ('CAN_HO', 'Trong căn hộ'),
+    ('HANH_LANG', 'Hành lang'),
+    ('HAM_XE', 'Hầm xe'),
+    ('KHAC', 'Khu vực khác'),
+  ];
+
   final int id;
   final int nguoiDungId;
   final String? nguoiTao;
@@ -81,6 +126,8 @@ class IncidentModel {
   final String tieuDe;
   final String moTa;
   final String? danhMuc;
+  final String viTri;
+  final String? anhUrl;
   final String trangThai;
   final DateTime? taoLuc;
   final DateTime? capNhatLuc;
@@ -101,6 +148,8 @@ class IncidentModel {
     required this.tieuDe,
     required this.moTa,
     this.danhMuc,
+    this.viTri = 'CAN_HO',
+    this.anhUrl,
     required this.trangThai,
     this.taoLuc,
     this.capNhatLuc,
@@ -112,6 +161,18 @@ class IncidentModel {
   });
 
   bool get canRate => trangThai == 'DA_HOAN_TAT' && danhGia == null;
+
+  bool get hasPhoto => anhUrl != null && anhUrl!.trim().isNotEmpty;
+
+  bool get canUploadPhoto => trangThai == 'MOI';
+
+  String get viTriLabel => switch (viTri) {
+        'CAN_HO' => 'Trong căn hộ',
+        'HANH_LANG' => 'Hành lang',
+        'HAM_XE' => 'Hầm xe',
+        'KHAC' => 'Khu vực khác',
+        _ => viTri,
+      };
 
   factory IncidentModel.fromJson(Map<String, dynamic> json) {
     final rawHistory = json['lichSu'];
@@ -140,6 +201,8 @@ class IncidentModel {
       tieuDe: (json['tieuDe'] ?? '').toString(),
       moTa: (json['moTa'] ?? '').toString(),
       danhMuc: json['danhMuc']?.toString(),
+      viTri: (json['viTri'] ?? 'CAN_HO').toString(),
+      anhUrl: json['anhUrl']?.toString(),
       trangThai: (json['trangThai'] ?? '').toString(),
       taoLuc: parseDateTime(json['taoLuc']),
       capNhatLuc: parseDateTime(json['capNhatLuc']),

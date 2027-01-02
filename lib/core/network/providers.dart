@@ -30,19 +30,31 @@ class ServerUrlNotifier extends Notifier<String> {
     }
   }
 
-  Future<void> updateUrl(String rawUrl) async {
+  Future<bool> updateUrl(String rawUrl) async {
     final normalized = ApiConfig.normalizeBaseUrl(rawUrl);
+    final changed = normalized != state;
     final storage = ref.read(tokenStorageProvider);
+    if (changed) {
+      // Never transfer an auth token belonging to the old backend URL.
+      await storage.deleteToken();
+    }
     await storage.saveBaseUrl(normalized);
     ref.read(apiClientProvider).setBaseUrl(normalized);
     state = normalized;
+    return changed;
   }
 
-  Future<void> resetToDefault() async {
+  Future<bool> resetToDefault() async {
+    final defaultUrl = ApiConfig.normalizeBaseUrl(ApiConfig.baseUrl);
+    final changed = defaultUrl != state;
     final storage = ref.read(tokenStorageProvider);
+    if (changed) {
+      await storage.deleteToken();
+    }
     await storage.deleteBaseUrl();
-    ref.read(apiClientProvider).setBaseUrl(ApiConfig.baseUrl);
-    state = ApiConfig.baseUrl;
+    ref.read(apiClientProvider).setBaseUrl(defaultUrl);
+    state = defaultUrl;
+    return changed;
   }
 }
 

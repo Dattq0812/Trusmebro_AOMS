@@ -7,10 +7,17 @@ class ServiceApi {
 
   const ServiceApi(this._client);
 
+  List<dynamic> _requireList(Map<String, dynamic> json, String label) {
+    final data = json['duLieu'];
+    if (data is! List) {
+      throw ApiException('Dữ liệu $label từ máy chủ không đúng định dạng.');
+    }
+    return data;
+  }
+
   Future<List<FacilityModel>> getFacilities() async {
     final json = await _client.getJson('/api/tien-ich');
-    final data = json['duLieu'];
-    if (data is! List) return [];
+    final data = _requireList(json, 'danh sách tiện ích');
     return data
         .whereType<Map<String, dynamic>>()
         .map(FacilityModel.fromJson)
@@ -22,8 +29,7 @@ class ServiceApi {
   Future<List<FacilityBookingModel>?> tryGetMyFacilityBookings() async {
     try {
       final json = await _client.getJson('/api/dat-tien-ich');
-      final data = json['duLieu'];
-      if (data is! List) return [];
+      final data = _requireList(json, 'lịch sử đặt tiện ích');
       return data
           .whereType<Map<String, dynamic>>()
           .map(FacilityBookingModel.fromJson)
@@ -38,17 +44,23 @@ class ServiceApi {
     required int facilityId,
     required int khungGioId,
     required int soLuong,
+    int? canHoId,
     String? facilityName,
     String? slotSummary,
     DateTime? batDau,
     DateTime? ketThuc,
   }) async {
+    final body = <String, dynamic>{
+      'khungGioId': khungGioId,
+      'soLuong': soLuong,
+    };
+    if (canHoId != null && canHoId > 0) {
+      body['canHoId'] = canHoId;
+    }
+
     final json = await _client.postJson(
       '/api/tien-ich/$facilityId/dat-cho',
-      data: {
-        'khungGioId': khungGioId,
-        'soLuong': soLuong,
-      },
+      data: body,
     );
     final data = json['duLieu'];
     if (data is! Map<String, dynamic>) {
@@ -70,8 +82,7 @@ class ServiceApi {
   // Phase 7: Service Catalog & Slot Bookings
   Future<List<CatalogServiceModel>> getCatalogServices() async {
     final json = await _client.getJson('/api/dich-vu');
-    final data = json['duLieu'];
-    if (data is! List) return [];
+    final data = _requireList(json, 'danh mục dịch vụ');
     return data
         .whereType<Map<String, dynamic>>()
         .map(CatalogServiceModel.fromJson)
@@ -80,8 +91,7 @@ class ServiceApi {
 
   Future<List<ServiceSlotModel>> getServiceSlots(int serviceId) async {
     final json = await _client.getJson('/api/dich-vu/$serviceId/khung-gio');
-    final data = json['duLieu'];
-    if (data is! List) return [];
+    final data = _requireList(json, 'khung giờ dịch vụ');
     return data
         .whereType<Map<String, dynamic>>()
         .map(ServiceSlotModel.fromJson)
@@ -122,8 +132,7 @@ class ServiceApi {
           ? {'trangThai': trangThai}
           : null,
     );
-    final data = json['duLieu'];
-    if (data is! List) return [];
+    final data = _requireList(json, 'lịch sử đặt dịch vụ');
     return data
         .whereType<Map<String, dynamic>>()
         .map(ServiceBookingModel.fromJson)
@@ -136,8 +145,7 @@ class ServiceApi {
 
   Future<List<ElevatorRegistrationModel>> getElevatorRegistrations() async {
     final json = await _client.getJson('/api/thang-may/dang-ky');
-    final data = json['duLieu'];
-    if (data is! List) return [];
+    final data = _requireList(json, 'danh sách đăng ký thang máy');
     return data
         .whereType<Map<String, dynamic>>()
         .map(ElevatorRegistrationModel.fromJson)
@@ -171,8 +179,7 @@ class ServiceApi {
 
   Future<List<ServiceRegistrationModel>> getServiceRegistrations() async {
     final json = await _client.getJson('/api/dang-ky-dich-vu');
-    final data = json['duLieu'];
-    if (data is! List) return [];
+    final data = _requireList(json, 'danh sách đăng ký dịch vụ');
     return data
         .whereType<Map<String, dynamic>>()
         .map(ServiceRegistrationModel.fromJson)

@@ -171,10 +171,19 @@ class _IncidentCard extends StatelessWidget {
                       icon: Icons.home_outlined,
                       label: incident.maCanHo!,
                     ),
+                  _MetaChip(
+                    icon: Icons.place_outlined,
+                    label: incident.viTriLabel,
+                  ),
                   if (incident.danhMuc != null && incident.danhMuc!.isNotEmpty)
                     _MetaChip(
                       icon: Icons.category_outlined,
                       label: incident.danhMuc!,
+                    ),
+                  if (incident.hasPhoto)
+                    const _MetaChip(
+                      icon: Icons.photo_outlined,
+                      label: 'Có ảnh',
                     ),
                   if (incident.tenNhanVien != null &&
                       incident.tenNhanVien!.isNotEmpty)

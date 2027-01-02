@@ -137,11 +137,22 @@ class _FacilitiesTabState extends ConsumerState<_FacilitiesTab> {
   Future<void> _showBookDialog(
     BuildContext context,
     FacilityModel facility,
-    FacilitySlotModel slot,
-  ) async {
+    FacilitySlotModel slot, {
+    required int alreadyBooked,
+  }) async {
+    final allApartments = await ref
+        .read(apartmentsProvider.future)
+        .catchError((_) => <ApartmentModel>[]);
+    if (!context.mounted) return;
+    final matchingApartments = allApartments
+        .where((a) => a.toaNhaId == facility.toaNhaId)
+        .toList();
+
     int quantity = 1;
+    int? selectedApartmentId =
+        matchingApartments.isNotEmpty ? matchingApartments.first.id : null;
     bool isSubmitting = false;
-    final maxAllowed = slot.maxBookableQuantity;
+    final maxAllowed = slot.remainingPersonalQuota(alreadyBooked);
 
     await showDialog<void>(
       context: context,
@@ -151,63 +162,101 @@ class _FacilitiesTabState extends ConsumerState<_FacilitiesTab> {
             final colors = context.appColors;
             return AlertDialog(
               title: Text('Đặt ${facility.ten}'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    formatTimeRange(slot.batDau, slot.ketThuc),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: colors.navy,
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      formatTimeRange(slot.batDau, slot.ketThuc),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: colors.navy,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Còn trống: ${slot.conTrong}/${slot.sucChua} chỗ'
-                    '${slot.gioiHanMoiNguoi != null ? ' • Tối đa ${slot.gioiHanMoiNguoi} chỗ/cư dân' : ''}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: colors.textSecondary,
+                    const SizedBox(height: 6),
+                    Text(
+                      'Còn trống: ${slot.conTrong}/${slot.sucChua} chỗ'
+                      '${slot.gioiHanMoiNguoi != null ? ' • Giới hạn ${slot.gioiHanMoiNguoi}/cư dân' : ''}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: colors.textSecondary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Số lượng chỗ:',
-                          style: TextStyle(fontWeight: FontWeight.w600),
+                    if (alreadyBooked > 0) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        slot.gioiHanMoiNguoi != null
+                            ? 'Bạn đã đặt $alreadyBooked/${slot.gioiHanMoiNguoi} suất (còn được đặt thêm tối đa $maxAllowed).'
+                            : 'Bạn đã đặt $alreadyBooked suất trong khung giờ này.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: maxAllowed > 0 ? colors.info : colors.danger,
                         ),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            onPressed: (!isSubmitting && quantity > 1)
-                                ? () => setDialogState(() => quantity -= 1)
-                                : null,
-                            icon: const Icon(Icons.remove_circle_outline),
-                          ),
-                          Text(
-                            '$quantity',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: (!isSubmitting && quantity < maxAllowed)
-                                ? () => setDialogState(() => quantity += 1)
-                                : null,
-                            icon: const Icon(Icons.add_circle_outline),
-                          ),
-                        ],
+                    ],
+                    if (matchingApartments.length > 1) ...[
+                      const SizedBox(height: 14),
+                      ApartmentDropdownField(
+                        apartments: matchingApartments,
+                        selectedId: selectedApartmentId,
+                        labelText: 'Căn hộ sử dụng tiện ích',
+                        onChanged: isSubmitting
+                            ? null
+                            : (val) =>
+                                setDialogState(() => selectedApartmentId = val),
+                      ),
+                    ] else if (matchingApartments.length == 1) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Căn hộ: ${matchingApartments.first.maCanHo}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.textSecondary,
+                        ),
                       ),
                     ],
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Số lượng chỗ:',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed: (!isSubmitting && quantity > 1)
+                                  ? () => setDialogState(() => quantity -= 1)
+                                  : null,
+                              icon: const Icon(Icons.remove_circle_outline),
+                            ),
+                            Text(
+                              '$quantity',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            IconButton(
+                              onPressed:
+                                  (!isSubmitting && quantity < maxAllowed)
+                                      ? () =>
+                                          setDialogState(() => quantity += 1)
+                                      : null,
+                              icon: const Icon(Icons.add_circle_outline),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               actions: [
                 TextButton(
@@ -228,6 +277,7 @@ class _FacilitiesTabState extends ConsumerState<_FacilitiesTab> {
                                   facilityId: facility.id,
                                   khungGioId: slot.id,
                                   soLuong: quantity,
+                                  canHoId: selectedApartmentId,
                                   facilityName: facility.ten,
                                   slotSummary:
                                       formatTimeRange(slot.batDau, slot.ketThuc),
@@ -384,7 +434,8 @@ class _FacilitiesTabState extends ConsumerState<_FacilitiesTab> {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final facilitiesAsync = ref.watch(facilitiesProvider);
-    final allBookings = ref.watch(myFacilityBookingsProvider);
+    final bookingsState = ref.watch(myFacilityBookingsProvider);
+    final allBookings = bookingsState.bookings;
 
     final filteredBookings = switch (_bookingFilter) {
       'UPCOMING' => allBookings.where((b) => b.isUpcoming).toList(),
@@ -426,6 +477,42 @@ class _FacilitiesTabState extends ConsumerState<_FacilitiesTab> {
                   ),
                 ],
               ),
+              if (bookingsState.syncError != null) ...[
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colors.warningSoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.cloud_off_rounded,
+                        size: 18,
+                        color: colors.warning,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${bookingsState.syncError} Dữ liệu lưu tạm có thể đã cũ.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.warning,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => ref
+                            .read(myFacilityBookingsProvider.notifier)
+                            .refresh(),
+                        child: const Text('Thử lại'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               if (allBookings.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Wrap(
@@ -646,6 +733,15 @@ class _FacilitiesTabState extends ConsumerState<_FacilitiesTab> {
                             else
                               Column(
                                 children: facility.khungGio.map((slot) {
+                                  final userBooked = bookingsState
+                                      .activeBookedQuantityForSlot(slot.id);
+                                  final remainingQuota = slot
+                                      .remainingPersonalQuota(userBooked);
+                                  final canBook =
+                                      slot.isAvailable && remainingQuota > 0;
+                                  final quotaReached =
+                                      slot.isAvailable && remainingQuota == 0;
+
                                   return Container(
                                     margin: const EdgeInsets.only(bottom: 8),
                                     padding: const EdgeInsets.symmetric(
@@ -676,13 +772,16 @@ class _FacilitiesTabState extends ConsumerState<_FacilitiesTab> {
                                               ),
                                               const SizedBox(height: 2),
                                               Text(
-                                                slot.isAvailable
-                                                    ? 'Còn trống ${slot.conTrong}/${slot.sucChua}'
-                                                        '${slot.gioiHanMoiNguoi != null ? ' • Tối đa ${slot.gioiHanMoiNguoi}/người' : ''}'
-                                                    : 'Đã hết chỗ (${slot.daDat}/${slot.sucChua})',
+                                                !slot.isAvailable
+                                                    ? 'Đã hết chỗ (${slot.daDat}/${slot.sucChua})'
+                                                    : quotaReached
+                                                        ? 'Đã đạt giới hạn của bạn ($userBooked/${slot.gioiHanMoiNguoi} suất)'
+                                                        : 'Còn trống ${slot.conTrong}/${slot.sucChua}'
+                                                            '${slot.gioiHanMoiNguoi != null ? ' • Tối đa ${slot.gioiHanMoiNguoi}/người' : ''}'
+                                                            '${userBooked > 0 ? ' (đã đặt $userBooked)' : ''}',
                                                 style: TextStyle(
                                                   fontSize: 12,
-                                                  color: slot.isAvailable
+                                                  color: canBook
                                                       ? colors.success
                                                       : colors.danger,
                                                   fontWeight: FontWeight.w600,
@@ -693,11 +792,12 @@ class _FacilitiesTabState extends ConsumerState<_FacilitiesTab> {
                                         ),
                                         const SizedBox(width: 8),
                                         ElevatedButton(
-                                          onPressed: slot.isAvailable
+                                          onPressed: canBook
                                               ? () => _showBookDialog(
                                                     context,
                                                     facility,
                                                     slot,
+                                                    alreadyBooked: userBooked,
                                                   )
                                               : null,
                                           style: ElevatedButton.styleFrom(
@@ -706,7 +806,11 @@ class _FacilitiesTabState extends ConsumerState<_FacilitiesTab> {
                                               horizontal: 14,
                                             ),
                                           ),
-                                          child: const Text('Đặt chỗ'),
+                                          child: Text(
+                                            quotaReached
+                                                ? 'Đã đủ suất'
+                                                : 'Đặt chỗ',
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -1354,16 +1458,25 @@ class _BookCatalogServiceSheetState
                   );
                 }
 
+                final myBookings =
+                    ref.watch(myServiceBookingsProvider).value ?? [];
+                int bookedForSlot(int slotId) => myBookings
+                    .where(
+                      (b) => b.khungGioId == slotId && b.trangThai == 'DA_DAT',
+                    )
+                    .fold<int>(0, (sum, b) => sum + b.soLuong);
+
                 ServiceSlotModel? activeSlot;
                 for (final s in slots) {
-                  if (s.id == _selectedSlotId && s.isAvailable) {
+                  if (s.id == _selectedSlotId &&
+                      s.remainingPersonalQuota(bookedForSlot(s.id)) > 0) {
                     activeSlot = s;
                     break;
                   }
                 }
                 if (activeSlot == null) {
                   for (final s in slots) {
-                    if (s.isAvailable) {
+                    if (s.remainingPersonalQuota(bookedForSlot(s.id)) > 0) {
                       activeSlot = s;
                       _selectedSlotId = s.id;
                       break;
@@ -1371,7 +1484,11 @@ class _BookCatalogServiceSheetState
                   }
                 }
 
-                final maxQty = activeSlot?.maxBookableQuantity ?? 1;
+                final maxQty = activeSlot != null
+                    ? activeSlot.remainingPersonalQuota(
+                        bookedForSlot(activeSlot.id),
+                      )
+                    : 0;
                 if (_quantity > maxQty && maxQty > 0) {
                   _quantity = maxQty;
                 }
@@ -1381,16 +1498,19 @@ class _BookCatalogServiceSheetState
                   children: [
                     ...slots.map((slot) {
                       final selected = slot.id == activeSlot?.id;
+                      final userBooked = bookedForSlot(slot.id);
+                      final cap = slot.remainingPersonalQuota(userBooked);
+                      final canPick = slot.isAvailable && cap > 0;
+                      final quotaReached = slot.isAvailable && cap == 0;
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(12),
-                          onTap: (!slot.isAvailable || _isSubmitting)
+                          onTap: (!canPick || _isSubmitting)
                               ? null
                               : () {
                                   setState(() {
                                     _selectedSlotId = slot.id;
-                                    final cap = slot.maxBookableQuantity;
                                     if (_quantity > cap) _quantity = cap;
                                     if (_quantity < 1) _quantity = 1;
                                   });
@@ -1428,13 +1548,16 @@ class _BookCatalogServiceSheetState
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        slot.isAvailable
-                                            ? 'Còn ${slot.conTrong}/${slot.sucChua}'
-                                                '${slot.gioiHanMoiNguoi != null ? ' • Tối đa ${slot.gioiHanMoiNguoi}/người' : ''}'
-                                            : 'Đã hết chỗ',
+                                        !slot.isAvailable
+                                            ? 'Đã hết chỗ'
+                                            : quotaReached
+                                                ? 'Đã đạt giới hạn ($userBooked/${slot.gioiHanMoiNguoi} suất)'
+                                                : 'Còn ${slot.conTrong}/${slot.sucChua}'
+                                                    '${slot.gioiHanMoiNguoi != null ? ' • Tối đa ${slot.gioiHanMoiNguoi}/người' : ''}'
+                                                    '${userBooked > 0 ? ' (đã đặt $userBooked)' : ''}',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: slot.isAvailable
+                                          color: canPick
                                               ? colors.success
                                               : colors.danger,
                                           fontWeight: FontWeight.w600,

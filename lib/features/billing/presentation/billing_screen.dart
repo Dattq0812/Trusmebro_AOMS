@@ -8,6 +8,8 @@ import 'package:flutter_apt/core/widgets/common_widgets.dart';
 import 'package:flutter_apt/features/billing/domain/billing_models.dart';
 import 'package:flutter_apt/features/billing/presentation/billing_provider.dart';
 import 'package:flutter_apt/features/payment/domain/payment_model.dart';
+import 'package:flutter_apt/features/payment/presentation/simulated_transfer_dialog.dart';
+import 'package:flutter_apt/features/payment/presentation/simulated_transfer_scanner.dart';
 
 class BillingScreen extends ConsumerStatefulWidget {
   final int initialTab;
@@ -55,6 +57,17 @@ class _BillingScreenState extends ConsumerState<BillingScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Hóa đơn & Thanh toán'),
+        actions: [
+          IconButton(
+            tooltip: 'Quét QR thanh toán giả lập',
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const SimulatedTransferScanner(),
+              ),
+            ),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           labelColor: colors.primary,
@@ -91,6 +104,7 @@ class _InvoicesTab extends ConsumerWidget {
     ('QUA_HAN', 'Quá hạn'),
     ('SAP_DEN_HAN', 'Sắp đến hạn'),
     ('CHUA_THANH_TOAN', 'Chưa thanh toán'),
+    ('CHO_DUYET', 'Chờ duyệt'),
     ('CHO_XAC_NHAN', 'Chờ xác nhận'),
     ('DA_THANH_TOAN', 'Đã thanh toán'),
   ];
@@ -192,9 +206,6 @@ class _InvoicesTab extends ConsumerWidget {
     if (statusFilter == null) return items;
     if (statusFilter == 'SAP_DEN_HAN') {
       return items.where((inv) => inv.isDueSoon).toList();
-    }
-    if (statusFilter == 'CHO_XAC_NHAN' || statusFilter == 'CHO_DUYET') {
-      return items.where((inv) => inv.isPendingApproval).toList();
     }
     return items.where((inv) => inv.effectiveStatus == statusFilter).toList();
   }
@@ -405,7 +416,7 @@ class _DebtsTab extends ConsumerWidget {
                           _DebtSummaryPill(label: '$dueSoonCount sắp đến hạn'),
                         if (pendingCount > 0)
                           _DebtSummaryPill(
-                            label: '$pendingCount chờ xác nhận',
+                            label: '$pendingCount chờ xử lý',
                           ),
                         if (totalPenalty > 0)
                           _DebtSummaryPill(
@@ -735,8 +746,24 @@ class _PaymentCard extends StatelessWidget {
               ),
               InfoRow(
                 label: 'Phương thức',
-                value: payment.phuongThucLabel,
+                value:
+                    '${payment.phuongThucLabel}${payment.thanhToanGiaLap ? ' (GIẢ LẬP)' : ''}',
               ),
+              if (payment.thanhToanGiaLap &&
+                  payment.trangThai == 'CHO_XAC_NHAN' &&
+                  payment.thongTinChuyenKhoan != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          showSimulatedTransferDialog(context, payment),
+                      icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                      label: const Text('Xem QR và xác nhận giả lập'),
+                    ),
+                  ),
+                ),
               InfoRow(
                 label: 'Thời gian gửi',
                 value: formatDateTime(payment.taoLuc),

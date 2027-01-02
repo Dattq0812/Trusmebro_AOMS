@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:flutter_apt/core/network/api_exception.dart';
 import 'package:flutter_apt/core/network/providers.dart';
 import 'package:flutter_apt/features/auth/presentation/auth_provider.dart';
 import 'package:flutter_apt/features/services/data/service_api.dart';
@@ -51,81 +52,147 @@ final serviceRegistrationsProvider =
   return ref.watch(serviceApiProvider).getServiceRegistrations();
 });
 
-/// Persists resident facility booking history per user in secure storage, and
-/// automatically syncs with `GET /api/dat-tien-ich` from Phase 7 backend.
-class MyFacilityBookingsNotifier extends Notifier<List<FacilityBookingModel>> {
+class FacilityBookingsState {
+  final List<FacilityBookingModel> bookings;
+  final bool isStaleCache;
+  final String? syncError;
+
+  const FacilityBookingsState({
+    this.bookings = const [],
+    this.isStaleCache = false,
+    this.syncError,
+  });
+
+  int activeBookedQuantityForSlot(int slotId) {
+    return bookings
+        .where((b) => b.khungGioId == slotId && b.trangThai == 'DA_DAT')
+        .fold<int>(0, (sum, b) => sum + b.soLuong);
+  }
+}
+
+/// Persists resident facility booking history scoped by BOTH backend URL and
+/// user ID, syncs with `GET /api/dat-tien-ich`, and surfaces stale/sync-error
+/// state cleanly instead of silently masking backend errors.
+class MyFacilityBookingsNotifier extends Notifier<FacilityBookingsState> {
   int? _activeUserId;
+  String? _activeServerUrl;
 
   @override
-  List<FacilityBookingModel> build() {
+  FacilityBookingsState build() {
     final userId = ref.watch(authProvider.select((s) => s.user?.id));
+    final serverUrl = ref.watch(serverUrlProvider);
     _activeUserId = userId;
+    _activeServerUrl = serverUrl;
     if (userId != null) {
-      Future.microtask(() => _loadAndSync(userId));
+      Future.microtask(() => _loadAndSync(serverUrl, userId));
     }
-    return [];
+    return const FacilityBookingsState();
   }
 
-  Future<void> _loadAndSync(int userId) async {
+  Future<void> _loadAndSync(String serverUrl, int userId) async {
     final storage = ref.read(tokenStorageProvider);
-    final raw = await storage.getFacilityBookingsJson(userId);
+    final raw = await storage.getFacilityBookingsJson(
+      baseUrl: serverUrl,
+      userId: userId,
+    );
     final localItems = _decodeBookings(raw);
 
-    if (_activeUserId != userId) return;
+    if (_activeUserId != userId || _activeServerUrl != serverUrl) return;
     if (localItems.isNotEmpty) {
-      state = localItems;
+      state = FacilityBookingsState(
+        bookings: localItems,
+        isStaleCache: true,
+      );
     }
 
     try {
       final remoteItems =
           await ref.read(serviceApiProvider).tryGetMyFacilityBookings();
-      if (_activeUserId != userId || remoteItems == null) return;
-      state = remoteItems;
-      await _persist(userId, remoteItems);
-    } catch (_) {
-      // Keep locally persisted booking history if network fails.
+      if (_activeUserId != userId || _activeServerUrl != serverUrl) return;
+      if (remoteItems == null) {
+        // Legacy backend without GET /api/dat-tien-ich (404).
+        state = FacilityBookingsState(
+          bookings: localItems,
+          isStaleCache: localItems.isNotEmpty,
+        );
+        return;
+      }
+      state = FacilityBookingsState(
+        bookings: remoteItems,
+        isStaleCache: false,
+      );
+      await _persist(serverUrl, userId, remoteItems);
+    } on ApiException catch (e) {
+      if (_activeUserId != userId || _activeServerUrl != serverUrl) return;
+      state = FacilityBookingsState(
+        bookings: state.bookings,
+        isStaleCache: true,
+        syncError: 'Không đồng bộ được lịch đặt tiện ích: ${e.displayMessage}',
+      );
+    } catch (e) {
+      if (_activeUserId != userId || _activeServerUrl != serverUrl) return;
+      state = FacilityBookingsState(
+        bookings: state.bookings,
+        isStaleCache: true,
+        syncError: 'Không đồng bộ được lịch đặt tiện ích từ máy chủ.',
+      );
     }
   }
 
   Future<void> refresh() async {
     final userId = _activeUserId;
-    if (userId == null) return;
-    await _loadAndSync(userId);
+    final serverUrl = _activeServerUrl;
+    if (userId == null || serverUrl == null) return;
+    await _loadAndSync(serverUrl, userId);
   }
 
   Future<void> addBooking(FacilityBookingModel booking) async {
     final updated = [
       booking,
-      ...state.where((item) => item.id != booking.id),
+      ...state.bookings.where((item) => item.id != booking.id),
     ];
-    state = updated;
+    state = FacilityBookingsState(
+      bookings: updated,
+      isStaleCache: false,
+    );
     final userId = _activeUserId;
-    if (userId != null) {
-      await _persist(userId, updated);
+    final serverUrl = _activeServerUrl;
+    if (userId != null && serverUrl != null) {
+      await _persist(serverUrl, userId, updated);
     }
   }
 
   Future<void> markCancelled(int bookingId) async {
     final now = DateTime.now();
-    final updated = state
+    final updated = state.bookings
         .map(
           (item) => item.id == bookingId
               ? item.copyWith(trangThai: 'DA_HUY', huyLuc: now)
               : item,
         )
         .toList();
-    state = updated;
+    state = FacilityBookingsState(
+      bookings: updated,
+      isStaleCache: false,
+    );
     final userId = _activeUserId;
-    if (userId != null) {
-      await _persist(userId, updated);
+    final serverUrl = _activeServerUrl;
+    if (userId != null && serverUrl != null) {
+      await _persist(serverUrl, userId, updated);
     }
   }
 
-  Future<void> _persist(int userId, List<FacilityBookingModel> items) async {
+  Future<void> _persist(
+    String serverUrl,
+    int userId,
+    List<FacilityBookingModel> items,
+  ) async {
     final encoded = jsonEncode(items.map((e) => e.toJson()).toList());
-    await ref
-        .read(tokenStorageProvider)
-        .saveFacilityBookingsJson(userId, encoded);
+    await ref.read(tokenStorageProvider).saveFacilityBookingsJson(
+          baseUrl: serverUrl,
+          userId: userId,
+          jsonPayload: encoded,
+        );
   }
 
   List<FacilityBookingModel> _decodeBookings(String? raw) {
@@ -144,6 +211,6 @@ class MyFacilityBookingsNotifier extends Notifier<List<FacilityBookingModel>> {
 }
 
 final myFacilityBookingsProvider =
-    NotifierProvider<MyFacilityBookingsNotifier, List<FacilityBookingModel>>(
+    NotifierProvider<MyFacilityBookingsNotifier, FacilityBookingsState>(
   MyFacilityBookingsNotifier.new,
 );
